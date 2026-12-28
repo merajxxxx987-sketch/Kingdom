@@ -141,3 +141,10 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Implementation commits: e25cb5758d020f0c7aa43c0c5864d2adc470a5d9 (tab store + codec), d55671acdcc50c7de1cd46f4c47cc3427aee7821 (Activity integration), pending test commit.
 - CI for previous retained-tab checkpoint remains in progress at the time this batch started. This new session-restore batch must pass its own branch-head CI before it is considered verified.
 - Next: verify CI; then test cold-start restoration and WebView memory/lifecycle behavior on a physical Android device.
+
+
+## Session restore implementation head — 2026-12-28
+- Latest branch head after session codec tests and fixture correction: 0971cae940906f9e573c7f6e093c428c68026f49.
+- Test suite uses real Kotlin newline escapes for unknown-version and corrupt-payload cases.
+- Android CI runs for this batch are queued/in progress (latest push run 52261403292; latest PR run 52261393801). Do not call the batch verified until the head SHA has a completed successful build and test run.
+- PR #1 remains Open/Draft/Unmerged; repository visibility remains Public.
