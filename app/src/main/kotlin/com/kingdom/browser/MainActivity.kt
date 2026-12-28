@@ -33,6 +33,7 @@ import androidx.compose.runtime.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -136,6 +137,11 @@ private fun KingdomApp(){
  var editSeries by remember{mutableStateOf("")}
  var editSeason by remember{mutableStateOf("")}
  var editEpisode by remember{mutableStateOf("")}
+ var metadataCandidates by remember{mutableStateOf<List<com.kingdom.browser.downloads.RankedMetadataCandidate>>(emptyList())}
+ var metadataStatus by remember{mutableStateOf("")}
+ var metadataLoading by remember{mutableStateOf(false)}
+ val metadataRepository=remember{com.kingdom.browser.downloads.MediaMetadataRepository()}
+ val metadataScope=rememberCoroutineScope()
  val downloadStore=remember{com.kingdom.browser.downloads.DownloadLibraryStore(context)}
  var downloadItems by remember{mutableStateOf(downloadStore.all())}
  val downloadStatuses=remember{mutableStateMapOf<Long,DownloadUiStatus>()}
@@ -279,6 +285,8 @@ private fun KingdomApp(){
         editSeries=item.seriesName.orEmpty()
         editSeason=item.season?.toString().orEmpty()
         editEpisode=item.episode?.toString().orEmpty()
+        metadataCandidates=emptyList()
+        metadataStatus=""
        }){Text("Edit media info")}
        val status=downloadStatuses[item.downloadManagerId]
        Text(status?.let{it.label+(it.percent?.let{" • "+it+"%"}?:"")}?:"Checking status…",color=if(status?.successful==true) Color(0xFF7BD88F) else Muted,style=MaterialTheme.typography.labelSmall)
@@ -343,7 +351,57 @@ private fun KingdomApp(){
      OutlinedTextField(value=editSeries,onValueChange={editSeries=it},label={Text("Series / Anime title")},singleLine=true)
      OutlinedTextField(value=editSeason,onValueChange={editSeason=it.filter(Char::isDigit).take(2)},label={Text("Season (optional)")},singleLine=true)
      OutlinedTextField(value=editEpisode,onValueChange={editEpisode=it.filter(Char::isDigit).take(3)},label={Text("Episode (optional)")},singleLine=true)
-     Text("এটি লাইব্রেরির সাজানোর তথ্য বদলাবে; আসল ফাইলের নাম বা ফোল্ডার সরাবে না।",color=Muted,style=MaterialTheme.typography.bodySmall)
+     Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+      TextButton(enabled=!metadataLoading,onClick={
+       val query=editSeries.trim().ifBlank{com.kingdom.browser.downloads.MediaFilenameAnalyzer.analyze(item.fileName).probableTitle}
+       metadataLoading=true
+       metadataStatus="AniList-এ খোঁজা হচ্ছে…"
+       metadataCandidates=emptyList()
+       metadataScope.launch {
+        try {
+         val result=metadataRepository.search(query,com.kingdom.browser.downloads.MediaSearchKind.ANIME)
+         val analysis=com.kingdom.browser.downloads.MediaFilenameAnalyzer.analyze(item.fileName)
+         metadataCandidates=com.kingdom.browser.downloads.MetadataCandidateMatcher.rank(analysis,result.candidates)
+         metadataStatus=if(result.candidates.isEmpty()) "কোনো ফল পাওয়া যায়নি। "+result.warnings.joinToString() else "ফলাফল বেছে নাও — এটি শুধু প্রস্তাব, নিশ্চিত পরিচয় নয়।"
+        } catch(e:Exception) {
+         metadataStatus="খোঁজা যায়নি: "+(e.message?: "Network error")
+        } finally { metadataLoading=false }
+       }
+      }){Text("Search Anime")}
+      TextButton(enabled=!metadataLoading,onClick={
+       val query=editSeries.trim().ifBlank{com.kingdom.browser.downloads.MediaFilenameAnalyzer.analyze(item.fileName).probableTitle}
+       metadataLoading=true
+       metadataStatus="TVmaze-এ খোঁজা হচ্ছে…"
+       metadataCandidates=emptyList()
+       metadataScope.launch {
+        try {
+         val result=metadataRepository.search(query,com.kingdom.browser.downloads.MediaSearchKind.TV_SERIES)
+         val analysis=com.kingdom.browser.downloads.MediaFilenameAnalyzer.analyze(item.fileName)
+         metadataCandidates=com.kingdom.browser.downloads.MetadataCandidateMatcher.rank(analysis,result.candidates)
+         metadataStatus=if(result.candidates.isEmpty()) "কোনো ফল পাওয়া যায়নি। "+result.warnings.joinToString() else "ফলাফল বেছে নাও — এটি শুধু প্রস্তাব, নিশ্চিত পরিচয় নয়।"
+        } catch(e:Exception) {
+         metadataStatus="খোঁজা যায়নি: "+(e.message?: "Network error")
+        } finally { metadataLoading=false }
+       }
+      }){Text("Search TV")}
+     }
+     if(metadataLoading) LinearProgressIndicator(modifier=Modifier.fillMaxWidth())
+     if(metadataStatus.isNotBlank()) Text(metadataStatus,color=Muted,style=MaterialTheme.typography.bodySmall)
+     if(metadataCandidates.isNotEmpty()) LazyColumn(modifier=Modifier.heightIn(max=180.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+      items(metadataCandidates) { ranked ->
+       TextButton(onClick={
+        editSeries=ranked.candidate.canonicalTitle
+        metadataStatus="শিরোনাম নির্বাচন করা হয়েছে। Save চাপলে লাইব্রেরিতে রাখা হবে।"
+        metadataCandidates=emptyList()
+       },modifier=Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth()) {
+         Text(ranked.candidate.canonicalTitle,maxLines=2)
+         Text(ranked.candidate.provider.name+" • "+ranked.confidence.name+" • "+ranked.score+"%",color=Muted,style=MaterialTheme.typography.labelSmall)
+        }
+       }
+      }
+     }
+     Text("এটি লাইব্রেরির সাজানোর তথ্য বদলাবে; আসল ফাইলের নাম বা ফোল্ডার সরাবে না। Provider ID ও artwork এখনো আলাদা করে সংরক্ষণ হয় না।",color=Muted,style=MaterialTheme.typography.bodySmall)
     }
    },
    confirmButton={
@@ -351,6 +409,12 @@ private fun KingdomApp(){
      val season=editSeason.toIntOrNull()
      val episode=editEpisode.toIntOrNull()
      val series=editSeries.trim().ifBlank{null}
+     if ((editSeason.isNotBlank() && (season==null || season<1)) ||
+         (editEpisode.isNotBlank() && (episode==null || episode<1)) ||
+         (series==null && (season!=null || episode!=null))) {
+      Toast.makeText(context,"Season/Episode দিতে হলে Series title দিন এবং সংখ্যা ১ বা বেশি হতে হবে",Toast.LENGTH_LONG).show()
+      return@TextButton
+     }
      val folder=if(series==null) com.kingdom.browser.downloads.DownloadOrganizer.ordinaryFolder()
       else com.kingdom.browser.downloads.DownloadOrganizer.seriesFolder(series,season)
      val updated=downloadStore.updateMediaMetadata(item.id,series,season,episode,folder)
