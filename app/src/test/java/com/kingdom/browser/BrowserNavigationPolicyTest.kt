@@ -16,6 +16,7 @@ class BrowserNavigationPolicyTest {
     @Test fun rejectsInvalidPortsAndAmbiguousAuthorities() {
         assertEquals(NavigationDecision.BLOCK, BrowserNavigationPolicy.classify("https://example.com:99999/"))
         assertEquals(NavigationDecision.BLOCK, BrowserNavigationPolicy.classify("https://example.com:/"))
+        assertEquals(NavigationDecision.BLOCK, BrowserNavigationPolicy.classify("https://example.com:0/"))
         assertEquals(NavigationDecision.BLOCK, BrowserNavigationPolicy.classify("https://-bad.example/"))
         assertEquals(NavigationDecision.BLOCK, BrowserNavigationPolicy.classify("https://bad..example/"))
         assertEquals(NavigationDecision.BLOCK, BrowserNavigationPolicy.classify("https://[2001:db8::1%25eth0]/"))
