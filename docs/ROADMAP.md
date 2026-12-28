@@ -20,9 +20,9 @@
 Acceptance: installable debug APK; open HTTPS sites; save/reopen sites; navigate and switch tabs without UI freeze.
 
 ## Phase 2 — Downloads and media experience
-- [ ] DownloadManager integration and download history.
-- [ ] Video fullscreen/custom view handling.
-- [ ] File chooser support for website uploads.
+- [x] Initial DownloadManager integration (download history UI still pending).
+- [x] WebChromeClient fullscreen custom-view handling (device validation pending).
+- [x] Web file chooser support for upload inputs (device validation pending).
 - [ ] External link and intent safety rules.
 - [ ] Reader mode for supported article pages.
 
@@ -31,8 +31,9 @@ Acceptance: ordinary downloads, video fullscreen, file upload chooser, and unsup
 ## Phase 3 — Privacy and blocker
 - [ ] Filter-list source/license review.
 - [ ] Native filter parser and matching tests.
-- [ ] Request blocking integration.
-- [ ] Per-site shield and allowlist.
+- [x] Starter domain request blocking integration (not a full filter-list engine).
+- [x] In-memory per-site allowlist and blocker enable/disable controls.
+- [ ] Persistent per-site settings and full filter-list parser.
 - [ ] Privacy dashboard and filter update controls.
 - [ ] False-positive diagnostics.
 
@@ -55,6 +56,15 @@ Acceptance: private session data does not appear in regular history; backup excl
 - [ ] Release signing setup (owner-managed secrets).
 - [ ] Privacy policy and third-party filter attribution.
 - [ ] Versioned release notes and rollback plan.
+
+## Current checkpoint — 2026-12-28
+- Branch: `feature/browser-foundation`
+- Latest known commit: `0be03937c59738bf76136155dd893f1b908e7741`
+- Repository visibility: Public (unchanged).
+- Implemented in code: Compose/WebView shell, URL-only validation, saved website shortcuts, initial DownloadManager hook, fullscreen video custom-view callback, file chooser callback, starter domain blocker, blocker toggle, in-memory per-site allowlist, URL and blocker unit tests.
+- CI: Android Actions runs have been queued/in progress; successful build and test result not confirmed yet. Verify the latest run before marking this checkpoint build-verified.
+- Known limitations: one active tab only; no true multi-tab state yet; blocker is a short domain list and does not provide comprehensive ad/tracker removal; allowlist is in-memory and resets on app restart; download naming/history needs improvement; fullscreen and file chooser need real-device testing.
+- Exact next task: verify latest CI run; fix any Gradle/Kotlin errors; then implement lifecycle-safe multi-tab manager retaining independent WebView state.
 
 ## Resume protocol
 
