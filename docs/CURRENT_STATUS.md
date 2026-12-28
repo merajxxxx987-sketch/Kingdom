@@ -2,14 +2,14 @@
 
 Last updated: 2026-12-28
 Branch: `feature/browser-foundation`
-Latest verified commit: `adc45eeacc675bc81438e911d0b3d280a7169bab`
-Current branch head: `7addecde71e3cd44b18a7533cb9e55a4966e171c` (CI running; not yet verified)
+Latest verified commit: `afff5cb27af88bd28f641b50f9903199807fd706`
+Current branch head: `afff5cb27af88bd28f641b50f9903199807fd706` (CI verified)
 Pull request: #1 (Open, Draft, Unmerged)
 Target device: Redmi 13C / Android 15
 
 ## Verification
 
-GitHub Actions run `52275480776` for commit `adc45eeacc675bc81438e911d0b3d280a7169bab` completed successfully:
+GitHub Actions run `52307740887` for commit `afff5cb27af88bd28f641b50f9903199807fd706` completed successfully:
 - Debug APK assembly: success
 - JVM unit tests: success
 - Workflow artifact upload: success
@@ -34,7 +34,7 @@ This is CI verification only. It does not prove installation, runtime behavior, 
 
 ## Important limitations — not release-ready
 
-- **Incognito implementation is awaiting CI and device validation.** It uses a dedicated Android process and WebView data-directory suffix on Android 9+; clears the private profile before a new session and after close; blocks screenshots, disables autofill/view-state saving and private downloads; excludes its task from recents. It does not hide traffic from websites or network providers.
+- **Incognito implementation passed CI; physical-device validation remains outstanding.** It uses a dedicated Android process and WebView data-directory suffix on Android 9+; clears the private profile before a new session and after close; blocks screenshots, disables autofill/view-state saving and private downloads; excludes its task from recents. It does not hide traffic from websites or network providers.
 - Backup/restore v1 is implemented for bookmarks, theme, blocker enabled state, custom rules and site allowlist. It excludes cookies, passwords, browsing history, tabs, downloads and downloaded file contents. Import validates the complete file before changing app preferences.
 - The blocker supports a useful subset of network rules, not complete EasyList/EasyPrivacy compatibility; cosmetic and scriptlet rules are not supported.
 - TMDb is not integrated. Artwork attribution UI and provider-term review remain open.
@@ -54,17 +54,18 @@ On the Redmi 13C, verify:
 5. Confirm permission prompts are denied by default and clear-data warnings are accurate.
 6. Check light/dark contrast and TalkBack labels.
 
-## Current unverified changes
+## Latest verified changes
 
-- CI for commit `6640b8e0b1186920215815371d4ec11bfc5c8686` found one Kotlin compile error in the new Incognito EditText (`singleLine` property unresolved). The code now uses `setSingleLine(true)` in commit `7addecde71e3cd44b18a7533cb9e55a4966e171c`; the rerun is in progress. Do not call the current branch build-verified until the APK, JVM tests and artifact upload all pass.
-- Incognito cleanup now clears cookies asynchronously before showing a new session and before closing; a subsequent launch repeats cleanup if Android killed the process during shutdown. This behavior still needs Android-device testing.
+- Incognito uses a separate Android process and WebView data-directory suffix on Android 9+; Android 8.x safely disables the unsupported feature. It denies web permissions/geolocation, disables autofill and private downloads, blocks screenshots, excludes its task from Recents, and clears cookies/storage/cache on startup and close. This passed CI but still needs device-level verification.
+- Navigation validation explicitly rejects port zero; regression tests cover the edge case.
+- CI workflow concurrency was adjusted so feature-branch push checks are not cancelled by PR checks.
 
 ## Next engineering priorities
 
-1. Verify APK build, all JVM tests and artifact upload on the exact branch head.
-2. Review remaining DownloadManager lifecycle/cancellation paths and tab/WebView disposal.
-3. Test Incognito repeated launch, profile isolation, close cleanup, screenshots and recents behavior on Android 9+.
-4. Complete Redmi 13C performance, downloads, fullscreen/orientation, font scaling and TalkBack acceptance before release.
+1. Complete Redmi 13C acceptance: install APK, verify cold start, tab switching/trim/recreate, memory use and scrolling.
+2. Test Incognito repeated launch, profile isolation, close cleanup, screenshots, permissions and Recents behavior on Android 9+.
+3. Verify DownloadManager lifecycle, cancellation/retry/share, fullscreen video and orientation on-device.
+4. Finish TalkBack, contrast and large-font review; address any device bugs before release.
 
 ## Repository safety
 
