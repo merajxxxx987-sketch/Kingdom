@@ -85,3 +85,13 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - New implementation commits: eaa8349032fb5193b144c48961dc4ae797175dcd (analyzer) and 52e5c69857c59729a9b0e3c66509332ce2585096 (tests).
 - CI run 52256420203 for the test commit was queued at checkpoint time; analyzer/tests are not verified until it passes.
 - Do not auto-rename or move files from this heuristic. Metadata provider matches must still be presented as candidates for confirmation.
+
+
+## Download Library manual organizer tools — 2026-12-28
+- Added manual metadata editor for series/anime title, season and episode. User changes update SQLite organizer metadata and recompute the planned relative folder.
+- Added local search across original filename, series title and relative folder in Download Library.
+- Manual metadata editing explicitly does not rename or move the physical downloaded file. This avoids pretending that a database path update changes Android DownloadManager's stored file location.
+- Existing filenames remain untouched; blank series title returns the entry to the ordinary Files category. Season/episode are optional fields and numeric-only input is accepted in the UI.
+- Commits: 5429f2b07cdd473bf53f7966bc403ca5d4a17839 (store metadata update), 59e4a8e4f7862e9f281e3bff5cfadb80c3cc776f (editor UI), a3b6472f21b9c88c1c7de005d6a1571b31676139 (library search).
+- CI for these latest changes is running (runs 52257789010, 52257829687 and 52257835549); verify before marking them stable.
+- Next engineering work: validate season/episode combinations, add metadata tests, then provider candidate search. Actual physical file relocation requires Android document/MediaStore handling and explicit confirmation.
