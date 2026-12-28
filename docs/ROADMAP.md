@@ -165,3 +165,11 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 
 - Follow-up hardening: immutable rule snapshots, 30,000-rule cap, 2,000-character line cap, and cosmetic-exception syntax rejection.
 - Corrected same-site third-party test to match the implemented request-context semantics.
+
+
+## Privacy controls checkpoint — 2026-12-28
+- Per-site ad-block exceptions are now persisted in app-private preferences and restored when the blocker initializes. The Privacy Shield button toggles the current website between allowed and blocked states; removing an exception also removes its persisted entry.
+- Added a user-confirmed Clear Browsing Data action for all retained tabs: WebView cache/history/form data, cookies and Web Storage are cleared. The confirmation warns that websites may sign the user out.
+- These controls are implemented but are not verified until Android CI completes for the current branch head. Real-device verification is still required.
+- Latest feature commits: a6d87d6 (persist site exceptions), 8d8e2ed (correct exception removal), dc3646e (confirmed browsing-data cleanup).
+- Next: verify CI; then add explicit per-site permission handling, favicon capture for saved shortcuts, and a WebView memory/lifecycle policy. Encrypted vault, private tabs, reader mode and device testing remain incomplete.
