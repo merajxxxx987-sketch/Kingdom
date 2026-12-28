@@ -10,7 +10,7 @@ A Chromium-based Android browser focused on clean media browsing, privacy, downl
 - Built-in, configurable content blocker using network request filtering and maintained filter lists.
 - URL-only address entry by default: typed search phrases are not submitted to a search engine.
 - Website Library with saved site icons, titles, URLs, and quick launch.
-- Multi-tab browsing, private tabs, download manager, video fullscreen, reader mode, dark/light themes, and site permissions.
+- Multi-tab browsing, download manager, video fullscreen, reader mode, and default-deny site permissions. The current UI is dark-only; a user-selectable light/dark theme is still pending. Private-tab UI is also not yet exposed.
 - Privacy dashboard showing blocked requests and per-site controls.
 - Backup and restore for bookmarks/settings (never export passwords or session cookies).
 
@@ -43,13 +43,13 @@ Android System WebView is Chromium-based but is not the full desktop Chrome brow
 ## Status (2026-12-28)
 
 - Active implementation branch: `feature/browser-foundation`; work is kept separate from `main`.
-- The browser shell includes URL-only navigation, saved-site shortcuts, up to eight UI tabs, private-tab session exclusion, light/dark presentation, a basic reader view, request filtering, DownloadManager integration, media metadata suggestions, and fullscreen video handling.
+- The browser shell includes URL-only navigation, saved-site shortcuts, up to eight UI tabs, private-tab session exclusion in persistence, a dark-only UI, a basic reader view, request filtering, DownloadManager integration, media metadata suggestions, and fullscreen video handling.
 - Navigation and download URLs use a shared strict HTTP(S) policy. Restored sessions now apply the same validation before reloading saved URLs.
 - Filter subscriptions are cached privately and refreshed as a staged update with rollback protection. The blocker is intentionally a lightweight subset, not a complete EasyList-compatible engine.
 - Download retry validates the stored URL and reuses the current user-agent and available cookies; expiring or POST-only URLs may still fail.
 - An adaptive Kingdom Browser launcher icon is included.
-- JVM tests and Android CI are active. CI results must be checked against the latest branch-head commit; earlier successful runs do not certify later changes.
+- JVM tests and Android CI are active. The current branch-head CI is still running; earlier successful runs do not certify later changes.
 - The app currently uses the Android System WebView provider (Chromium-based), not a separately bundled Chromium engine. Full Chromium embedding remains an architectural decision and is not implemented.
-- Physical-device validation on low-memory phones, including rapid tab switching, background memory trimming, download edge cases, fullscreen/orientation, and UI responsiveness, remains required.
+- A user-selectable light/dark theme, full accessibility review, and physical-device validation on low-memory phones (rapid tab switching, background memory trimming, download edge cases, fullscreen/orientation, and UI responsiveness) remain required.
 
 This repository is still an engineering build, not a release-ready APK. Do not treat CI success as a substitute for testing on the target phone.
