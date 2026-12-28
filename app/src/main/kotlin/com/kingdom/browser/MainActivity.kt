@@ -183,6 +183,7 @@ private fun KingdomApp(){
  var address by remember{mutableStateOf("")}
  var currentUrl by remember{mutableStateOf<String?>(null)}
  var pageProgress by remember{mutableIntStateOf(0)}
+ var navigationRevision by remember{mutableIntStateOf(0)}
  var blockedCount by remember{mutableIntStateOf(0)}
  var showShield by remember{mutableStateOf(false)}
  var showClearDataConfirm by remember{mutableStateOf(false)}
@@ -300,6 +301,11 @@ private fun KingdomApp(){
          val blocked=blocker.shouldBlock(url,view?.url,request.isForMainFrame,request.requestHeaders["Accept"].orEmpty())
          return if(blocked) WebResourceResponse("text/plain","UTF-8",204,"Blocked",emptyMap(),java.io.ByteArrayInputStream(ByteArray(0))) else null
         }
+        override fun doUpdateVisitedHistory(view:WebView?,url:String?,isReload:Boolean){
+         navigationRevision++
+         if(activeTabId==selectedTabId){currentUrl=url;address=url.orEmpty()}
+         tabStore.update(activeTabId,url,view?.title?:url.orEmpty());tabList=tabStore.tabs
+        }
         override fun onPageStarted(view:WebView?,url:String?,favicon:android.graphics.Bitmap?){
          if(activeTabId==selectedTabId){currentUrl=url;address=url.orEmpty()}
          tabStore.update(activeTabId,url,view?.title?:url.orEmpty());tabList=tabStore.tabs
@@ -380,7 +386,7 @@ private fun KingdomApp(){
       }
      })
     }
-    val backCanNavigate = webView?.canGoBack() == true
+    val backCanNavigate = navigationRevision.let { webView?.canGoBack() == true }
     val activity = context.findMainActivity()
     val backAction = BrowserBackPolicy.resolve(
      fullscreen=activity?.isVideoFullscreen()==true,
