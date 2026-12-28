@@ -25,7 +25,8 @@ Acceptance: installable debug APK; open HTTPS sites; save/reopen sites; navigate
 - [x] Route ordinary files to a dedicated Kingdom/Files folder.
 - [x] Detect common SxxExx, NxNN, Episode NN and Ep NN filename patterns and route likely episodes into per-series/season folders.
 - [x] Add deterministic episode-number sorting and filename/folder sanitization helpers with JVM tests.
-- [ ] Add manual series naming/confirmation UI for ambiguous filenames and persist a download library index.
+- [x] Persist download metadata in a local SQLite library and show a basic in-app Download Library list.
+- [ ] Add manual series naming/confirmation UI for ambiguous filenames and expose file open/delete/status actions.
 - [ ] Add series artwork/favicon metadata and artwork cache; never scrape/assume a logo if the source has none.
 - [ ] Add locked private vault using Android Keystore-backed encryption and biometric/device credential unlock.
 - [x] WebChromeClient fullscreen custom-view handling (device validation pending).
@@ -102,3 +103,14 @@ When work pauses, update this file with the last completed phase, current branch
 - Episode ordering is based on season/episode number in a pure Kotlin model, not the order files finish downloading.
 - Ambiguous or unusual filenames may be misclassified; manual series correction and a persistent library database are not yet implemented.
 - Artwork/logo association, download list UI, resume/retry controls, and encrypted locked vault are planned, not implemented.
+
+
+## Persistent Download Library checkpoint — 2026-12-28
+- Added SQLite-backed `DownloadLibraryStore` with durable metadata records linked to Android DownloadManager IDs.
+- Browser download listener inserts metadata after DownloadManager accepts a download.
+- Added a basic in-app Download Library dialog showing filename, series/season/episode metadata, and destination folder.
+- Download records remain after app restarts because they are stored in app-private SQLite.
+- Current UI is metadata-only: live progress/status, opening files, deletion/cancellation, manual metadata editing, and artwork are not implemented.
+- No encrypted vault exists yet. The current database `locked` field is metadata only and MUST NOT be presented as file protection.
+- Latest checkpoint before docs update: `bd6a530360b8d2dc0dd582cf3f906b20a3366715`.
+- Next: verify Android CI, then add DownloadManager status/progress refresh, open/delete actions, manual series correction, and finally a separately encrypted Keystore-backed vault.
