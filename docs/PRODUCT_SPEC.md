@@ -25,7 +25,11 @@ A mobile-first Android browser for people who regularly use media and streaming 
 2. App shows filename, source host, and destination/permission information.
 3. User confirms where required.
 4. Download runs through Android DownloadManager where compatible.
-5. Download history shows progress, completion, failure, and open/share actions.
+5. Ordinary files are stored separately from series episodes.
+6. Episode-like filenames are classified into a series folder and optional season folder.
+7. Episode lists sort by season/episode number, regardless of download completion order.
+8. Download history shows progress, completion, failure, and open/share actions.
+9. Ambiguous series names can be corrected manually before or after download.
 
 ### Control privacy
 1. User opens the shield panel.
@@ -109,3 +113,15 @@ A release candidate must pass navigation, URL validation, tab lifecycle, downloa
 - Download queue with clear source, progress, and file actions.
 - Compatibility mode and per-site blocker diagnostics.
 - No forced news feed, AI feature, VPN, or background telemetry; optional additions must be opt-in and have a clear privacy explanation.
+
+
+## 12. Smart Download Library
+- Ordinary files (PDF, images, archives, APKs, standalone videos, documents) go to `Downloads/Kingdom/Files`.
+- Recognized series episodes go to `Downloads/Kingdom/Anime & Series/<Series>/Season NN`; unknown season goes directly inside the series folder.
+- Parse common filename patterns: `S01E02`, `1x02`, `Episode 02`, `Ep 02`. Detection is a suggestion; user can correct the series/season/episode metadata.
+- Library ordering uses numeric season and episode values, not file creation time, download start time, or completion time. Missing episode numbers are shown in an Unsorted/Needs review group rather than guessed.
+- Preserve original filenames by default; offer safe rename to `S01E002 - Original Title.ext` only after user confirmation.
+- Each series can have optional artwork/logo and favicon metadata. Use website-provided favicon or user-selected image; do not fabricate or scrape copyrighted poster art from unrelated sources.
+- Download queue supports pause/resume where Android DownloadManager/provider permits, retry, cancel, open, share, move, and integrity/size details.
+- Locked files live in a separate encrypted private vault, not merely a hidden folder. Encrypt file contents with a random per-file key wrapped by Android Keystore; unlock with device credential/biometric prompt; never log vault names, paths, keys, or contents. Export/decrypt only after explicit user confirmation.
+- Public downloads remain ordinary user-accessible files. Locking is opt-in and must explain that uninstall/device reset recovery depends on the user's recovery choice.
