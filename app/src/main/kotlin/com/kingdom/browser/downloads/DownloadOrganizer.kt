@@ -30,8 +30,16 @@ object EpisodeFilenameParser {
     fun parse(fileName: String): EpisodeNumber? {
         for ((index, pattern) in patterns.withIndex()) {
             val match = pattern.find(fileName) ?: continue
-            return if (index < 2) EpisodeNumber(match.groupValues[1].toIntOrNull(), match.groupValues[2].toIntOrNull() ?: return null)
-            else EpisodeNumber(null, match.groupValues[1].toIntOrNull() ?: return null)
+            return if (index < 2) {
+                val season = match.groupValues[1].toIntOrNull() ?: return null
+                val episode = match.groupValues[2].toIntOrNull() ?: return null
+                if (season <= 0 || episode <= 0) return null
+                EpisodeNumber(season, episode)
+            } else {
+                val episode = match.groupValues[1].toIntOrNull() ?: return null
+                if (episode <= 0) return null
+                EpisodeNumber(null, episode)
+            }
         }
         return null
     }
