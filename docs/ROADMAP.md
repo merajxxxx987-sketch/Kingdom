@@ -187,3 +187,9 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - The currently selected tab is preserved. This intentionally sacrifices background page state/history for memory recovery; this is not full WebView state restoration.
 - Cleanup ordering was corrected so Activity disposal destroys WebViews before clearing the registry.
 - Latest implementation commit: 49921ccbb7c65eee20e2c618a53912bd8fc61f77. CI and physical low-memory testing are pending.
+
+
+## Reader mode checkpoint — 2026-12-28
+- Added a text-only Reader view for the active page, extracting the document title and visible body text through WebView JavaScript and presenting it in a scrollable Compose dialog.
+- Extracted text is capped at 30,000 characters. This is a basic text extraction, not a full readability parser; navigation, repeated page text and other clutter may remain. It does not modify the source page.
+- Latest code commits: 2df36c5 (reader extraction/UI), eb35a11 (scroll state import). CI is pending; feature not verified until latest branch-head build/tests pass.
