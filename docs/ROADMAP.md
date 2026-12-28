@@ -321,3 +321,10 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Artwork cache now rejects invalid zero/negative cache budgets and refuses a single image larger than the total cache budget, preventing a one-file cache-limit violation.
 - Confirming a provider metadata candidate now updates the canonical series title and its organizer folder in one SQLite transaction, preserving the existing season value and preventing title/folder mismatch.
 - Provider matches remain suggestions; confirmation is still explicit. CI and real-device validation are pending.
+
+
+## URL authority validation hardening — 2026-12-28
+- HTTP(S) navigation and downloads now reject invalid/out-of-range ports, empty explicit ports, malformed DNS labels, whitespace/control characters and scoped IPv6 literals.
+- DNS host validation uses the platform IDN ASCII rules without performing DNS/network lookups; bracketed IPv6 literals remain supported.
+- Added regression tests for valid IPv6/standard ports and malformed authorities/ports, plus whitespace and download-port rejection.
+- This remains a URL syntax/authority check, not a full browser security audit. Latest branch-head CI and physical-device navigation tests are required before validation.
