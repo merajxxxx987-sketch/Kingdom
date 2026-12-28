@@ -30,8 +30,8 @@ class BrowserSessionPersistenceTest {
     }
 
     @Test fun ignoresUnknownVersionAndCorruptPayload() {
-        assertNull(BrowserSessionCodec.decode("OTHER_VERSION\\nabc"))
-        assertNull(BrowserSessionCodec.decode("KINGDOM_SESSION_1\\n%%%"))
+        assertNull(BrowserSessionCodec.decode("OTHER_VERSION\nabc"))
+        assertNull(BrowserSessionCodec.decode("KINGDOM_SESSION_1\n%%%"))
     }
 
     @Test fun doesNotPersistPrivateTabs() {
