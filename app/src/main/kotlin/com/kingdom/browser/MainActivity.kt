@@ -14,6 +14,7 @@ import android.widget.FrameLayout
 import android.webkit.*
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -129,6 +130,7 @@ class MainActivity:ComponentActivity(){
   (window.decorView as? ViewGroup)?.addView(view,FrameLayout.LayoutParams(-1,-1))
   window.decorView.systemUiVisibility=(View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
  }
+ fun isVideoFullscreen():Boolean = fullscreenView != null
  fun hideVideoFullscreen(){
   val view=fullscreenView?:return
   (window.decorView as? ViewGroup)?.removeView(view)
@@ -369,10 +371,35 @@ private fun KingdomApp(){
       }
      })
     }
+    val backCanNavigate = webView?.canGoBack() == true
+    val backHandlerEnabled = (context as? MainActivity)?.let { it.isVideoFullscreen() } == true ||
+     showTabSwitcher || showShield || showClearDataConfirm || showReader || showDownloads ||
+     editingDownload != null || (currentUrl != null)
+    BackHandler(enabled=backHandlerEnabled) {
+     val activity=context as? MainActivity
+     when {
+      activity?.isVideoFullscreen()==true -> activity.hideVideoFullscreen()
+      editingDownload!=null -> editingDownload=null
+      showClearDataConfirm -> showClearDataConfirm=false
+      showShield -> showShield=false
+      showReader -> showReader=false
+      showDownloads -> showDownloads=false
+      showTabSwitcher -> showTabSwitcher=false
+      backCanNavigate -> webView?.goBack()
+      currentUrl!=null -> {
+       webView?.stopLoading()
+       tabStore.update(activeTabId,null,"New tab")
+       tabList=tabStore.tabs
+       currentUrl=null
+       address=""
+       pageProgress=0
+      }
+     }
+    }
     Row(Modifier.fillMaxWidth().background(Panel).navigationBarsPadding().padding(7.dp),horizontalArrangement=Arrangement.SpaceAround,verticalAlignment=Alignment.CenterVertically){
      NavAction("Home",Icons.Default.Home){
-      webView?.stopLoading();tabStore.update(activeTabId,null,"New tab");tabList=tabStore.tabs
-      currentUrl=null;address=""
+      webView?.stopLoading();webView?.clearHistory();tabStore.update(activeTabId,null,"New tab");tabList=tabStore.tabs
+      currentUrl=null;address="";pageProgress=0
      }
      NavAction("Back",Icons.Default.ArrowBack){if(webView?.canGoBack()==true)webView?.goBack()}
      NavAction("Next",Icons.Default.ArrowForward){if(webView?.canGoForward()==true)webView?.goForward()}
