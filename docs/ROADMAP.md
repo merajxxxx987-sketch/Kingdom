@@ -5,8 +5,10 @@
 - [x] Record product specification.
 - [x] Record engine/security architecture.
 - [x] Record staged roadmap.
-- [ ] Add Android Gradle project scaffold.
-- [ ] Add CI debug build and lint.
+- [x] Add Android Gradle project scaffold (Compose + WebView).
+- [x] Add initial browser shell, URL-only validation, starter blocker and download listener.
+- [x] Add Android CI workflow definition (execution still unverified).
+- [ ] Verify GitHub Actions actually runs; inspect build logs before claiming success.
 
 ## Phase 1 — Usable browser shell
 - [ ] Compose app shell and dark/light theme.
@@ -57,3 +59,20 @@ Acceptance: private session data does not appear in regular history; backup excl
 ## Resume protocol
 
 When work pauses, update this file with the last completed phase, current branch and commit SHA, CI status, known bugs, and the exact next task. Do not mark a task complete without a build/test result.
+
+
+## Additional browser capabilities (planned)
+- [ ] QR/barcode scan to open a validated URL.
+- [ ] Translate page and text-to-speech/read aloud.
+- [ ] Desktop site mode and find-in-page.
+- [ ] Share page, print/save as PDF, and copy clean link.
+- [ ] Site permission center (camera, microphone, location, notifications).
+- [ ] Safe Browsing warning flow and HTTPS/security indicators.
+- [ ] Import/export bookmarks; portable settings backup.
+- [ ] Android Autofill Framework compatibility (never collect passwords directly).
+- [ ] Per-site compatibility mode and blocker diagnostics.
+- [ ] Optional split-screen / side-by-side tabs on supported devices.
+- [ ] Reader mode controls (font, spacing, theme, reading progress).
+- [ ] Private tabs with isolated/cleared session data.
+- [ ] Background download queue, pause/resume where supported, checksum display.
+- [ ] Custom start-page widgets, optional only; no forced news feed.
