@@ -24,6 +24,7 @@ class ArtworkCache(
     private val directory = File(context.applicationContext.cacheDir, "kingdom_artwork").apply { mkdirs() }
 
     suspend fun get(url: String?): File? = withContext(Dispatchers.IO) {
+        if (maxBytes <= 0L || maxImageBytes <= 0L) return@withContext null
         val normalized = validateUrl(url) ?: return@withContext null
         val target = File(directory, sha256(normalized) + ".img")
         if (target.isFile && target.length() > 0L && isDecodable(target)) {
@@ -32,6 +33,11 @@ class ArtworkCache(
         }
         target.delete()
         val downloaded = download(normalized) ?: return@withContext null
+        // A single artwork file must not exceed the configured total cache budget.
+        if (downloaded.length() > maxBytes) {
+            downloaded.delete()
+            return@withContext null
+        }
         trimCache(downloaded)
         downloaded
     }
