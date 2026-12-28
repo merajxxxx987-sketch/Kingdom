@@ -363,3 +363,13 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Updated README status to describe the actual feature set, explicitly disclose the Android System WebView engine choice, and distinguish CI validation from physical-device testing.
 - Light/dark palette behavior, a full accessibility pass, complete Chromium embedding, encrypted vault, full EasyList compatibility, and Redmi 13C device testing remain open work. The current UI still uses a dark palette rather than a fully implemented user-selectable light/dark theme.
 - Launcher resource and documentation commits are on `feature/browser-foundation`; the latest branch-head CI is queued/running and must pass before this batch is considered build-verified.
+
+
+## Corrective engineering checkpoint — 2026-12-28
+- The earlier phase checkboxes above are historical planning notes and are not a reliable live status ledger; use this corrective checkpoint and the README status for the current implementation state.
+- Confirmed UI gap: MainActivity currently applies a hard-coded darkColorScheme and fixed dark palette. A user-selectable light/dark theme is NOT implemented. The README has been corrected to avoid claiming otherwise.
+- Confirmed CI state before this checkpoint: push run 52271993118 and pull-request run 52272002757 both reached the "Build debug APK" step and remained in progress; unit tests had not started. GitHub did not yet expose job logs while those steps were running. No latest-head CI success is claimed.
+- Filter cache rollback hardening: if both rename and copy restoration fail, the old cache backup is now deliberately retained on disk rather than deleted in the finally block. This protects the only remaining copy for manual recovery. The new change requires its own CI and fault-injection test coverage.
+- Still not release-ready: independent bundled Chromium engine, encrypted private vault, full filter-list compatibility, full light/dark theme, complete accessibility pass, robust private-tab UX, backup/restore, and physical-device validation are outstanding.
+- Physical-device-only acceptance tests cannot be completed by GitHub Actions. They must be run on the target Redmi 13C (or equivalent Android device) before release.
+- Next: verify CI on the newest branch head; add deterministic tests for transactional filter-cache rollback; correct any failing tests/build issues; then implement the theme toggle without changing the agreed layout direction.
