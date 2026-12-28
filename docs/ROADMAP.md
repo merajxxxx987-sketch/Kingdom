@@ -387,10 +387,16 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 ## CI root-cause correction — 2026-12-28
 - Investigated failed PR workflow run 52272002757 (job 161651049257). The Android build did not reach Kotlin compilation: Gradle dependency resolution failed because Maven Central returned HTTP 429 Too Many Requests for many unrelated artifacts. The unit-test step was skipped because the APK build step failed first.
 - The matching push workflow run 52271993118 for the same branch-head commit later completed successfully, including both debug APK assembly and JVM unit tests. This confirms the PR failure was transient dependency throttling, not proof of a source-code compile failure.
-- Updated `.github/workflows/android-ci.yml`: CI now runs on pushes to main/feature branches and manual dispatch, rather than also launching a duplicate pull-request build for the same push. Superseded builds on the same ref are cancelled. APK build and unit-test commands each have up to three bounded attempts with short cooldowns for transient dependency-service failures.
+- Updated `.github/workflows/android-ci.yml`: CI runs on push, pull-request updates and manual dispatch. Push and PR events use the same source-branch concurrency group, so only the newest run for that branch continues and duplicate runs do not download dependencies simultaneously. APK build and unit-test commands each have up to three bounded attempts with short cooldowns for transient dependency-service failures.
 - Workflow hardening commit: d4d4d3cc9b2be720653560ffcd5ec147d002a733. The next CI run must validate this workflow change and the latest browser code; do not use the earlier successful run as proof for later commits.
 
 
 ## Final documentation alignment — 2026-12-28
 - README and architecture notes now agree that the user-selectable Light theme is implemented and that Android System WebView is the deliberate Chromium-based engine choice for the low-memory-first release.
 - A separately bundled Chromium fork is documented as intentionally out of scope, not an unresolved blocker. Private browsing with isolated cookies/storage remains unavailable; session persistence exclusion alone is not incognito mode.
+
+
+## Accessibility semantics follow-up — 2026-12-28
+- Bottom action controls and saved-site shortcut cards now expose button roles in Compose semantics, improving how assistive technologies identify their interactive behavior.
+- Commit: c5386af06c98807665717e454aec7cb4366c7f3f. This small UI semantics change still needs inclusion in a fresh successful CI run and a screen-reader review on Android.
+- CI workflow was adjusted again to retain both push and pull-request checks while grouping them by source branch; the newest event cancels a superseded run instead of running two Gradle dependency downloads in parallel. Workflow commit: b78ad491ca91d9abff43af33a1609b35d7c0b083.
