@@ -341,3 +341,11 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - CI confirmed the APK compiled, but the JVM suite exposed a precision defect: Double rounded the ratio of (Long.MAX_VALUE - 1) to Long.MAX_VALUE to 100%, causing the expected 99% test to fail.
 - Replaced floating-point percentage conversion with exact BigInteger integer arithmetic. This avoids multiplication overflow and preserves the final-byte distinction for very large downloads.
 - The existing regression test already covers this boundary. Re-run the latest branch-head APK build and all JVM tests; the earlier CI failure is not considered fixed until a new run passes.
+
+
+## First-half reliability work — 2026-12-28
+- CI review confirmed the debug APK assembled successfully, while the unit-test job failed because the large-file progress test expected 50% for (Long.MAX_VALUE / 2) / Long.MAX_VALUE. Integer floor semantics correctly produce 49%; the regression assertion now matches the documented integer percentage behavior. The near-maximum final-byte case remains 99%.
+- Download Retry now revalidates its stored source as a safe credential-free HTTP(S) URL and reuses the current WebView user-agent and available cookies. Signed/expired URLs and sites requiring POST/custom headers can still reject retries.
+- Browser session snapshots now avoid persisting a private tab as the selected tab when that private tab is active; the first eligible regular tab becomes the restored selection.
+- Added tab-store tests for private-tab selection exclusion, duplicate/private restore filtering, and invalid zero-tab capacity.
+- These are code changes awaiting the latest branch-head Android CI result. Real Redmi 13C memory-pressure, repeated-tab-switch, retry/download, fullscreen/orientation and scrolling tests remain outstanding and cannot be certified by JVM CI alone.
