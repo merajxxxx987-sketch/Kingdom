@@ -41,11 +41,11 @@ No full Chromium fork, Chrome extensions, VPN, DRM/paywall bypass, forced news f
 
 
 ### Download Library status checkpoint
-The current library displays Android DownloadManager state and available byte progress while open. It supports cancelling active/pending downloads and opening completed downloads through Android's content URI. Status polling stops when the dialog is closed. Share, retry and manual metadata correction are still planned; this is not yet a complete download manager.
+The current library displays Android DownloadManager state and available byte progress while open. It supports cancelling active/pending downloads, opening and sharing completed downloads, retrying eligible failed HTTP(S) downloads, and editing series/season/episode metadata. Status polling stops when the dialog is closed. Retry may fail for expired signed URLs, POST-only requests or sites requiring custom headers. Metadata edits update the library's organization data only; they do not move or rename the physical file.
 
 
 ## Current metadata organizer behavior
-The manual media editor can query AniList (with Jikan/Kitsu fallback) for anime or TVmaze for series. It displays ranked candidates with provider and confidence labels. The user must select a candidate and press Save before provider metadata is stored. Search sends only a title string, never the downloaded file. Provider artwork URLs are stored as references but are not yet cached or displayed. Metadata lookup requires an internet connection; existing download organization remains local/offline.
+The manual media editor can query AniList (with Jikan/Kitsu fallback) for anime or TVmaze for series. It displays ranked candidates with provider and confidence labels. The user must select a candidate and press Save before provider metadata is stored. Search sends only a title string, never the downloaded file. Provider artwork references are cached and displayed as thumbnails with bounded HTTPS image handling. Metadata lookup requires an internet connection; existing download organization remains local/offline.
 
 
 ## Artwork and tab behavior
