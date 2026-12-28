@@ -14,6 +14,9 @@ enum class NavigationDecision {
  * is used for user-clicked contact links; arbitrary app/file/data schemes are denied.
  */
 object BrowserNavigationPolicy {
+    fun isSafeDownloadUrl(rawUrl: String): Boolean =
+        classify(rawUrl) == NavigationDecision.INTERNAL_WEB
+
     fun classify(rawUrl: String): NavigationDecision {
         if (rawUrl.isBlank() || rawUrl.length > 4096) return NavigationDecision.BLOCK
         val uri = runCatching { URI(rawUrl) }.getOrNull()
