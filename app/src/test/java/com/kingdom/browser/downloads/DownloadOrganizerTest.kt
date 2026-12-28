@@ -13,6 +13,12 @@ class DownloadOrganizerTest {
     @Test fun parsesEpisodePattern() {
         assertEquals(EpisodeNumber(null, 9), EpisodeFilenameParser.parse("Series Episode 09.mkv"))
     }
+    @Test fun rejectsZeroSeasonAndEpisodeMarkers() {
+        assertNull(EpisodeFilenameParser.parse("Show.S00E02.mkv"))
+        assertNull(EpisodeFilenameParser.parse("Show.S01E000.mkv"))
+        assertNull(EpisodeFilenameParser.parse("Show.Episode 000.mkv"))
+        assertNull(EpisodeFilenameParser.parse("Show 0x03.mkv"))
+    }
     @Test fun sortsByEpisodeNumberNotDownloadOrder() {
         val late = DownloadEntry(1, "e03.mkv", "Episode 03", "Show", EpisodeNumber(1,3), DownloadKind.EPISODE)
         val early = DownloadEntry(2, "e01.mkv", "Episode 01", "Show", EpisodeNumber(1,1), DownloadKind.EPISODE)
