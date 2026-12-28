@@ -131,6 +131,7 @@ private fun KingdomApp(){
  var blockedCount by remember{mutableIntStateOf(0)}
  var showShield by remember{mutableStateOf(false)}
  var showDownloads by remember{mutableStateOf(false)}
+ var downloadSearch by remember{mutableStateOf("")}
  var editingDownload by remember{mutableStateOf<com.kingdom.browser.downloads.StoredDownload?>(null)}
  var editSeries by remember{mutableStateOf("")}
  var editSeason by remember{mutableStateOf("")}
@@ -250,9 +251,24 @@ private fun KingdomApp(){
   onDismissRequest={showDownloads=false},
   title={Text("Download Library")},
   text={
-   if(downloadItems.isEmpty()) Text("এখনো কোনো ডাউনলোড নেই।")
-   else LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.heightIn(max=420.dp)){
-    items(downloadItems, key={it.id}){item->
+   Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+    OutlinedTextField(
+     value=downloadSearch,
+     onValueChange={downloadSearch=it},
+     modifier=Modifier.fillMaxWidth(),
+     singleLine=true,
+     label={Text("Search downloads")},
+     placeholder={Text("File name or series")}
+    )
+    val visibleDownloads=downloadItems.filter { item ->
+     val query=downloadSearch.trim().lowercase()
+     query.isBlank() || item.fileName.lowercase().contains(query) ||
+      item.seriesName.orEmpty().lowercase().contains(query) ||
+      item.relativeFolder.lowercase().contains(query)
+    }
+    if(visibleDownloads.isEmpty()) Text(if(downloadItems.isEmpty()) "এখনো কোনো ডাউনলোড নেই।" else "কোনো মিল পাওয়া যায়নি।")
+    else LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.heightIn(max=360.dp)){
+    items(visibleDownloads, key={it.id}){item->
      Card(colors=CardDefaults.cardColors(containerColor=Panel)){
       Column(Modifier.fillMaxWidth().padding(10.dp)){
        Text(item.fileName,color=Color.White,maxLines=2)
@@ -308,6 +324,7 @@ private fun KingdomApp(){
        }){Text("Retry")}
       }
      }
+    }
     }
    }
   },
