@@ -64,3 +64,14 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Share, retry, metadata editing, provider matching and artwork remain pending. The implementation has been committed but must pass its own CI before being considered verified.
 - Latest code commit: bde539e3ab84fd671b4e0ccba59dafc1995f9a46.
 - Next: inspect CI for this exact commit; fix any build/test errors. Then add safe share/retry and manual series metadata correction.
+
+
+## Download Library action checkpoint — 2026-12-28
+- Completed-download rows now expose Android share-sheet handoff using the DownloadManager content URI with temporary read permission; file bytes are not copied into app memory.
+- Failed downloads with a stored source URL now expose Retry. A new Android DownloadManager request is created in the existing relative destination and the existing library row is updated to point at the new DownloadManager ID.
+- Retry remains unavailable when the source URL is absent. A remote URL can expire or require refreshed cookies/authorization; the app cannot guarantee every retry will succeed.
+- Android CI for commit 2a52270f4df97ebb05cd9b7253a0a958f211d710 completed successfully (run 52255787420). This validates the code at that commit, not later edits.
+- Share/retry implementation commit: 858f91670b80ba16c38fe21193c17698ed906eae. Its CI run 52256296421 was queued at checkpoint time; do not mark this code verified until it completes.
+- Current Download Library supports live status/progress, cancel, open, share and retry. Manual metadata correction, physical file relocation, provider matching/artwork and encrypted vault remain incomplete.
+- No encrypted vault is implemented. The legacy locked field remains metadata only and must not be treated as protection.
+- Next: confirm CI for 858f916; add safe manual metadata review and tests before implementing online metadata providers.
