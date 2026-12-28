@@ -135,6 +135,7 @@ private fun KingdomApp(){
  var pageProgress by remember{mutableIntStateOf(0)}
  var blockedCount by remember{mutableIntStateOf(0)}
  var showShield by remember{mutableStateOf(false)}
+ var showClearDataConfirm by remember{mutableStateOf(false)}
  var showDownloads by remember{mutableStateOf(false)}
  var downloadSearch by remember{mutableStateOf("")}
  var editingDownload by remember{mutableStateOf<com.kingdom.browser.downloads.StoredDownload?>(null)}
@@ -379,9 +380,25 @@ private fun KingdomApp(){
      }
     }){Text(if(currentUrl?.let{url->runCatching{java.net.URI(url).host}.getOrNull()}?.let{blocker.isSiteAllowed(it)}==true) "এই সাইটে Blocker আবার চালু করুন" else "এই ওয়েবসাইটে Blocker বন্ধ করুন")}
     Text("স্থায়ীভাবে অনুমোদিত সাইট: ${allowedSites.size}",color=Muted,style=MaterialTheme.typography.labelSmall)
+    TextButton(onClick={showClearDataConfirm=true}){Text("Browsing data মুছুন")}
    }
   },
   confirmButton={TextButton(onClick={showShield=false}){Text("বন্ধ করুন")}}
+ )
+
+ if(showClearDataConfirm) AlertDialog(
+  onDismissRequest={showClearDataConfirm=false},
+  title={Text("Browsing data মুছবেন?")},
+  text={Text("সব Tab-এর cache, browsing history, cookies, website storage ও form data মুছে যাবে। কিছু ওয়েবসাইট থেকে আপনাকে sign out করা হতে পারে।")},
+  confirmButton={TextButton(onClick={
+   tabWebViews.values.toList().forEach{view->runCatching{view.stopLoading();view.clearHistory();view.clearCache(true);view.clearFormData()}}
+   CookieManager.getInstance().removeAllCookies(null)
+   CookieManager.getInstance().flush()
+   WebStorage.getInstance().deleteAllData()
+   showClearDataConfirm=false;showShield=false
+   Toast.makeText(context,"Browsing data মুছে ফেলা হয়েছে",Toast.LENGTH_SHORT).show()
+  }){Text("মুছে ফেলুন")},
+  dismissButton={TextButton(onClick={showClearDataConfirm=false}){Text("বাতিল")}}
  )
 
  if(showDownloads)AlertDialog(
