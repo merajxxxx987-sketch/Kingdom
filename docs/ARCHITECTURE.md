@@ -87,3 +87,7 @@ A process-wide in-app registry tracks retained tab WebViews and the active tab I
 
 ## Reader mode
 Reader mode asks the active WebView for the document title and `document.body.innerText`, caps extracted text at 30,000 characters, and displays it in a scrollable native dialog. It is a basic text-only extraction rather than a full readability algorithm; page clutter may remain and layout/images are not preserved. The source webpage is not rewritten.
+
+
+## WebView navigation and origin isolation
+Top-level navigation remains restricted to valid HTTP(S) URLs. Only explicit `tel:`, `mailto:` and `sms:` targets are delegated to Android's chooser; unknown/custom schemes and embedded URL credentials are blocked. WebView local file access, content URI access, file-to-file access and universal file URL access are disabled. Mixed content is blocked. Third-party cookies are disabled while first-party cookies remain enabled for ordinary website compatibility. Camera/microphone permission requests and geolocation prompts are denied by default; no runtime device permission is silently granted.
