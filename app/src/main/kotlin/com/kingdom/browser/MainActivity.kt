@@ -361,7 +361,7 @@ private fun KingdomApp(){
           .setTitle(plan.fileName).setDescription(if(plan.episode!=null) "Series: "+(plan.seriesName?:"Unsorted Series") else "Kingdom file")
           .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,relativePath)
          val dmId=(ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
-         downloadStore.insert(dmId,suggested,mimeType,url,plan.seriesName,plan.episode?.season,plan.episode?.episode,plan.relativeFolder)
+         downloadStore.insert(dmId,plan.fileName,mimeType,url,plan.seriesName,plan.episode?.season,plan.episode?.episode,plan.relativeFolder)
          downloadItems=downloadStore.all()
          val folderMessage=if(plan.episode!=null) "Series folder: "+plan.relativeFolder else "সাধারণ ফাইল: "+plan.relativeFolder
          Toast.makeText(ctx,"ডাউনলোড শুরু হয়েছে • "+folderMessage,Toast.LENGTH_LONG).show()
