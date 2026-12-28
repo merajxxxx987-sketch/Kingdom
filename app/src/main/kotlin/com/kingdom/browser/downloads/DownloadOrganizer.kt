@@ -56,7 +56,7 @@ object DownloadOrganizer {
         .substringAfterLast('/')
         .substringAfterLast('\\')
         .substringBefore('?')
-        .replace(Regex("[\\\\p{Cntrl}/\\\\\\\\]"), "_")
+        .replace(Regex("[\\p{Cntrl}/\\\\]"), "_")
         .trim()
         .trim('.')
         .take(180)
