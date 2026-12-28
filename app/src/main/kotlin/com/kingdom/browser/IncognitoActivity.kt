@@ -10,6 +10,7 @@ import android.view.Gravity
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
+import android.webkit.DownloadListener
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -22,9 +23,13 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 
-/** Dedicated process + data directory: regular-browser cookies/storage never enter this profile. */
+/**
+ * Dedicated process + WebView data directory. The profile is cleared before
+ * each new session and again when the user closes the private window.
+ */
 class IncognitoActivity : Activity() {
     private var privateWebView: WebView? = null
+    private var closing = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,19 +49,30 @@ class IncognitoActivity : Activity() {
             return
         }
 
+        // A previous process kill may have interrupted asynchronous cookie
+        // deletion. Always wipe the private profile before exposing a new session.
+        clearPrivateProfile {
+            if (!isFinishing && !isDestroyed) createBrowserUi()
+        }
+    }
+
+    private fun createBrowserUi() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.rgb(16, 17, 20))
             setPadding(dp(10), dp(8), dp(10), dp(8))
         }
         root.addView(TextView(this).apply {
-            text = "Incognito • বন্ধ করলে এই সেশনের cookies, history ও website data মুছে যাবে। Website বা network provider-এর কাছ থেকে activity গোপন হয় না।"
+            text = "Incognito • বন্ধ করলে এই সেশনের cookies, cache, history ও website storage পরিষ্কার হবে। Website বা network provider-এর কাছ থেকে activity গোপন হয় না।"
             setTextColor(Color.LTGRAY)
             textSize = 12f
             setPadding(dp(4), dp(2), dp(4), dp(8))
         }, LinearLayout.LayoutParams(-1, -2))
 
-        val addressRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val addressRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         val address = EditText(this).apply {
             hint = "Website URL"
             singleLine = true
@@ -71,13 +87,16 @@ class IncognitoActivity : Activity() {
         addressRow.addView(openButton, LinearLayout.LayoutParams(dp(64), dp(48)))
         root.addView(addressRow, LinearLayout.LayoutParams(-1, -2))
 
-        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         val back = Button(this).apply { text = "‹" }
         val forward = Button(this).apply { text = "›" }
         val close = Button(this).apply { text = "Close" }
-        actions.addView(back, LinearLayout.LayoutParams(0, dp(44), 1f))
-        actions.addView(forward, LinearLayout.LayoutParams(0, dp(44), 1f))
-        actions.addView(close, LinearLayout.LayoutParams(0, dp(44), 1f))
+        actions.addView(back, LinearLayout.LayoutParams(0, dp(48), 1f))
+        actions.addView(forward, LinearLayout.LayoutParams(0, dp(48), 1f))
+        actions.addView(close, LinearLayout.LayoutParams(0, dp(48), 1f))
         root.addView(actions, LinearLayout.LayoutParams(-1, -2))
 
         val browser = WebView(this)
@@ -115,17 +134,22 @@ class IncognitoActivity : Activity() {
                     NavigationDecision.BLOCK -> true
                 }
             }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 if (view === privateWebView && !url.isNullOrBlank()) address.setText(url)
             }
         }
         browser.webChromeClient = WebChromeClient()
+        browser.setDownloadListener(DownloadListener { _, _, _, _, _ ->
+            Toast.makeText(this, "Incognito উইন্ডোতে ডাউনলোড বন্ধ রাখা হয়েছে", Toast.LENGTH_LONG).show()
+        })
         root.addView(browser, LinearLayout.LayoutParams(-1, 0, 1f))
 
         val navigate = {
             val normalized = UrlValidator.normalize(address.text.toString())
-            if (normalized == null) Toast.makeText(this, "সম্পূর্ণ Website URL দিন", Toast.LENGTH_SHORT).show()
-            else {
+            if (normalized == null) {
+                Toast.makeText(this, "সঠিক HTTP বা HTTPS Website URL দিন", Toast.LENGTH_SHORT).show()
+            } else {
                 browser.loadUrl(normalized)
                 (getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
                     ?.hideSoftInputFromWindow(address.windowToken, 0)
@@ -133,23 +157,45 @@ class IncognitoActivity : Activity() {
         }
         openButton.setOnClickListener { navigate() }
         address.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_GO) { navigate(); true } else false
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_GO) {
+                navigate()
+                true
+            } else false
         }
         back.setOnClickListener { if (browser.canGoBack()) browser.goBack() }
         forward.setOnClickListener { if (browser.canGoForward()) browser.goForward() }
-        close.setOnClickListener { finish() }
+        close.setOnClickListener { closePrivateWindow() }
 
         setContentView(root)
         window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     }
 
-    @Suppress("DEPRECATION")
-    override fun onBackPressed() {
-        val browser = privateWebView
-        if (browser?.canGoBack() == true) browser.goBack() else finish()
+    private fun clearPrivateProfile(onComplete: (() -> Unit)? = null) {
+        val cookies = runCatching { CookieManager.getInstance() }.getOrNull()
+        val complete = {
+            runCatching { cookies?.flush() }
+            runCatching { WebStorage.getInstance().deleteAllData() }
+            onComplete?.invoke()
+        }
+        if (cookies == null) {
+            complete()
+        } else {
+            runCatching { cookies.removeAllCookies { complete() } }
+                .onFailure { complete() }
+        }
     }
 
-    override fun onDestroy() {
+    private fun closePrivateWindow() {
+        if (closing) return
+        closing = true
+        privateWebView?.stopLoading()
+        clearPrivateProfile {
+            destroyPrivateWebView()
+            if (!isFinishing && !isDestroyed) finish()
+        }
+    }
+
+    private fun destroyPrivateWebView() {
         privateWebView?.let { browser ->
             runCatching {
                 browser.stopLoading()
@@ -159,21 +205,30 @@ class IncognitoActivity : Activity() {
                 browser.loadUrl("about:blank")
                 browser.webChromeClient = null
                 browser.webViewClient = WebViewClient()
+                browser.setDownloadListener(null)
                 (browser.parent as? ViewGroup)?.removeView(browser)
                 browser.removeAllViews()
                 browser.destroy()
             }
         }
         privateWebView = null
-        runCatching {
-            CookieManager.getInstance().removeAllCookies(null)
-            CookieManager.getInstance().flush()
-            WebStorage.getInstance().deleteAllData()
-        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        val browser = privateWebView
+        if (browser?.canGoBack() == true) browser.goBack() else closePrivateWindow()
+    }
+
+    override fun onDestroy() {
+        if (!closing) clearPrivateProfile()
+        destroyPrivateWebView()
         super.onDestroy()
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    companion object { private var dataDirectoryConfigured = false }
+    companion object {
+        private var dataDirectoryConfigured = false
+    }
 }
