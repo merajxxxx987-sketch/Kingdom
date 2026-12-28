@@ -299,7 +299,7 @@ private fun KingdomApp(){
        webChromeClient=object:WebChromeClient(){
         // No website can silently obtain camera, microphone or location access.
         // A future permission UI must add user consent and Android runtime permission checks.
-        override fun onPermissionRequest(request:PermissionRequest?){request?.deny()}
+        override fun onPermissionRequest(request:PermissionRequest){request.deny()}
         override fun onGeolocationPermissionsShowPrompt(origin:String?,callback:GeolocationPermissions.Callback?){
          callback?.invoke(origin.orEmpty(),false,false)
         }
