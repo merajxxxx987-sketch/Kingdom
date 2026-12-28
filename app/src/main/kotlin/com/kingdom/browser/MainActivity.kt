@@ -153,6 +153,10 @@ private fun KingdomApp(){
  val downloadStatuses=remember{mutableStateMapOf<Long,DownloadUiStatus>()}
  var blockerEnabled by remember{mutableStateOf(true)}
  var customRuleInput by remember{mutableStateOf("")}
+ var filterUpdating by remember{mutableStateOf(false)}
+ var filterUpdateStatus by remember{mutableStateOf("Filter lists not updated yet")}
+ val filterScope=rememberCoroutineScope()
+ val filterRepository=remember{FilterListRepository(context)}
  val savedBlockRules=remember{mutableStateListOf<String>().apply{addAll(prefs.getStringSet("custom_block_rules",emptySet()).orEmpty())}}
  var webView by remember{mutableStateOf<WebView?>(null)}
  val tabStore=remember{BrowserTabStore(maxTabs=8,initialTabs=restoredSession?.tabs.orEmpty(),initialSelectedId=restoredSession?.selectedTabId)}
@@ -180,7 +184,10 @@ private fun KingdomApp(){
   }
  }
  val blocker=remember{BasicBlocker()}.also{it.enabled=blockerEnabled}
- LaunchedEffect(Unit){blocker.addRules(savedBlockRules)}
+ LaunchedEffect(Unit){
+  blocker.addRules(savedBlockRules)
+  blocker.addRules(withContext(Dispatchers.IO){filterRepository.cachedRules()})
+ }
  LaunchedEffect(showDownloads,downloadItems){
   while(showDownloads){
    val snapshot=downloadItems
@@ -339,6 +346,21 @@ private fun KingdomApp(){
     }
     OutlinedTextField(value=customRuleInput,onValueChange={customRuleInput=it},singleLine=true,label={Text("Custom filter rule")},placeholder={Text("||ads.example.com^")})
     Button(onClick={val rule=customRuleInput.trim();if(rule.isNotEmpty() && blocker.addRule(rule)){savedBlockRules.add(rule);prefs.edit().putStringSet("custom_block_rules",savedBlockRules.toSet()).apply();customRuleInput="";Toast.makeText(context,"Rule যোগ হয়েছে",Toast.LENGTH_SHORT).show()}else Toast.makeText(context,"Rule গ্রহণ করা যায়নি",Toast.LENGTH_SHORT).show()}){Text("Rule যোগ করুন")}
+    Button(enabled=!filterUpdating,onClick={
+     filterScope.launch {
+      filterUpdating=true
+      filterUpdateStatus="Downloading EasyList + EasyPrivacy…"
+      try {
+       val result=withContext(Dispatchers.IO){filterRepository.update()}
+       val downloadedRules=withContext(Dispatchers.IO){filterRepository.cachedRules()}
+       blocker.replaceCustomRules(savedBlockRules + downloadedRules)
+       filterUpdateStatus="Updated ${result.downloadedLists} lists; ${result.acceptedRules} raw lines cached"
+      } catch(error:Exception) {
+       filterUpdateStatus="Update failed: ${error.message ?: "network error"}"
+      } finally { filterUpdating=false }
+     }
+    }){Text(if(filterUpdating) "Updating…" else "Update filter lists")}
+    Text(filterUpdateStatus,color=Muted,style=MaterialTheme.typography.bodySmall)
     Text("Custom rules: ${savedBlockRules.size}",color=Muted,style=MaterialTheme.typography.bodySmall)
     TextButton(onClick={
      currentUrl?.let{url->runCatching{java.net.URI(url).host}.getOrNull()?.let{host->blocker.allowSite(host);Toast.makeText(context,"এই সাইটে blocker bypass হয়েছে",Toast.LENGTH_SHORT).show()}}
