@@ -91,3 +91,18 @@ Reader mode asks the active WebView for the document title and `document.body.in
 
 ## WebView navigation and origin isolation
 Top-level navigation remains restricted to valid HTTP(S) URLs. Only explicit `tel:`, `mailto:` and `sms:` targets are delegated to Android's chooser; unknown/custom schemes and embedded URL credentials are blocked. WebView local file access, content URI access, file-to-file access and universal file URL access are disabled. Mixed content is blocked. Third-party cookies are disabled while first-party cookies remain enabled for ordinary website compatibility. Camera/microphone permission requests and geolocation prompts are denied by default; no runtime device permission is silently granted.
+
+
+## Architecture decision record — browser engine
+- Decision: retain Android System WebView as the rendering engine for the current Kingdom Browser release; do not embed an independent Chromium fork in this low-memory-first app.
+- Rationale: Android System WebView is already Chromium-based, receives engine/security updates from the Android WebView provider, avoids shipping a second large browser engine, and reduces APK size, RAM pressure, build complexity and ongoing Chromium security maintenance. This aligns with the primary Redmi 13C responsiveness goal.
+- Trade-offs: no desktop Chrome extension support and less control over engine version/features than a bundled Chromium fork. A separately bundled engine would require a new product decision and dedicated size, memory, update and security budgets; it is not a remaining blocker for the chosen WebView architecture.
+
+## Implementation status correction — 2026-12-28
+- Download Library live status/progress, cancel/open/share/retry and manual media metadata editing are implemented in the app; retry remains best-effort for expiring or authenticated URLs.
+- AniList/Jikan/Kitsu anime lookup and TVmaze series lookup are implemented with explicit user confirmation. TMDb integration remains unimplemented.
+- Artwork HTTPS cache and thumbnail display are implemented; cache is disposable and provider attribution/review remains part of release hardening.
+- Tab metadata persistence and strict URL restore validation are implemented. Full WebView history/form/session restoration is not. Private-tab persistence exclusion exists, but a user-facing private mode with isolated cookies/storage is not implemented and must not be advertised as incognito.
+- Light/dark theme selection is implemented and persisted. Accessibility/contrast testing and physical-device checks remain open.
+- The filter engine remains a tested syntax subset, not full EasyList compatibility. Transactional update rollback now preserves the backup file if restoration itself fails.
+- Encrypted vault, file relocation/secure storage, backup/restore, full accessibility and target-device release testing remain outstanding.
