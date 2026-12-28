@@ -74,14 +74,14 @@ class BasicBlockerTest {
     }
     @Test fun supportsNegatedResourceTypeOptions() {
         val blocker = BasicBlocker()
-        assertTrue(blocker.addRule("||tracker.sample.test^$~image"))
+        assertTrue(blocker.addRule("||tracker.sample.test^\$~image"))
         assertTrue(blocker.shouldBlock(
             "https://tracker.sample.test/pixel", "https://news.example.org/", false, "application/javascript"
         ))
         assertFalse(blocker.shouldBlock(
             "https://tracker.sample.test/pixel.png", "https://news.example.org/", false, "image/png"
         ))
-        assertTrue(blocker.addRule("||tracker.sample.test/only-image^$image,~third-party"))
+        assertTrue(blocker.addRule("||tracker.sample.test/only-image^\$image,~third-party"))
         assertTrue(blocker.shouldBlock(
             "https://tracker.sample.test/only-image", "https://tracker.sample.test/", false, "image/png"
         ))
