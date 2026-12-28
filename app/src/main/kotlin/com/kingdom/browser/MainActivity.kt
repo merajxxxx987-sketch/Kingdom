@@ -131,6 +131,10 @@ private fun KingdomApp(){
  var blockedCount by remember{mutableIntStateOf(0)}
  var showShield by remember{mutableStateOf(false)}
  var showDownloads by remember{mutableStateOf(false)}
+ var editingDownload by remember{mutableStateOf<com.kingdom.browser.downloads.StoredDownload?>(null)}
+ var editSeries by remember{mutableStateOf("")}
+ var editSeason by remember{mutableStateOf("")}
+ var editEpisode by remember{mutableStateOf("")}
  val downloadStore=remember{com.kingdom.browser.downloads.DownloadLibraryStore(context)}
  var downloadItems by remember{mutableStateOf(downloadStore.all())}
  val downloadStatuses=remember{mutableStateMapOf<Long,DownloadUiStatus>()}
@@ -254,6 +258,12 @@ private fun KingdomApp(){
        Text(item.fileName,color=Color.White,maxLines=2)
        Text(item.seriesName?.let{series->"$series • "+(item.season?.let{"Season $it • "}?: "")+(item.episode?.let{"Episode $it"}?:"")} ?: "সাধারণ ফাইল",color=Amber,style=MaterialTheme.typography.labelSmall)
        Text(item.relativeFolder,color=Muted,style=MaterialTheme.typography.labelSmall)
+       TextButton(onClick={
+        editingDownload=item
+        editSeries=item.seriesName.orEmpty()
+        editSeason=item.season?.toString().orEmpty()
+        editEpisode=item.episode?.toString().orEmpty()
+       }){Text("Edit media info")}
        val status=downloadStatuses[item.downloadManagerId]
        Text(status?.let{it.label+(it.percent?.let{" • "+it+"%"}?:"")}?:"Checking status…",color=if(status?.successful==true) Color(0xFF7BD88F) else Muted,style=MaterialTheme.typography.labelSmall)
        if(status?.percent!=null && status.active) LinearProgressIndicator(progress={status.percent/100f},modifier=Modifier.fillMaxWidth())
@@ -304,6 +314,39 @@ private fun KingdomApp(){
   confirmButton={TextButton(onClick={downloadItems=downloadStore.all()}){Text("Refresh")}},
   dismissButton={TextButton(onClick={showDownloads=false}){Text("Close")}}
  )
+
+ if(editingDownload!=null) {
+  val item=editingDownload!!
+  AlertDialog(
+   onDismissRequest={editingDownload=null},
+   title={Text("Edit media information")},
+   text={
+    Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+     Text("Original file: "+item.fileName,color=Muted,style=MaterialTheme.typography.labelSmall)
+     OutlinedTextField(value=editSeries,onValueChange={editSeries=it},label={Text("Series / Anime title")},singleLine=true)
+     OutlinedTextField(value=editSeason,onValueChange={editSeason=it.filter(Char::isDigit).take(2)},label={Text("Season (optional)")},singleLine=true)
+     OutlinedTextField(value=editEpisode,onValueChange={editEpisode=it.filter(Char::isDigit).take(3)},label={Text("Episode (optional)")},singleLine=true)
+     Text("এটি লাইব্রেরির সাজানোর তথ্য বদলাবে; আসল ফাইলের নাম বা ফোল্ডার সরাবে না।",color=Muted,style=MaterialTheme.typography.bodySmall)
+    }
+   },
+   confirmButton={
+    TextButton(onClick={
+     val season=editSeason.toIntOrNull()
+     val episode=editEpisode.toIntOrNull()
+     val series=editSeries.trim().ifBlank{null}
+     val folder=if(series==null) com.kingdom.browser.downloads.DownloadOrganizer.ordinaryFolder()
+      else com.kingdom.browser.downloads.DownloadOrganizer.seriesFolder(series,season)
+     val updated=downloadStore.updateMediaMetadata(item.id,series,season,episode,folder)
+     if(updated>0) {
+      downloadItems=downloadStore.all()
+      Toast.makeText(context,"তথ্য সংরক্ষণ হয়েছে",Toast.LENGTH_SHORT).show()
+     }
+     editingDownload=null
+    }){Text("Save")}
+   },
+   dismissButton={TextButton(onClick={editingDownload=null}){Text("Cancel")}}
+  )
+ }
 
 }
 
