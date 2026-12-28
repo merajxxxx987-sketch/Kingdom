@@ -138,6 +138,7 @@ private fun KingdomApp(){
  var editSeason by remember{mutableStateOf("")}
  var editEpisode by remember{mutableStateOf("")}
  var metadataCandidates by remember{mutableStateOf<List<com.kingdom.browser.downloads.RankedMetadataCandidate>>(emptyList())}
+ var selectedMetadataCandidate by remember{mutableStateOf<com.kingdom.browser.downloads.MediaMetadataCandidate?>(null)}
  var metadataStatus by remember{mutableStateOf("")}
  var metadataLoading by remember{mutableStateOf(false)}
  val metadataRepository=remember{com.kingdom.browser.downloads.MediaMetadataRepository()}
@@ -286,6 +287,7 @@ private fun KingdomApp(){
         editSeason=item.season?.toString().orEmpty()
         editEpisode=item.episode?.toString().orEmpty()
         metadataCandidates=emptyList()
+        selectedMetadataCandidate=null
         metadataStatus=""
        }){Text("Edit media info")}
        val status=downloadStatuses[item.downloadManagerId]
@@ -348,7 +350,7 @@ private fun KingdomApp(){
    text={
     Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
      Text("Original file: "+item.fileName,color=Muted,style=MaterialTheme.typography.labelSmall)
-     OutlinedTextField(value=editSeries,onValueChange={editSeries=it},label={Text("Series / Anime title")},singleLine=true)
+     OutlinedTextField(value=editSeries,onValueChange={editSeries=it;selectedMetadataCandidate=null},label={Text("Series / Anime title")},singleLine=true)
      OutlinedTextField(value=editSeason,onValueChange={editSeason=it.filter(Char::isDigit).take(2)},label={Text("Season (optional)")},singleLine=true)
      OutlinedTextField(value=editEpisode,onValueChange={editEpisode=it.filter(Char::isDigit).take(3)},label={Text("Episode (optional)")},singleLine=true)
      Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
@@ -391,6 +393,7 @@ private fun KingdomApp(){
       items(metadataCandidates) { ranked ->
        TextButton(onClick={
         editSeries=ranked.candidate.canonicalTitle
+        selectedMetadataCandidate=ranked.candidate
         metadataStatus="শিরোনাম নির্বাচন করা হয়েছে। Save চাপলে লাইব্রেরিতে রাখা হবে।"
         metadataCandidates=emptyList()
        },modifier=Modifier.fillMaxWidth()) {
@@ -401,7 +404,7 @@ private fun KingdomApp(){
        }
       }
      }
-     Text("এটি লাইব্রেরির সাজানোর তথ্য বদলাবে; আসল ফাইলের নাম বা ফোল্ডার সরাবে না। Provider ID ও artwork এখনো আলাদা করে সংরক্ষণ হয় না।",color=Muted,style=MaterialTheme.typography.bodySmall)
+     Text(if(selectedMetadataCandidate!=null) "নির্বাচিত provider ID ও artwork reference Save-এর সঙ্গে সংরক্ষিত হবে।" else "এটি লাইব্রেরির সাজানোর তথ্য বদলাবে; আসল ফাইলের নাম বা ফোল্ডার সরাবে না।",color=Muted,style=MaterialTheme.typography.bodySmall)
     }
    },
    confirmButton={
@@ -419,6 +422,8 @@ private fun KingdomApp(){
       else com.kingdom.browser.downloads.DownloadOrganizer.seriesFolder(series,season)
      val updated=downloadStore.updateMediaMetadata(item.id,series,season,episode,folder)
      if(updated>0) {
+      downloadStore.clearConfirmedMetadata(item.id)
+      selectedMetadataCandidate?.let { downloadStore.confirmMetadataCandidate(item.id,it) }
       downloadItems=downloadStore.all()
       Toast.makeText(context,"তথ্য সংরক্ষণ হয়েছে",Toast.LENGTH_SHORT).show()
      }
