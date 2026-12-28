@@ -59,3 +59,7 @@ Provider results are converted into the provider-neutral candidate model, ranked
 ## Artwork cache and tab host
 Provider artwork references are fetched only on demand by `ArtworkCache`. The cache is bounded, stored under app cache (not persistent user media), accepts HTTPS raster images only, rejects insecure redirects and caps each image size. Download Library thumbnails decode downsampled bitmaps to limit memory pressure. Losing the cache does not affect stored media metadata.
 The Compose browser host now keeps a WebView map keyed by stable BrowserTab IDs. Switching tabs detaches the inactive AndroidView from the UI while retaining its WebView object in memory; closing a tab stops and destroys its WebView. The tab metadata store is session-only; process-death restoration and private browsing semantics are not yet implemented.
+
+
+## Browser session persistence
+The browser serializes a versioned snapshot of non-private tab metadata (stable ID, HTTP(S) URL, title and selected tab) into app-private SharedPreferences. Restore rejects non-HTTP(S), hostless and user-info-bearing URLs. Malformed/unknown-version snapshots are ignored and a blank tab is created. This does not serialize WebView navigation history, page form state or authenticated sessions; Android WebView owns cookies and page state. Private tabs are excluded from persistence. The session codec is pure Kotlin and covered by JVM tests.
