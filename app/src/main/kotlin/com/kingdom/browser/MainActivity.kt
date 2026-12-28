@@ -152,6 +152,26 @@ private fun KingdomApp(){
  val downloadStatuses=remember{mutableStateMapOf<Long,DownloadUiStatus>()}
  var blockerEnabled by remember{mutableStateOf(true)}
  var webView by remember{mutableStateOf<WebView?>(null)}
+ val tabStore=remember{BrowserTabStore(maxTabs=8)}
+ var tabList by remember{mutableStateOf(tabStore.tabs)}
+ var selectedTabId by remember{mutableStateOf(tabStore.selected.id)}
+ val tabWebViews=remember{mutableMapOf<String,WebView>()}
+ var showTabSwitcher by remember{mutableStateOf(false)}
+ val activeTabId=selectedTabId
+ LaunchedEffect(selectedTabId) {
+  val selected=tabStore.tabs.firstOrNull{it.id==selectedTabId}
+  currentUrl=selected?.url
+  address=selected?.url.orEmpty()
+  webView=tabWebViews[selectedTabId]
+ }
+ DisposableEffect(Unit) {
+  onDispose {
+   tabWebViews.values.toList().forEach { view ->
+    runCatching { view.stopLoading(); view.webChromeClient=null; view.webViewClient=null; view.destroy() }
+   }
+   tabWebViews.clear()
+  }
+ }
  val blocker=remember{BasicBlocker()}.also{it.enabled=blockerEnabled}
  LaunchedEffect(showDownloads,downloadItems){
   while(showDownloads){
@@ -168,8 +188,9 @@ private fun KingdomApp(){
     if(currentUrl!=null){
      OutlinedTextField(value=address,onValueChange={address=it},modifier=Modifier.fillMaxWidth().padding(10.dp),singleLine=true,label={Text("Website URL")},trailingIcon={IconButton(onClick={openAddress(context,address,webView)}){Icon(Icons.Default.OpenInBrowser,"Open")}},keyboardOptions=KeyboardOptions(imeAction=ImeAction.Go),keyboardActions=KeyboardActions(onGo={openAddress(context,address,webView)}))
      if(pageProgress in 1..99) LinearProgressIndicator(progress={pageProgress/100f},modifier=Modifier.fillMaxWidth())
+     key(activeTabId) {
      AndroidView(modifier=Modifier.weight(1f).fillMaxWidth(),factory={ctx->
-      WebView(ctx).apply{
+      (tabWebViews[activeTabId] ?: WebView(ctx).also { tabWebViews[activeTabId]=it }).apply{
        webView=this
        settings.javaScriptEnabled=true
        settings.domStorageEnabled=true
@@ -186,8 +207,15 @@ private fun KingdomApp(){
          val url=request?.url?.toString()?:return null
          return if(blocker.shouldBlock(url)) WebResourceResponse("text/plain","UTF-8",204,"Blocked",emptyMap(),java.io.ByteArrayInputStream(ByteArray(0))) else null
         }
-        override fun onPageStarted(view:WebView?,url:String?,favicon:android.graphics.Bitmap?){currentUrl=url;address=url.orEmpty()}
-        override fun onPageFinished(view:WebView?,url:String?){currentUrl=url;address=url.orEmpty();blockedCount=blocker.blockedCount()}
+        override fun onPageStarted(view:WebView?,url:String?,favicon:android.graphics.Bitmap?){
+         if(activeTabId==selectedTabId){currentUrl=url;address=url.orEmpty()}
+         tabStore.update(activeTabId,url,view?.title?:url.orEmpty());tabList=tabStore.tabs
+        }
+        override fun onPageFinished(view:WebView?,url:String?){
+         if(activeTabId==selectedTabId){currentUrl=url;address=url.orEmpty()}
+         tabStore.update(activeTabId,url,view?.title?:url.orEmpty());tabList=tabStore.tabs
+         blockedCount=blocker.blockedCount()
+        }
        }
        webChromeClient=object:WebChromeClient(){
         override fun onProgressChanged(view:WebView?,newProgress:Int){pageProgress=newProgress}
@@ -218,9 +246,11 @@ private fun KingdomApp(){
          Toast.makeText(ctx,"ডাউনলোড শুরু হয়েছে • "+folderMessage,Toast.LENGTH_LONG).show()
         }.onFailure{Toast.makeText(ctx,"ডাউনলোড শুরু করা যায়নি",Toast.LENGTH_SHORT).show()}
        }
-       loadUrl(currentUrl?:"https://example.com")
+       val initialUrl=tabStore.tabs.firstOrNull{it.id==activeTabId}?.url ?: currentUrl
+       if(!initialUrl.isNullOrBlank()) loadUrl(initialUrl)
       }
      },update={if(webView!==it)webView=it})
+     }
     }else{
      HomeScreen(address,{address=it},savedSites,{raw->
       val url=UrlValidator.normalize(raw)
@@ -229,17 +259,65 @@ private fun KingdomApp(){
      })
     }
     Row(Modifier.fillMaxWidth().background(Panel).navigationBarsPadding().padding(7.dp),horizontalArrangement=Arrangement.SpaceAround,verticalAlignment=Alignment.CenterVertically){
-     NavAction("Home",Icons.Default.Home){currentUrl=null;webView?.stopLoading()}
+     NavAction("Home",Icons.Default.Home){
+      webView?.stopLoading();tabStore.update(activeTabId,null,"New tab");tabList=tabStore.tabs
+      currentUrl=null;address=""
+     }
      NavAction("Back",Icons.Default.ArrowBack){if(webView?.canGoBack()==true)webView?.goBack()}
      NavAction("Next",Icons.Default.ArrowForward){if(webView?.canGoForward()==true)webView?.goForward()}
      NavAction("Save",Icons.Default.Bookmark){currentUrl?.let{savedSites.add(it);prefs.edit().putStringSet("sites",savedSites.toSet()).apply();Toast.makeText(context,"সেভ হয়েছে",Toast.LENGTH_SHORT).show()}}
      NavAction("Shield",Icons.Default.Shield){showShield=true}
      NavAction("Downloads",Icons.Default.Download){downloadItems=downloadStore.all();showDownloads=true}
-     NavAction("Tabs",Icons.Default.Tab){Toast.makeText(context,"Multi-tab পরবর্তী ধাপে যুক্ত হবে",Toast.LENGTH_SHORT).show()}
+     NavAction("Tabs",Icons.Default.Tab){showTabSwitcher=true}
     }
    }
   }
  }
+
+ if(showTabSwitcher) AlertDialog(
+  onDismissRequest={showTabSwitcher=false},
+  title={Text("Tabs • ${tabList.size}/8")},
+  text={
+   Column(verticalArrangement=Arrangement.spacedBy(6.dp),modifier=Modifier.heightIn(max=360.dp)) {
+    TextButton(onClick={
+     val created=tabStore.create()
+     if(created==null) Toast.makeText(context,"সর্বোচ্চ ৮টি Tab খোলা যাবে",Toast.LENGTH_SHORT).show()
+     else {
+      tabList=tabStore.tabs;selectedTabId=created.id;currentUrl=null;address="";webView=null
+     }
+     showTabSwitcher=false
+    },modifier=Modifier.fillMaxWidth()){Text("+ New tab")}
+    LazyColumn {
+     items(tabList,key={it.id}) { tab ->
+      Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+       TextButton(onClick={
+        tabStore.select(tab.id);selectedTabId=tab.id;tabList=tabStore.tabs
+        showTabSwitcher=false
+       },modifier=Modifier.weight(1f)) {
+        Column(Modifier.fillMaxWidth()) {
+         Text(if(tab.title.isBlank()) "New tab" else tab.title,maxLines=1)
+         Text(tab.url?: "Blank tab",color=Muted,style=MaterialTheme.typography.labelSmall,maxLines=1)
+        }
+       }
+       TextButton(onClick={
+        val removed=tabStore.close(tab.id)
+        if(removed!=null) tabWebViews.remove(tab.id)?.let { view ->
+         runCatching { view.stopLoading();view.webChromeClient=null;view.webViewClient=null;view.destroy() }
+        }
+        tabList=tabStore.tabs
+        selectedTabId=tabStore.selected.id
+        currentUrl=tabStore.selected.url
+        address=tabStore.selected.url.orEmpty()
+        webView=tabWebViews[selectedTabId]
+       }){Text("×")}
+      }
+     }
+    }
+   }
+  },
+  confirmButton={TextButton(onClick={showTabSwitcher=false}){Text("Done")}}
+ )
+
  if(showShield)AlertDialog(
   onDismissRequest={showShield=false},
   title={Text("Privacy Shield")},
