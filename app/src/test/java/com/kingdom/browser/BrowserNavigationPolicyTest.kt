@@ -25,6 +25,7 @@ class BrowserNavigationPolicyTest {
         assertEquals(NavigationDecision.BLOCK, BrowserNavigationPolicy.classify(""))
         assertEquals(NavigationDecision.BLOCK, BrowserNavigationPolicy.classify("not a url"))
         assertEquals(NavigationDecision.BLOCK, BrowserNavigationPolicy.classify("tel:"))
+        assertEquals(NavigationDecision.BLOCK, BrowserNavigationPolicy.classify("mailto:help@example.com%0d%0aBcc:evil@example.com"))
         assertEquals(NavigationDecision.BLOCK, BrowserNavigationPolicy.classify("x".repeat(4097)))
     }
 }
