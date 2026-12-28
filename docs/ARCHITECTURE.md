@@ -63,3 +63,9 @@ The Compose browser host now keeps a WebView map keyed by stable BrowserTab IDs.
 
 ## Browser session persistence
 The browser serializes a versioned snapshot of non-private tab metadata (stable ID, HTTP(S) URL, title and selected tab) into app-private SharedPreferences. Restore rejects non-HTTP(S), hostless and user-info-bearing URLs. Malformed/unknown-version snapshots are ignored and a blank tab is created. This does not serialize WebView navigation history, page form state or authenticated sessions; Android WebView owns cookies and page state. Private tabs are excluded from persistence. The session codec is pure Kotlin and covered by JVM tests.
+
+
+## Network filter engine and subscriptions
+`BasicBlocker` supports a bounded subset of Adblock Plus network syntax: domain anchors (`||domain^`), wildcards, separator tokens, exception rules, hosts-file entries, common resource types, and third-party/same-site constraints. The WebView request hook supplies the top-level page URL, main-frame flag and Accept header. Main-frame navigation is never blocked. EasyList and EasyPrivacy are downloaded only over HTTPS, with bounded timeouts, redirects and 5 MiB per-list size limits; downloaded text is cached under app-private files and reused offline. Custom rules are persisted in app-private preferences.
+
+This is intentionally a lightweight subset, not a full EasyList engine. Cosmetic rules/scriptlets and unsupported options (including domain-scoped rules) are ignored. The parser must not claim compatibility beyond the covered syntax. Filter lists are external data and should be treated as untrusted input; matching uses bounded line length and compiled regular expressions.
