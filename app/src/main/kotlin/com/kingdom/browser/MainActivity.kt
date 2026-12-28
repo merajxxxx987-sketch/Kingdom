@@ -17,6 +17,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items as lazyItems
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -93,6 +95,9 @@ private fun KingdomApp(){
  var pageProgress by remember{mutableIntStateOf(0)}
  var blockedCount by remember{mutableIntStateOf(0)}
  var showShield by remember{mutableStateOf(false)}
+ var showDownloads by remember{mutableStateOf(false)}
+ val downloadStore=remember{com.kingdom.browser.downloads.DownloadLibraryStore(context)}
+ var downloadItems by remember{mutableStateOf(downloadStore.all())}
  var blockerEnabled by remember{mutableStateOf(true)}
  var webView by remember{mutableStateOf<WebView?>(null)}
  val blocker=remember{BasicBlocker()}.also{it.enabled=blockerEnabled}
@@ -145,7 +150,9 @@ private fun KingdomApp(){
           .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
           .setTitle(plan.fileName).setDescription(if(plan.episode!=null) "Series: "+(plan.seriesName?:"Unsorted Series") else "Kingdom file")
           .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,relativePath)
-         (ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
+         val dmId=(ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
+         downloadStore.insert(dmId,suggested,mimeType,url,plan.seriesName,plan.episode?.season,plan.episode?.episode,plan.relativeFolder)
+         downloadItems=downloadStore.all()
          val folderMessage=if(plan.episode!=null) "Series folder: "+plan.relativeFolder else "সাধারণ ফাইল: "+plan.relativeFolder
          Toast.makeText(ctx,"ডাউনলোড শুরু হয়েছে • "+folderMessage,Toast.LENGTH_LONG).show()
         }.onFailure{Toast.makeText(ctx,"ডাউনলোড শুরু করা যায়নি",Toast.LENGTH_SHORT).show()}
@@ -166,6 +173,7 @@ private fun KingdomApp(){
      NavAction("Next",Icons.Default.ArrowForward){if(webView?.canGoForward()==true)webView?.goForward()}
      NavAction("Save",Icons.Default.Bookmark){currentUrl?.let{savedSites.add(it);prefs.edit().putStringSet("sites",savedSites.toSet()).apply();Toast.makeText(context,"সেভ হয়েছে",Toast.LENGTH_SHORT).show()}}
      NavAction("Shield",Icons.Default.Shield){showShield=true}
+     NavAction("Downloads",Icons.Default.Download){downloadItems=downloadStore.all();showDownloads=true}
      NavAction("Tabs",Icons.Default.Tab){Toast.makeText(context,"Multi-tab পরবর্তী ধাপে যুক্ত হবে",Toast.LENGTH_SHORT).show()}
     }
    }
@@ -188,6 +196,28 @@ private fun KingdomApp(){
   },
   confirmButton={TextButton(onClick={showShield=false}){Text("বন্ধ করুন")}}
  )
+
+ if(showDownloads)AlertDialog(
+  onDismissRequest={showDownloads=false},
+  title={Text("Download Library")},
+  text={
+   if(downloadItems.isEmpty()) Text("এখনো কোনো ডাউনলোড নেই।")
+   else LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.heightIn(max=420.dp)){
+    items(downloadItems, key={it.id}){item->
+     Card(colors=CardDefaults.cardColors(containerColor=Panel)){
+      Column(Modifier.fillMaxWidth().padding(10.dp)){
+       Text(item.fileName,color=Color.White,maxLines=2)
+       Text(item.seriesName?.let{series->"$series • "+(item.season?.let{"Season $it • "}?: "")+(item.episode?.let{"Episode $it"}?:"")} ?: "সাধারণ ফাইল",color=Amber,style=MaterialTheme.typography.labelSmall)
+       Text(item.relativeFolder,color=Muted,style=MaterialTheme.typography.labelSmall)
+      }
+     }
+    }
+   }
+  },
+  confirmButton={TextButton(onClick={downloadItems=downloadStore.all()}){Text("Refresh")}},
+  dismissButton={TextButton(onClick={showDownloads=false}){Text("Close")}}
+ )
+
 }
 
 private fun openAddress(context:Context,value:String,view:WebView?){
