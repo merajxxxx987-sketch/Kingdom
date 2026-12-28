@@ -197,13 +197,22 @@ private fun KingdomApp(){
  val faviconScope=rememberCoroutineScope()
  val restoredSession=remember{BrowserSessionCodec.decode(prefs.getString("session_v1",null))}
  LaunchedEffect(Unit){
-  val sitesToLoad=savedSites.toList()
+  // Keep favicon decoding bounded on low-memory devices; remaining bookmarks
+  // still work and simply use the generic site icon.
+  val sitesToLoad=savedSites.toList().take(64)
   withContext(Dispatchers.IO){
    sitesToLoad.forEach{site->
     val key="favicon_"+java.security.MessageDigest.getInstance("SHA-256").digest(site.toByteArray()).joinToString(""){"%02x".format(it)}
     val name=prefs.getString(key,null)
     val file=name?.let{java.io.File(java.io.File(context.filesDir,"favicons"),it)}
-    val bitmap=file?.takeIf{it.isFile}?.let{android.graphics.BitmapFactory.decodeFile(it.absolutePath)}
+    val bitmap=file?.takeIf{it.isFile}?.let{faviconFile->
+     val bounds=android.graphics.BitmapFactory.Options().apply{inJustDecodeBounds=true}
+     android.graphics.BitmapFactory.decodeFile(faviconFile.absolutePath,bounds)
+     var sample=1
+     val maxSide=maxOf(bounds.outWidth,bounds.outHeight)
+     while(maxSide>0 && maxSide/sample>128 && sample<64)sample*=2
+     android.graphics.BitmapFactory.decodeFile(faviconFile.absolutePath,android.graphics.BitmapFactory.Options().apply{inSampleSize=sample})
+    }
     if(bitmap!=null) withContext(Dispatchers.Main){siteIcons[site]=bitmap}
    }
   }
@@ -434,8 +443,10 @@ private fun KingdomApp(){
            val decoded=android.graphics.BitmapFactory.decodeFile(file.absolutePath)
            if(decoded!=null){
             withContext(Dispatchers.Main){
-             if(savedSites.contains(pageUrl))siteIcons[pageUrl]=decoded
-             else decoded.recycle()
+             if(savedSites.contains(pageUrl)){
+              if(pageUrl !in siteIcons && siteIcons.size>=64)siteIcons.remove(siteIcons.keys.first())
+              siteIcons[pageUrl]=decoded
+             }else decoded.recycle()
             }
            }
           }catch(_:Exception){
