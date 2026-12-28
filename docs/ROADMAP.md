@@ -66,12 +66,12 @@ Acceptance: private session data does not appear in regular history; backup excl
 
 ## Current checkpoint — 2026-12-28
 - Branch: `feature/browser-foundation`
-- Latest known commit: `e0d4f04f9e15d8c511cb43aa7cb0d8cb79f353d5`
+- Latest known commit: `594376ec433951aaadb152c788513533f222d635`
 - Repository visibility: Public (unchanged).
 - Implemented in code: Compose/WebView shell, URL-only validation, saved website shortcuts, initial DownloadManager hook, fullscreen video custom-view callback, file chooser callback, starter domain blocker, blocker toggle, in-memory per-site allowlist, tab metadata store, URL/blocker/tab-store JVM tests.
 - CI: Android Actions runs have been queued/in progress; successful build and test result not confirmed yet. Verify the latest run before marking this checkpoint build-verified.
-- Known limitations: one active tab only; no true multi-tab state yet; blocker is a short domain list and does not provide comprehensive ad/tracker removal; allowlist is in-memory and resets on app restart; download naming/history needs improvement; fullscreen and file chooser need real-device testing.
-- Exact next task: verify latest CI run and fix Gradle/Kotlin errors; then connect BrowserTabStore to retained WebView instances and implement the tab switcher UI.
+- Known limitations: one active tab only; no true multi-tab state yet; blocker is a short domain list and does not provide comprehensive ad/tracker removal; allowlist is in-memory and resets on app restart; download history UI and persistent metadata need implementation; series artwork and encrypted vault are not implemented; fullscreen and file chooser need real-device testing.
+- Exact next task: verify CI run 52254112824 for commit 594376ec433951aaadb152c788513533f222d635; fix any build/test failure. Then implement a persistent Room-backed Download Library with manual series correction, artwork metadata, and Android Keystore-backed encrypted vault; after that connect BrowserTabStore to retained WebView instances.
 
 ## Resume protocol
 
