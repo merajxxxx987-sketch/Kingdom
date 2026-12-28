@@ -264,6 +264,7 @@ private fun KingdomApp(){
        settings.allowContentAccess=true
        settings.mixedContentMode=WebSettings.MIXED_CONTENT_NEVER_ALLOW
        settings.safeBrowsingEnabled=true
+       settings.geolocationEnabled=false
        CookieManager.getInstance().setAcceptCookie(true)
        webViewClient=object:WebViewClient(){
         override fun shouldOverrideUrlLoading(view:WebView?,request:WebResourceRequest?):Boolean{
@@ -296,6 +297,12 @@ private fun KingdomApp(){
         }
        }
        webChromeClient=object:WebChromeClient(){
+        // No website can silently obtain camera, microphone or location access.
+        // A future permission UI must add user consent and Android runtime permission checks.
+        override fun onPermissionRequest(request:PermissionRequest?){request?.deny()}
+        override fun onGeolocationPermissionsShowPrompt(origin:String?,callback:GeolocationPermissions.Callback?){
+         callback?.invoke(origin.orEmpty(),false,false)
+        }
         override fun onReceivedIcon(view:WebView?,icon:android.graphics.Bitmap?){
          val pageUrl=view?.url?:return
          val bitmap=icon?:return
