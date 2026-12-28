@@ -364,11 +364,18 @@ private fun KingdomApp(){
         override fun onProgressChanged(view:WebView?,newProgress:Int){pageProgress=newProgress}
         override fun onShowFileChooser(view:WebView?,filePathCallback:ValueCallback<Array<Uri>>?,fileChooserParams:FileChooserParams?):Boolean{
          if(filePathCallback==null || fileChooserParams==null)return false
-         return context.findMainActivity()?.openFileChooser(filePathCallback,fileChooserParams)?:false
+         val activity=context.findMainActivity()
+         if(activity==null){
+          filePathCallback.onReceiveValue(null)
+          return true
+         }
+         return activity.openFileChooser(filePathCallback,fileChooserParams)
         }
         override fun onShowCustomView(view:View?,callback:CustomViewCallback?){
          if(view==null || callback==null)return
-         context.findMainActivity()?.showVideoFullscreen(view,callback)
+         val activity=context.findMainActivity()
+         if(activity==null){callback.onCustomViewHidden();return}
+         activity.showVideoFullscreen(view,callback)
         }
         override fun onHideCustomView(){context.findMainActivity()?.hideVideoFullscreen()}
        }
@@ -380,6 +387,7 @@ private fun KingdomApp(){
          val plan=com.kingdom.browser.downloads.DownloadOrganizer.plan(suggested)
          val relativePath=plan.relativeFolder+"/"+plan.fileName
          val req=DownloadManager.Request(uri).setMimeType(mimeType).addRequestHeader("User-Agent",userAgent)
+         CookieManager.getInstance().getCookie(url)?.takeIf{it.isNotBlank()}?.let{req.addRequestHeader("Cookie",it)}
           .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
           .setTitle(plan.fileName).setDescription(if(plan.episode!=null) "Series: "+(plan.seriesName?:"Unsorted Series") else "Kingdom file")
           .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,relativePath)
