@@ -22,5 +22,6 @@ dependencies {
  implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
  implementation("androidx.webkit:webkit:1.14.0")
  implementation("androidx.core:core-ktx:1.17.0")
+ testImplementation("junit:junit:4.13.2")
  debugImplementation("androidx.compose.ui:ui-tooling")
 }
