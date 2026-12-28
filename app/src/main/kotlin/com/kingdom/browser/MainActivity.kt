@@ -133,8 +133,9 @@ private fun KingdomApp(){
  val faviconScope=rememberCoroutineScope()
  val restoredSession=remember{BrowserSessionCodec.decode(prefs.getString("session_v1",null))}
  LaunchedEffect(Unit){
+  val sitesToLoad=savedSites.toList()
   withContext(Dispatchers.IO){
-   savedSites.forEach{site->
+   sitesToLoad.forEach{site->
     val key="favicon_"+java.security.MessageDigest.getInstance("SHA-256").digest(site.toByteArray()).joinToString(""){"%02x".format(it)}
     val name=prefs.getString(key,null)
     val file=name?.let{java.io.File(java.io.File(context.filesDir,"favicons"),it)}
@@ -260,6 +261,7 @@ private fun KingdomApp(){
            val file=java.io.File(dir,"$hash.png")
            java.io.FileOutputStream(file).use{stream->bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,stream)}
            prefs.edit().putString("favicon_$hash",file.name).apply()
+           dir.listFiles()?.sortedByDescending{it.lastModified()}?.drop(64)?.forEach{it.delete()}
            val decoded=android.graphics.BitmapFactory.decodeFile(file.absolutePath)
            if(decoded!=null)withContext(Dispatchers.Main){siteIcons[pageUrl]=decoded}
           }
