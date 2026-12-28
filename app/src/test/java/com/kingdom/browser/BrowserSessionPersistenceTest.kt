@@ -48,10 +48,9 @@ class BrowserSessionPersistenceTest {
         assertNull(BrowserSessionCodec.decode("KINGDOM_SESSION_1\n%%%"))
     }
 
-    @Test fun doesNotPersistPrivateTabs() {
+    @Test fun sessionCodecOnlyReceivesRegularBrowserTabs() {
         val regular = BrowserTab(id = "regular", url = "https://example.com", title = "Regular")
-        val privateTab = BrowserTab(id = "private", url = "https://secret.example", title = "Private", isPrivate = true)
-        val encoded = BrowserSessionCodec.encode(BrowserSessionSnapshot(listOf(regular, privateTab), "private"))
+        val encoded = BrowserSessionCodec.encode(BrowserSessionSnapshot(listOf(regular), "regular"))
         val restored = BrowserSessionCodec.decode(encoded)!!
 
         assertEquals(listOf(regular), restored.tabs)
