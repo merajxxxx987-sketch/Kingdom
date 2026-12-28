@@ -100,19 +100,26 @@ object BrowserSessionCodec {
             val lines = raw.lineSequence().toList()
             require(lines.firstOrNull() == VERSION)
             val selected = decodeValue(lines.getOrNull(1).orEmpty()).ifBlank { null }
+            val restorableIds = mutableSetOf<String>()
             val tabs = lines.drop(2).mapNotNull { line ->
                 if (line.isBlank()) return@mapNotNull null
                 val fields = line.split('|')
                 if (fields.size != 3) return@mapNotNull null
                 val id = decodeValue(fields[0]).takeIf { it.isNotBlank() } ?: return@mapNotNull null
                 val rawUrl = decodeValue(fields[1])
-                val url = rawUrl.takeIf { it.isNotBlank() && isSafeWebUrl(it) }
+                val safeUrl = rawUrl.isNotBlank() && isSafeWebUrl(rawUrl)
+                if (rawUrl.isBlank() || safeUrl) restorableIds += id
+                val url = rawUrl.takeIf { safeUrl }
                 val title = decodeValue(fields[2]).ifBlank { url ?: "New tab" }.take(300)
                 BrowserTab(id = id, url = url, title = title)
             }.distinctBy { it.id }.take(8)
             if (tabs.isEmpty()) null else BrowserSessionSnapshot(
                 tabs = tabs,
-                selectedTabId = selected?.takeIf { id -> tabs.any { it.id == id } } ?: tabs.first().id
+                // Do not reopen a tab whose unsafe URL was discarded. Prefer the
+                // original selection only when its URL was blank or safe.
+                selectedTabId = selected?.takeIf { id -> tabs.any { it.id == id } && id in restorableIds }
+                    ?: tabs.firstOrNull { it.id in restorableIds }?.id
+                    ?: tabs.first().id
             )
         }.getOrNull()
     }
