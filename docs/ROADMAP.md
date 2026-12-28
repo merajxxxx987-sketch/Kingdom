@@ -256,3 +256,9 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Follow-up history fix: WebViewClient.doUpdateVisitedHistory increments a Compose-observed navigation revision and updates the active tab URL. This makes same-URL pushState/hash/history changes refresh the Android Back decision instead of incorrectly falling through to Home.
 - Download cancellation now removes its Download Library metadata row after asking DownloadManager to remove the active task; previously the stale row could remain with no matching DownloadManager status.
 - Follow-up commits: cd9fb3d (history revision), 9ef71c7 (cancelled-download cleanup). Latest CI remains pending.
+
+## Download filename safety audit — 2026-12-28
+- Found that organizer metadata could preserve slash/backslash path segments from a suggested download filename. Since retry builds its destination from the stored name, an unsafe name could reach a later destination path.
+- Added DownloadOrganizer.safeFileName: strips path components, replaces separators/control characters, trims unsafe leading/trailing dots and caps the filename length. Both the first DownloadManager destination and SQLite metadata now use the sanitized name, so Retry uses the same safe value.
+- Added a regression test for traversal-like slash/backslash filenames. Commits: 1452e7a (sanitizer), c121881 (persist safe name), 2fc4602 (Kotlin escape correction), 7aca59f (regression test).
+- Android CI for the latest branch head is pending; no build/test success is claimed yet.
