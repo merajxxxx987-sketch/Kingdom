@@ -10,7 +10,7 @@ A Chromium-based Android browser focused on clean media browsing, privacy, downl
 - Built-in, configurable content blocker using network request filtering and maintained filter lists.
 - URL-only address entry by default: typed search phrases are not submitted to a search engine.
 - Website Library with saved site icons, titles, URLs, and quick launch.
-- Multi-tab browsing, download manager, video fullscreen, reader mode, and default-deny site permissions. A user-selectable light/dark theme is available from Privacy Shield settings.
+- Multi-tab browsing, a process-isolated Incognito window (Android 9+), download manager, video fullscreen, reader mode, and default-deny site permissions. A user-selectable light/dark theme is available from Privacy Shield settings.
 - Privacy dashboard showing blocked requests and per-site controls.
 - Planned: backup and restore for bookmarks/settings (never export passwords or session cookies).
 
@@ -55,6 +55,6 @@ Android System WebView is Chromium-based but is not the full desktop Chrome brow
 
 ## Release status
 
-This repository is still an engineering build, not a release-ready APK. True isolated Incognito, backup/restore, full EasyList compatibility, physical download relocation and complete accessibility validation remain unfinished. Download Library metadata does not encrypt or protect files.
+This repository is still an engineering build, not a release-ready APK. Backup/restore, full EasyList compatibility, physical download relocation and complete accessibility validation remain unfinished. Incognito isolation is implemented in code and awaits CI/device validation. Download Library metadata does not encrypt or protect files.
 
 Do not treat CI success as a substitute for testing on the target phone. See [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md) for the exact acceptance checklist and remaining risks.
