@@ -210,3 +210,10 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - This is navigation hardening, not a full browser security audit. Website permission requests still need explicit deny/consent handling before camera/microphone/geolocation features are exposed.
 - Commits: 61c24d96133cfc414520a82642fb7f39056e3702 (policy), fe4918f8e26e88ad27bdb7a0f6e1b0923c130e09 (tests), af0f80f401314951b57e9596cfcfd67970fe45dc (WebView integration).
 - Current head CI must pass before this work is considered verified. PR #1 remains Open/Draft/Unmerged.
+
+
+## CI compile-error correction — 2026-12-28
+- Inspected failed Android CI logs and corrected all three WebView cleanup assignments that attempted to set the non-null `webViewClient` property to null; cleanup now installs a neutral `WebViewClient()`.
+- Corrected the Clear Browsing Data confirmation dialog's missing Compose lambda brace.
+- These were compiler errors in the previous head; verify the newest branch-head Android CI build and JVM tests before calling the branch healthy.
+- Fix commit: 9af966900f5d05e786cc20b861c89d6fddbbb6b6.
