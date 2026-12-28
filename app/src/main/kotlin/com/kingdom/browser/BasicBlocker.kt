@@ -45,6 +45,11 @@ class BasicBlocker {
 
     fun addRule(line: String): Boolean = addRules(listOf(line)) > 0
 
+    fun replaceCustomRules(lines: Iterable<String>) {
+        rules.removeIf { it.source !in DEFAULT_RULES }
+        addRules(lines)
+    }
+
     fun removeRule(line: String): Boolean {
         val normalized = line.trim()
         val found = rules.firstOrNull { it.source == normalized } ?: return false
@@ -121,13 +126,8 @@ class BasicBlocker {
                 when (option) {
                     "third-party" -> thirdParty = true
                     "~third-party" -> thirdParty = false
-                    "script", "~script", "image", "~image", "stylesheet", "~stylesheet",
-                    "subdocument", "~subdocument", "xmlhttprequest", "~xmlhttprequest",
-                    "font", "~font", "media", "~media", "other", "~other" -> {
-                        val name = option.removePrefix("~")
-                        if (option.startsWith("~")) continue
-                        types.add(name)
-                    }
+                    "script", "image", "stylesheet", "subdocument", "xmlhttprequest",
+                    "font", "media", "other" -> types.add(option)
                     "document", "popup", "important", "match-case" -> return null
                     else -> return null
                 }
