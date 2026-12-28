@@ -15,7 +15,8 @@
 - [ ] Home screen and URL-only address validation.
 - [ ] Chromium WebView host with back/forward/reload.
 - [ ] Website Library and favicon/title capture.
-- [ ] Basic tab manager with lifecycle-safe WebView handling.
+- [x] Add a UI-independent tab metadata store with selection, close, and maximum-tab safeguards.
+- [ ] Connect the tab store to retained WebView instances and build the tab switcher UI.
 
 Acceptance: installable debug APK; open HTTPS sites; save/reopen sites; navigate and switch tabs without UI freeze.
 
@@ -59,12 +60,12 @@ Acceptance: private session data does not appear in regular history; backup excl
 
 ## Current checkpoint — 2026-12-28
 - Branch: `feature/browser-foundation`
-- Latest known commit: `0be03937c59738bf76136155dd893f1b908e7741`
+- Latest known commit: `e0d4f04f9e15d8c511cb43aa7cb0d8cb79f353d5`
 - Repository visibility: Public (unchanged).
-- Implemented in code: Compose/WebView shell, URL-only validation, saved website shortcuts, initial DownloadManager hook, fullscreen video custom-view callback, file chooser callback, starter domain blocker, blocker toggle, in-memory per-site allowlist, URL and blocker unit tests.
+- Implemented in code: Compose/WebView shell, URL-only validation, saved website shortcuts, initial DownloadManager hook, fullscreen video custom-view callback, file chooser callback, starter domain blocker, blocker toggle, in-memory per-site allowlist, tab metadata store, URL/blocker/tab-store JVM tests.
 - CI: Android Actions runs have been queued/in progress; successful build and test result not confirmed yet. Verify the latest run before marking this checkpoint build-verified.
 - Known limitations: one active tab only; no true multi-tab state yet; blocker is a short domain list and does not provide comprehensive ad/tracker removal; allowlist is in-memory and resets on app restart; download naming/history needs improvement; fullscreen and file chooser need real-device testing.
-- Exact next task: verify latest CI run; fix any Gradle/Kotlin errors; then implement lifecycle-safe multi-tab manager retaining independent WebView state.
+- Exact next task: verify latest CI run and fix Gradle/Kotlin errors; then connect BrowserTabStore to retained WebView instances and implement the tab switcher UI.
 
 ## Resume protocol
 
