@@ -96,3 +96,16 @@ Bottom navigation should prioritize one-handed access: Home, Tabs, Downloads, Li
 ## 10. Release acceptance
 
 A release candidate must pass navigation, URL validation, tab lifecycle, downloads, blocker exceptions, private mode cleanup, permissions, backup/restore, accessibility smoke tests, and APK installation tests on a low-memory Android device.
+
+
+## 11. Additional quality-of-life features
+- QR scanner that validates and previews a URL before opening it.
+- Translate page, read aloud, find in page, desktop site, share, and print/save PDF.
+- Site permission center for camera, microphone, location, notifications, and file chooser.
+- HTTPS/security indicator and Safe Browsing warnings.
+- Import/export bookmarks and settings backup.
+- Android Autofill Framework integration only; the browser must not harvest or expose passwords.
+- Optional split-view where device/window support allows it.
+- Download queue with clear source, progress, and file actions.
+- Compatibility mode and per-site blocker diagnostics.
+- No forced news feed, AI feature, VPN, or background telemetry; optional additions must be opt-in and have a clear privacy explanation.
