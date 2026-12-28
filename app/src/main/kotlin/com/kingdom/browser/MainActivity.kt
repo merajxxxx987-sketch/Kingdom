@@ -405,18 +405,37 @@ private fun KingdomApp(){
          callback?.invoke(origin.orEmpty(),false,false)
         }
         override fun onReceivedIcon(view:WebView?,icon:android.graphics.Bitmap?){
-         val pageUrl=view?.url?:return
-         val bitmap=icon?:return
+         val pageUrl=view?.url?.takeIf{it.startsWith("https://",true)||it.startsWith("http://",true)}?:return
+         val source=icon?:return
+         // WebView owns the callback bitmap. Copy a bounded thumbnail before
+         // leaving the callback so background encoding never races WebView reuse.
+         val scale=minOf(1f,128f/maxOf(source.width,source.height).coerceAtLeast(1))
+         val iconCopy=runCatching{
+          android.graphics.Bitmap.createScaledBitmap(
+           source,
+           (source.width*scale).toInt().coerceAtLeast(1),
+           (source.height*scale).toInt().coerceAtLeast(1),
+           true
+          )
+         }.getOrNull()?:return
          faviconScope.launch(Dispatchers.IO){
-          runCatching{
+          try{
            val dir=java.io.File(context.filesDir,"favicons").apply{mkdirs()}
            val hash=java.security.MessageDigest.getInstance("SHA-256").digest(pageUrl.toByteArray()).joinToString(""){"%02x".format(it)}
            val file=java.io.File(dir,"$hash.png")
-           java.io.FileOutputStream(file).use{stream->bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,stream)}
+           java.io.FileOutputStream(file).use{stream->
+            check(iconCopy.compress(android.graphics.Bitmap.CompressFormat.PNG,100,stream))
+           }
            prefs.edit().putString("favicon_$hash",file.name).apply()
            dir.listFiles()?.sortedByDescending{it.lastModified()}?.drop(64)?.forEach{it.delete()}
            val decoded=android.graphics.BitmapFactory.decodeFile(file.absolutePath)
-           if(decoded!=null)withContext(Dispatchers.Main){siteIcons[pageUrl]=decoded}
+           if(decoded!=null && savedSites.contains(pageUrl)){
+            withContext(Dispatchers.Main){siteIcons[pageUrl]=decoded}
+           }else decoded?.recycle()
+          }catch(_:Exception){
+           // A favicon is optional; a failed cache write must never affect navigation.
+          }finally{
+           if(!iconCopy.isRecycled)iconCopy.recycle()
           }
          }
         }
@@ -925,7 +944,8 @@ private fun ArtworkThumbnail(
     val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
     BitmapFactory.decodeFile(file.absolutePath,bounds)
     val maxSide=maxOf(bounds.outWidth,bounds.outHeight)
-    val sample=if(maxSide>720) (maxSide/720).coerceAtLeast(1) else 1
+    var sample=1
+    while(maxSide>0 && maxSide/sample>720 && sample<64) sample*=2
     BitmapFactory.decodeFile(file.absolutePath,BitmapFactory.Options().apply{inSampleSize=sample})
      ?.asImageBitmap()
    }.getOrNull()
@@ -959,7 +979,7 @@ private fun HomeScreen(address:String,onAddressChange:(String)->Unit,savedSites:
 
 @Composable
 private fun NavAction(label:String,icon:ImageVector,onClick:()->Unit){
- Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.clickable(role=Role.Button,onClick=onClick).padding(horizontal=5.dp,vertical=4.dp)){
+ Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).clickable(role=Role.Button,onClick=onClick).padding(horizontal=5.dp,vertical=4.dp)){
   Icon(icon,contentDescription=label,tint=Amber)
   Text(label,color=Muted,style=MaterialTheme.typography.labelSmall)
  }
