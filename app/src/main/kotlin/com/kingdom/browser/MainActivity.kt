@@ -233,6 +233,7 @@ private fun KingdomApp(){
   val selected=tabStore.tabs.firstOrNull{it.id==selectedTabId}
   currentUrl=selected?.url
   address=selected?.url.orEmpty()
+  pageProgress=0
   webView=tabWebViews[selectedTabId]
  }
  DisposableEffect(Unit) {
@@ -335,7 +336,11 @@ private fun KingdomApp(){
         }
         override fun onPageStarted(view:WebView?,url:String?,favicon:android.graphics.Bitmap?){
          if(view==null || tabWebViews[activeTabId]!==view)return
-         if(activeTabId==selectedTabId){currentUrl=url;address=url.orEmpty()}
+         if(activeTabId==selectedTabId){
+          currentUrl=url
+          address=url.orEmpty()
+          pageProgress=0
+         }
          tabStore.update(activeTabId,url,view.title?:url.orEmpty())
          tabList=tabStore.tabs
         }
