@@ -158,6 +158,7 @@ private fun KingdomApp(){
  val filterScope=rememberCoroutineScope()
  val filterRepository=remember{FilterListRepository(context)}
  val savedBlockRules=remember{mutableStateListOf<String>().apply{addAll(prefs.getStringSet("custom_block_rules",emptySet()).orEmpty())}}
+ val allowedSites=remember{mutableStateListOf<String>().apply{addAll(prefs.getStringSet("allowed_sites",emptySet()).orEmpty())}}
  var webView by remember{mutableStateOf<WebView?>(null)}
  val tabStore=remember{BrowserTabStore(maxTabs=8,initialTabs=restoredSession?.tabs.orEmpty(),initialSelectedId=restoredSession?.selectedTabId)}
  var tabList by remember{mutableStateOf(tabStore.tabs)}
@@ -186,6 +187,7 @@ private fun KingdomApp(){
  val blocker=remember{BasicBlocker()}.also{it.enabled=blockerEnabled}
  LaunchedEffect(Unit){
   blocker.addRules(savedBlockRules)
+  allowedSites.forEach { blocker.allowSite(it) }
   blocker.addRules(withContext(Dispatchers.IO){filterRepository.cachedRules()})
  }
  LaunchedEffect(showDownloads,downloadItems){
@@ -363,8 +365,19 @@ private fun KingdomApp(){
     Text(filterUpdateStatus,color=Muted,style=MaterialTheme.typography.bodySmall)
     Text("Custom rules: ${savedBlockRules.size}",color=Muted,style=MaterialTheme.typography.bodySmall)
     TextButton(onClick={
-     currentUrl?.let{url->runCatching{java.net.URI(url).host}.getOrNull()?.let{host->blocker.allowSite(host);Toast.makeText(context,"এই সাইটে blocker bypass হয়েছে",Toast.LENGTH_SHORT).show()}}
-    }){Text("এই ওয়েবসাইটে Blocker বন্ধ করুন")}
+     val host=currentUrl?.let{url->runCatching{java.net.URI(url).host?.lowercase()}.getOrNull()}
+     if(host.isNullOrBlank()) Toast.makeText(context,"আগে একটি ওয়েবসাইট খুলুন",Toast.LENGTH_SHORT).show()
+     else if(blocker.isSiteAllowed(host)) {
+      blocker.disallowSite(host);allowedSites.removeAll{it==host || it.endsWith(".$host")}
+      prefs.edit().putStringSet("allowed_sites",allowedSites.toSet()).apply()
+      Toast.makeText(context,"এই সাইটে Ad blocking আবার চালু",Toast.LENGTH_SHORT).show()
+     } else {
+      blocker.allowSite(host);if(host !in allowedSites)allowedSites.add(host)
+      prefs.edit().putStringSet("allowed_sites",allowedSites.toSet()).apply()
+      Toast.makeText(context,"এই সাইটে Ad blocking বন্ধ",Toast.LENGTH_SHORT).show()
+     }
+    }){Text(if(currentUrl?.let{url->runCatching{java.net.URI(url).host}.getOrNull()}?.let{blocker.isSiteAllowed(it)}==true) "এই সাইটে Blocker আবার চালু করুন" else "এই ওয়েবসাইটে Blocker বন্ধ করুন")}
+    Text("স্থায়ীভাবে অনুমোদিত সাইট: ${allowedSites.size}",color=Muted,style=MaterialTheme.typography.labelSmall)
    }
   },
   confirmButton={TextButton(onClick={showShield=false}){Text("বন্ধ করুন")}}
