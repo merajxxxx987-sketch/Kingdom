@@ -83,12 +83,12 @@ object BrowserSessionCodec {
         val selected = snapshot.selectedTabId?.takeIf { id -> tabs.any { it.id == id } }
             ?: tabs.firstOrNull()?.id
         return buildString {
-            append(VERSION).append('\\n')
-            append(encodeValue(selected.orEmpty())).append('\\n')
+            append(VERSION).append('\n')
+            append(encodeValue(selected.orEmpty())).append('\n')
             tabs.forEach { tab ->
                 append(encodeValue(tab.id)).append('|')
                 append(encodeValue(tab.url.orEmpty())).append('|')
-                append(encodeValue(tab.title)).append('\\n')
+                append(encodeValue(tab.title)).append('\n')
             }
         }
     }
