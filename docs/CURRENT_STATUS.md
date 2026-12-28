@@ -2,7 +2,8 @@
 
 Last updated: 2026-12-28
 Branch: `feature/browser-foundation`
-Latest verified code commit: `adc45eeacc675bc81438e911d0b3d280a7169bab`
+Latest verified baseline commit: `adc45eeacc675bc81438e911d0b3d280a7169bab`
+Latest engineering batch (CI pending at time of edit): `eaa89548fb99f20eca6526af68079d545c3f39a9`
 Pull request: #1 (Open, Draft, Unmerged)
 Target device: Redmi 13C / Android 15
 
@@ -25,7 +26,11 @@ This is CI verification only. It does not prove installation, runtime behavior, 
 - DownloadManager integration with organized destination planning, live status/progress, open/share/cancel/retry actions and SQLite Download Library metadata.
 - Filename-based episode hints, manual metadata correction, AniList/Jikan/Kitsu/TVmaze candidate lookup, explicit candidate confirmation and bounded HTTPS artwork cache.
 - Starter request blocker, EasyList/EasyPrivacy cache refresh with staged install/rollback, supported ABP-like network rules and persisted enable/disable preference.
-- Regression tests for URL policy, session restore, tab store, filename parsing, metadata matching, download progress, blocker parsing and filter-cache rollback.
+- Regression tests for URL policy, session restore, tab store, filename parsing, metadata matching, download progress, blocker parsing, filter-cache rollback and artwork URL safety.
+- Download Library database reads and mutations from browser UI flows run on IO dispatchers rather than blocking Compose's main thread.
+- Media metadata edits now persist the user's selected provider candidate and organizer fields in one SQLite transaction; duplicate DownloadManager IDs no longer replace existing library rows.
+- Artwork requests validate HTTPS destinations and every redirect, reject local/private network destinations, and cap decoded image dimensions.
+- Metadata catalogue responses are capped at 2 MiB and redirects are manually validated as safe HTTPS destinations.
 
 ## Important limitations — not release-ready
 
@@ -52,7 +57,7 @@ On the Redmi 13C, verify:
 
 ## Next engineering priorities
 
-1. Audit Download Library database work for main-thread blocking and move expensive queries off the UI thread.
+1. Review remaining DownloadManager calls and UI coroutine cancellation behavior; confirm no database access remains on the main thread.
 2. Add focused lifecycle/stress tests around tab/WebView registration, trimming and disposal.
 3. Fix any issues found in code review, then run CI on the exact branch head.
 4. Design Vault and Incognito as separate security features before implementation; do not reuse the current metadata-only lock or session exclusion as a substitute.
