@@ -95,3 +95,13 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Commits: 5429f2b07cdd473bf53f7966bc403ca5d4a17839 (store metadata update), 59e4a8e4f7862e9f281e3bff5cfadb80c3cc776f (editor UI), a3b6472f21b9c88c1c7de005d6a1571b31676139 (library search).
 - CI for these latest changes is running (runs 52257789010, 52257829687 and 52257835549); verify before marking them stable.
 - Next engineering work: validate season/episode combinations, add metadata tests, then provider candidate search. Actual physical file relocation requires Android document/MediaStore handling and explicit confirmation.
+
+
+## Provider-neutral metadata matching foundation — 2026-12-28
+- Added provider-neutral candidate data models for AniList, Jikan, Kitsu, TVmaze and TMDb, including provider ID, canonical title, aliases, year, media type and optional artwork URL.
+- Added a deterministic local matcher that ranks candidate names using normalized title similarity and optional year hints. It does not make network calls and does not auto-confirm a result.
+- Candidate confidence is explicitly labeled HIGH/MEDIUM/LOW. The UI/provider adapters must present candidates and require user confirmation before saving a canonical provider ID or artwork.
+- Added JVM tests for alias/title ranking, year mismatch penalty and empty candidate handling.
+- Commits: 0ae33dade56422f15537515197d38daf1e90fcff (matcher) and 8db71819d8de0d348fab582ef17ababd2960d430 (tests).
+- CI for recent Download Library editor/search and metadata matcher changes is still running/queued. Verify newest branch-head run before considering the batch stable.
+- This is the matching foundation only; provider HTTP adapters, rate limiting, offline cache, poster loading and user-facing candidate picker are not yet implemented.
