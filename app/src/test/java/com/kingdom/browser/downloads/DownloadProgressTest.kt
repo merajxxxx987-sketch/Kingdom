@@ -16,7 +16,7 @@ class DownloadProgressTest {
     }
 
     @Test fun calculatesProgressWithoutMultiplicationOverflow() {
-        assertEquals(50, DownloadProgress.percent(Long.MAX_VALUE / 2L, Long.MAX_VALUE))
+        assertEquals(49, DownloadProgress.percent(Long.MAX_VALUE / 2L, Long.MAX_VALUE))
         assertEquals(99, DownloadProgress.percent(Long.MAX_VALUE - 1L, Long.MAX_VALUE))
     }
 }
