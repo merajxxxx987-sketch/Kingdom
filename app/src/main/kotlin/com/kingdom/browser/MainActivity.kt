@@ -640,7 +640,7 @@ private fun KingdomApp(){
     TextButton(onClick={
      showTabSwitcher=false
      if(android.os.Build.VERSION.SDK_INT>=28) {
-      runCatching{context.startActivity(Intent(context,IncognitoActivity::class.java))}
+      runCatching{context.startActivity(Intent(context,IncognitoActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))}
        .onFailure{Toast.makeText(context,"Incognito window খোলা যায়নি",Toast.LENGTH_SHORT).show()}
      } else Toast.makeText(context,"এই Android সংস্করণে isolated Incognito সমর্থিত নয়",Toast.LENGTH_LONG).show()
     },modifier=Modifier.fillMaxWidth()){Text("+ New Incognito window")}
