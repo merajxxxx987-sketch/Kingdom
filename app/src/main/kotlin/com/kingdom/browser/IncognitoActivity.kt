@@ -193,6 +193,14 @@ class IncognitoActivity : Activity() {
         val cookies = runCatching { CookieManager.getInstance() }.getOrNull()
         val complete = {
             runCatching { cookies?.flush() }
+            // Also clear on startup if Android killed the prior process before onDestroy.
+            runCatching {
+                val cacheView = privateWebView ?: WebView(this)
+                cacheView.clearCache(true)
+                cacheView.clearHistory()
+                cacheView.clearFormData()
+                if (cacheView !== privateWebView) cacheView.destroy()
+            }
             runCatching { WebStorage.getInstance().deleteAllData() }
             onComplete?.invoke()
         }
