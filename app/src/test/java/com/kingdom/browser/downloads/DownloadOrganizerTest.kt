@@ -18,6 +18,21 @@ class DownloadOrganizerTest {
         val early = DownloadEntry(2, "e01.mkv", "Episode 01", "Show", EpisodeNumber(1,1), DownloadKind.EPISODE)
         assertEquals(listOf(early, late), DownloadOrganizer.sort(listOf(late, early)))
     }
+    @Test fun classifiesOrdinaryFileSeparately() {
+        val plan = DownloadOrganizer.plan("cover-art.jpg")
+        assertNull(plan.episode)
+        assertEquals("Kingdom/Files", plan.relativeFolder)
+    }
+    @Test fun classifiesEpisodeIntoSeriesAndSeasonFolder() {
+        val plan = DownloadOrganizer.plan("Demon.Slayer.S02E07.1080p.mkv")
+        assertEquals(EpisodeNumber(2, 7), plan.episode)
+        assertEquals("Demon Slayer", plan.seriesName)
+        assertEquals("Kingdom/Anime & Series/Demon Slayer/Season 02", plan.relativeFolder)
+    }
+    @Test fun allowsManualSeriesNameOverride() {
+        val plan = DownloadOrganizer.plan("unknown_S01E03.mkv", "My Anime")
+        assertEquals("My Anime", plan.seriesName)
+    }
     @Test fun ordinaryDownloadsHaveSeparateFolder() {
         assertEquals("Kingdom/Files", DownloadOrganizer.ordinaryFolder())
     }
