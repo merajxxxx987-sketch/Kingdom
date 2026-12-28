@@ -54,7 +54,7 @@ object DownloadOrganizer {
 
     fun safeFileName(raw: String): String = raw
         .substringAfterLast('/')
-        .substringAfterLast('\\\\')
+        .substringAfterLast('\\')
         .substringBefore('?')
         .replace(Regex("[\\\\p{Cntrl}/\\\\\\\\]"), "_")
         .trim()
