@@ -33,6 +33,7 @@ class IncognitoActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
             Toast.makeText(this, "এই Android সংস্করণে isolated Incognito সমর্থিত নয়", Toast.LENGTH_LONG).show()
             finish()
@@ -76,6 +77,9 @@ class IncognitoActivity : Activity() {
         val address = EditText(this).apply {
             hint = "Website URL"
             singleLine = true
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+            importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+            isSaveEnabled = false
             textSize = 14f
             setTextColor(Color.WHITE)
             setHintTextColor(Color.LTGRAY)
@@ -101,6 +105,8 @@ class IncognitoActivity : Activity() {
 
         val browser = WebView(this)
         privateWebView = browser
+        browser.isSaveEnabled = false
+        browser.importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         browser.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -221,7 +227,7 @@ class IncognitoActivity : Activity() {
     }
 
     override fun onDestroy() {
-        if (!closing) clearPrivateProfile()
+        if (!closing && dataDirectoryConfigured) clearPrivateProfile()
         destroyPrivateWebView()
         super.onDestroy()
     }
