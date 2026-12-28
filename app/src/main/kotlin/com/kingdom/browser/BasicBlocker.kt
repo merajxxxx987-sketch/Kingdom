@@ -83,7 +83,7 @@ class BasicBlocker {
         val uri = runCatching { URI(url) }.getOrNull() ?: return false
         val host = normalizeHost(uri.host ?: return false) ?: return false
         val firstHost = runCatching { URI(firstPartyUrl.orEmpty()).host }.getOrNull()
-        if (isSiteAllowed(firstHost ?: "")) return false
+        if (isSiteAllowed(firstHost ?: host)) return false
         val thirdParty = firstHost.isNullOrBlank() || !isSameSite(host, firstHost)
         val resource = resourceType(acceptHeader, uri.path.orEmpty())
         val matching = rules.filter { rule ->
