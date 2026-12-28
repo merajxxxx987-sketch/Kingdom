@@ -5,10 +5,15 @@ import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.widget.FrameLayout
 import android.webkit.*
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -37,7 +42,45 @@ private val Amber=Color(0xFFFFB21A)
 private val Muted=Color(0xFF9B9DA5)
 
 class MainActivity:ComponentActivity(){
+ private var pendingFileCallback:ValueCallback<Array<Uri>>?=null
+ private var fullscreenView:View?=null
+ private var fullscreenCallback:WebChromeClient.CustomViewCallback?=null
+ private val filePicker=registerForActivityResult(ActivityResultContracts.StartActivityForResult()){result->
+  val callback=pendingFileCallback
+  pendingFileCallback=null
+  val data=result.data
+  val uris=if(result.resultCode==RESULT_OK && data!=null){
+   val clip=data.clipData
+   if(clip!=null) Array(clip.itemCount){i->clip.getItemAt(i).uri}
+   else data.data?.let{arrayOf(it)}
+  }else null
+  callback?.onReceiveValue(uris)
+ }
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent{KingdomApp()}}
+ fun openFileChooser(callback:ValueCallback<Array<Uri>>,params:WebChromeClient.FileChooserParams):Boolean{
+  pendingFileCallback?.onReceiveValue(null)
+  pendingFileCallback=callback
+  return try{filePicker.launch(params.createIntent());true}catch(_:Exception){pendingFileCallback=null;callback.onReceiveValue(null);false}
+ }
+ fun showVideoFullscreen(view:View,callback:WebChromeClient.CustomViewCallback){
+  if(fullscreenView!=null){callback.onCustomViewHidden();return}
+  fullscreenView=view;fullscreenCallback=callback
+  (window.decorView as? ViewGroup)?.addView(view,FrameLayout.LayoutParams(-1,-1))
+  window.decorView.systemUiVisibility=(View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
+ }
+ fun hideVideoFullscreen(){
+  val view=fullscreenView?:return
+  (window.decorView as? ViewGroup)?.removeView(view)
+  fullscreenView=null
+  window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_VISIBLE
+  fullscreenCallback?.onCustomViewHidden()
+  fullscreenCallback=null
+ }
+ override fun onDestroy(){
+  pendingFileCallback?.onReceiveValue(null);pendingFileCallback=null
+  if(fullscreenView!=null)hideVideoFullscreen()
+  super.onDestroy()
+ }
 }
 
 @Composable
@@ -79,7 +122,18 @@ private fun KingdomApp(){
         override fun onPageStarted(view:WebView?,url:String?,favicon:android.graphics.Bitmap?){currentUrl=url;address=url.orEmpty()}
         override fun onPageFinished(view:WebView?,url:String?){currentUrl=url;address=url.orEmpty();blockedCount=blocker.blockedCount()}
        }
-       webChromeClient=object:WebChromeClient(){override fun onProgressChanged(view:WebView?,newProgress:Int){pageProgress=newProgress}}
+       webChromeClient=object:WebChromeClient(){
+        override fun onProgressChanged(view:WebView?,newProgress:Int){pageProgress=newProgress}
+        override fun onShowFileChooser(view:WebView?,filePathCallback:ValueCallback<Array<Uri>>?,fileChooserParams:FileChooserParams?):Boolean{
+         if(filePathCallback==null || fileChooserParams==null)return false
+         return (context as? MainActivity)?.openFileChooser(filePathCallback,fileChooserParams)?:false
+        }
+        override fun onShowCustomView(view:View?,callback:CustomViewCallback?){
+         if(view==null || callback==null)return
+         (context as? MainActivity)?.showVideoFullscreen(view,callback)
+        }
+        override fun onHideCustomView(){(context as? MainActivity)?.hideVideoFullscreen()}
+       }
        setDownloadListener{url,userAgent,_,mimeType,_->
         runCatching{
          val req=DownloadManager.Request(Uri.parse(url)).setMimeType(mimeType).addRequestHeader("User-Agent",userAgent).setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED).setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,"Kingdom-"+System.currentTimeMillis())
