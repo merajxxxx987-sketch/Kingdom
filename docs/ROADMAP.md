@@ -54,3 +54,13 @@
 
 ## Resume protocol
 Before pausing, update this file with branch, latest commit SHA, CI status, known limitations and the exact next task. Never mark a feature complete without build/test evidence.
+
+
+## Download Library progress checkpoint — 2026-12-28
+- Added live status lookup against Android DownloadManager for records currently shown in the Download Library.
+- Status refresh runs on Dispatchers.IO while the library dialog is visible and refreshes approximately every 1.5 seconds; the polling effect is cancelled when the dialog closes or the item list changes.
+- Library now displays Waiting, Downloading, Paused, Completed, Failed or Unknown, with percentage when Android reports a known total size.
+- Added Cancel for active/pending downloads and Open for completed downloads through Android's content URI.
+- Share, retry, metadata editing, provider matching and artwork remain pending. The implementation has been committed but must pass its own CI before being considered verified.
+- Latest code commit: bde539e3ab84fd671b4e0ccba59dafc1995f9a46.
+- Next: inspect CI for this exact commit; fix any build/test errors. Then add safe share/retry and manual series metadata correction.
