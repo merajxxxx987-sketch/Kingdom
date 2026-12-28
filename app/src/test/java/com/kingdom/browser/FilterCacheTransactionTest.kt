@@ -84,4 +84,18 @@ class FilterCacheTransactionTest {
             directory.deleteRecursively()
         }
     }
+    @Test fun rejectsEmptyHtmlAndBinarySubscriptionPayloads() {
+        assertFalse(runCatching { validateFilterPayload(byteArrayOf()) }.isSuccess)
+        assertFalse(runCatching {
+            validateFilterPayload("<!doctype html><html>rate limited</html>".toByteArray())
+        }.isSuccess)
+        assertFalse(runCatching { validateFilterPayload(byteArrayOf(0, 1, 2)) }.isSuccess)
+    }
+
+    @Test fun acceptsRecognizableNetworkFilterRules() {
+        validateFilterPayload(
+            "[Adblock Plus 2.0]\\n||ads.example.test^\\n@@||trusted.example.test^".toByteArray()
+        )
+    }
+
 }
