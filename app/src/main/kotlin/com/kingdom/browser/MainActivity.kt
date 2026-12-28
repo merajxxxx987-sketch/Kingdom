@@ -128,7 +128,7 @@ class MainActivity:ComponentActivity(){
 private fun KingdomApp(){
  val context= LocalContext.current
  val prefs=remember{context.getSharedPreferences("kingdom_sites",Context.MODE_PRIVATE)}
- val savedSites=remember{mutableStateListOf<String>().apply{addAll(prefs.getStringSet("sites",emptySet()).orEmpty().toList().sorted())}}
+ val savedSites=remember{mutableStateListOf<String>().apply{addAll(prefs.getStringSet("sites",emptySet()).orEmpty().toList().sorted())}}\n val restoredSession=remember{BrowserSessionCodec.decode(prefs.getString("session_v1",null))}
  var address by remember{mutableStateOf("")}
  var currentUrl by remember{mutableStateOf<String?>(null)}
  var pageProgress by remember{mutableIntStateOf(0)}
@@ -152,12 +152,12 @@ private fun KingdomApp(){
  val downloadStatuses=remember{mutableStateMapOf<Long,DownloadUiStatus>()}
  var blockerEnabled by remember{mutableStateOf(true)}
  var webView by remember{mutableStateOf<WebView?>(null)}
- val tabStore=remember{BrowserTabStore(maxTabs=8)}
+ val tabStore=remember{BrowserTabStore(maxTabs=8,initialTabs=restoredSession?.tabs.orEmpty(),initialSelectedId=restoredSession?.selectedTabId)}
  var tabList by remember{mutableStateOf(tabStore.tabs)}
  var selectedTabId by remember{mutableStateOf(tabStore.selected.id)}
  val tabWebViews=remember{mutableMapOf<String,WebView>()}
  var showTabSwitcher by remember{mutableStateOf(false)}
- val activeTabId=selectedTabId
+ val activeTabId=selectedTabId\n LaunchedEffect(tabList,selectedTabId) {\n  val snapshot=tabStore.snapshot()\n  prefs.edit().putString("session_v1",BrowserSessionCodec.encode(snapshot)).apply()\n }
  LaunchedEffect(selectedTabId) {
   val selected=tabStore.tabs.firstOrNull{it.id==selectedTabId}
   currentUrl=selected?.url
