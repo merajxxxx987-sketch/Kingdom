@@ -726,12 +726,16 @@ private fun KingdomApp(){
        }
        if(status?.label=="Failed" && !item.sourceUrl.isNullOrBlank()) TextButton(onClick={
         runCatching{
-         val request=DownloadManager.Request(Uri.parse(item.sourceUrl))
+         val retryUrl=item.sourceUrl
+         require(BrowserNavigationPolicy.isSafeDownloadUrl(retryUrl)) { "Unsafe or unsupported retry URL" }
+         val request=DownloadManager.Request(Uri.parse(retryUrl))
           .setMimeType(item.mimeType)
+          .addRequestHeader("User-Agent",WebSettings.getDefaultUserAgent(context))
           .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
           .setTitle(item.fileName)
           .setDescription("Kingdom download retry")
           .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,item.relativeFolder+"/"+item.fileName)
+         CookieManager.getInstance().getCookie(retryUrl)?.takeIf{it.isNotBlank()}?.let{request.addRequestHeader("Cookie",it)}
          val manager=context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
          val newId=manager.enqueue(request)
          val updated=downloadStore.replaceDownloadManagerId(item.id,newId)
