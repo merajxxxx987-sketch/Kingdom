@@ -368,7 +368,8 @@ private fun KingdomApp(){
      val host=currentUrl?.let{url->runCatching{java.net.URI(url).host?.lowercase()}.getOrNull()}
      if(host.isNullOrBlank()) Toast.makeText(context,"আগে একটি ওয়েবসাইট খুলুন",Toast.LENGTH_SHORT).show()
      else if(blocker.isSiteAllowed(host)) {
-      blocker.disallowSite(host);allowedSites.removeAll{it==host || it.endsWith(".$host")}
+      val allowedEntry=allowedSites.firstOrNull{host==it || host.endsWith(".$it")} ?: host
+      blocker.disallowSite(allowedEntry);allowedSites.remove(allowedEntry)
       prefs.edit().putStringSet("allowed_sites",allowedSites.toSet()).apply()
       Toast.makeText(context,"এই সাইটে Ad blocking আবার চালু",Toast.LENGTH_SHORT).show()
      } else {
