@@ -303,9 +303,14 @@ private fun KingdomApp(){
          return if(blocked) WebResourceResponse("text/plain","UTF-8",204,"Blocked",emptyMap(),java.io.ByteArrayInputStream(ByteArray(0))) else null
         }
         override fun doUpdateVisitedHistory(view:WebView?,url:String?,isReload:Boolean){
-         navigationRevision++
-         if(activeTabId==selectedTabId){currentUrl=url;address=url.orEmpty()}
-         tabStore.update(activeTabId,url,view?.title?:url.orEmpty());tabList=tabStore.tabs
+         if(view==null || tabWebViews[activeTabId]!==view)return
+         if(activeTabId==selectedTabId){
+          navigationRevision++
+          currentUrl=url
+          address=url.orEmpty()
+         }
+         tabStore.update(activeTabId,url,view.title?:url.orEmpty())
+         tabList=tabStore.tabs
         }
         override fun onRenderProcessGone(view:WebView?,detail:RenderProcessGoneDetail?):Boolean{
          val failedView=view?:return true
@@ -329,13 +334,17 @@ private fun KingdomApp(){
          return true
         }
         override fun onPageStarted(view:WebView?,url:String?,favicon:android.graphics.Bitmap?){
+         if(view==null || tabWebViews[activeTabId]!==view)return
          if(activeTabId==selectedTabId){currentUrl=url;address=url.orEmpty()}
-         tabStore.update(activeTabId,url,view?.title?:url.orEmpty());tabList=tabStore.tabs
+         tabStore.update(activeTabId,url,view.title?:url.orEmpty())
+         tabList=tabStore.tabs
         }
         override fun onPageFinished(view:WebView?,url:String?){
+         if(view==null || tabWebViews[activeTabId]!==view)return
          if(activeTabId==selectedTabId){currentUrl=url;address=url.orEmpty()}
-         tabStore.update(activeTabId,url,view?.title?:url.orEmpty());tabList=tabStore.tabs
-         blockedCount=blocker.blockedCount()
+         tabStore.update(activeTabId,url,view.title?:url.orEmpty())
+         tabList=tabStore.tabs
+         if(activeTabId==selectedTabId)blockedCount=blocker.blockedCount()
         }
        }
        webChromeClient=object:WebChromeClient(){
@@ -362,7 +371,9 @@ private fun KingdomApp(){
          }
         }
         override fun onProgressChanged(view:WebView?,newProgress:Int){
-         if(activeTabId==selectedTabId && view===webView){pageProgress=newProgress}
+         if(view!=null && tabWebViews[activeTabId]===view && activeTabId==selectedTabId && view===webView){
+          pageProgress=newProgress
+         }
         }
         override fun onShowFileChooser(view:WebView?,filePathCallback:ValueCallback<Array<Uri>>?,fileChooserParams:FileChooserParams?):Boolean{
          if(filePathCallback==null || fileChooserParams==null)return false
