@@ -9,16 +9,32 @@ data class BrowserTab(
     val isPrivate: Boolean = false
 )
 
+data class BrowserSessionSnapshot(
+    val tabs: List<BrowserTab>,
+    val selectedTabId: String?
+)
+
 /**
- * UI-independent tab state. WebView instances will be owned by the browser
- * host layer; this store only owns stable tab metadata and selection.
+ * UI-independent tab state. WebView instances are owned by the browser host.
+ * Only non-private tab metadata is eligible for session persistence.
  */
-class BrowserTabStore(private val maxTabs: Int = 20) {
-    private val mutableTabs = mutableListOf(BrowserTab())
-    private var selectedId: String = mutableTabs.first().id
+class BrowserTabStore(
+    private val maxTabs: Int = 20,
+    initialTabs: List<BrowserTab> = emptyList(),
+    initialSelectedId: String? = null
+) {
+    private val mutableTabs = mutableListOf<BrowserTab>().apply {
+        addAll(initialTabs.filterNot { it.isPrivate }.take(maxTabs))
+        if (isEmpty()) add(BrowserTab())
+    }
+    private var selectedId: String = mutableTabs.firstOrNull { it.id == initialSelectedId }?.id
+        ?: mutableTabs.first().id
 
     val tabs: List<BrowserTab> get() = mutableTabs.toList()
     val selected: BrowserTab get() = mutableTabs.first { it.id == selectedId }
+
+    fun snapshot(): BrowserSessionSnapshot =
+        BrowserSessionSnapshot(mutableTabs.filterNot { it.isPrivate }.toList(), selectedId)
 
     fun create(isPrivate: Boolean = false): BrowserTab? {
         if (mutableTabs.size >= maxTabs) return null
@@ -52,4 +68,63 @@ class BrowserTabStore(private val maxTabs: Int = 20) {
         if (selectedId == id) selectedId = mutableTabs[(index - 1).coerceAtLeast(0)].id
         return removed
     }
+}
+
+/**
+ * Compact versioned session format. Values are URL-safe Base64 so delimiters
+ * and unusual website titles cannot corrupt the record. Only HTTP(S) URLs
+ * are restored; WebView history/cookies are deliberately not serialized.
+ */
+object BrowserSessionCodec {
+    private const val VERSION = "KINGDOM_SESSION_1"
+
+    fun encode(snapshot: BrowserSessionSnapshot): String {
+        val tabs = snapshot.tabs.filterNot { it.isPrivate }
+        val selected = snapshot.selectedTabId?.takeIf { id -> tabs.any { it.id == id } }
+            ?: tabs.firstOrNull()?.id
+        return buildString {
+            append(VERSION).append('\\n')
+            append(encodeValue(selected.orEmpty())).append('\\n')
+            tabs.forEach { tab ->
+                append(encodeValue(tab.id)).append('|')
+                append(encodeValue(tab.url.orEmpty())).append('|')
+                append(encodeValue(tab.title)).append('\\n')
+            }
+        }
+    }
+
+    fun decode(raw: String?): BrowserSessionSnapshot? {
+        if (raw.isNullOrBlank()) return null
+        return runCatching {
+            val lines = raw.lineSequence().toList()
+            require(lines.firstOrNull() == VERSION)
+            val selected = decodeValue(lines.getOrNull(1).orEmpty()).ifBlank { null }
+            val tabs = lines.drop(2).mapNotNull { line ->
+                if (line.isBlank()) return@mapNotNull null
+                val fields = line.split('|')
+                if (fields.size != 3) return@mapNotNull null
+                val id = decodeValue(fields[0]).takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val rawUrl = decodeValue(fields[1])
+                val url = rawUrl.takeIf { it.isNotBlank() && isSafeWebUrl(it) }
+                val title = decodeValue(fields[2]).ifBlank { url ?: "New tab" }.take(300)
+                BrowserTab(id = id, url = url, title = title)
+            }.distinctBy { it.id }.take(8)
+            if (tabs.isEmpty()) null else BrowserSessionSnapshot(
+                tabs = tabs,
+                selectedTabId = selected?.takeIf { id -> tabs.any { it.id == id } } ?: tabs.first().id
+            )
+        }.getOrNull()
+    }
+
+    private fun isSafeWebUrl(value: String): Boolean = runCatching {
+        val uri = java.net.URI(value)
+        (uri.scheme.equals("https", true) || uri.scheme.equals("http", true)) &&
+            !uri.host.isNullOrBlank() && uri.userInfo == null
+    }.getOrDefault(false)
+
+    private fun encodeValue(value: String): String =
+        java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(value.toByteArray(Charsets.UTF_8))
+
+    private fun decodeValue(value: String): String =
+        String(java.util.Base64.getUrlDecoder().decode(value), Charsets.UTF_8)
 }
