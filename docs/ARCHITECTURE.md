@@ -99,7 +99,7 @@ Top-level navigation remains restricted to valid HTTP(S) URLs. Only explicit `te
 - Download Library live status/progress, cancel/open/share/retry and manual media metadata editing are implemented in the app; retry remains best-effort for expiring or authenticated URLs.
 - AniList/Jikan/Kitsu anime lookup and TVmaze series lookup are implemented with explicit user confirmation. TMDb integration remains unimplemented.
 - Artwork HTTPS cache and thumbnail display are implemented; cache is disposable and provider attribution/review remains part of release hardening.
-- Tab metadata persistence and strict URL restore validation are implemented. Full WebView history/form/session restoration is not. Private-tab persistence exclusion exists, but a user-facing private mode with isolated cookies/storage is not implemented and must not be advertised as incognito.
+- Regular-tab metadata persistence and strict URL restore validation are implemented. Incognito opens in a dedicated Android process with a separate WebView data-directory suffix (Android 9+); its cookies, cache, history and Web Storage are cleared when the private window closes. It is not a VPN and does not hide activity from websites or network providers. Full WebView history/form/session restoration is not implemented.
 - Light/dark theme selection is implemented and persisted. Accessibility/contrast testing and physical-device checks remain open.
 - The filter engine remains a tested syntax subset, not full EasyList compatibility. Transactional update rollback now preserves the backup file if restoration itself fails.
 - File relocation, backup/restore, full accessibility and target-device release testing remain outstanding.
