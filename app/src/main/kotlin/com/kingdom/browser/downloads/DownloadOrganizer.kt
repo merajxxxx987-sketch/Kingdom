@@ -44,7 +44,22 @@ object EpisodeFilenameParser {
     }
 }
 
+data class DownloadPlan(val fileName: String, val relativeFolder: String, val episode: EpisodeNumber?, val seriesName: String?)
+
 object DownloadOrganizer {
+    fun plan(originalFileName: String, manualSeriesName: String? = null): DownloadPlan {
+        val safeName = originalFileName.substringAfterLast('/').substringBefore('?').ifBlank { "download" }
+        val episode = EpisodeFilenameParser.parse(safeName)
+        if (episode == null) return DownloadPlan(safeName, ordinaryFolder(), null, null)
+        val detected = manualSeriesName?.takeIf { it.isNotBlank() } ?: safeName
+            .replace(Regex("(?i)[ ._\\\\-]*S\\\\d{1,2}[ ._\\\\-]*E\\\\d{1,3}.*$"), "")
+            .replace(Regex("(?i)[ ._\\\\-]*\\\\d{1,2}x\\\\d{1,3}.*$"), "")
+            .replace(Regex("(?i)[ ._\\\\-]*(?:Episode|Ep)[ ._\\\\-]*\\\\d{1,3}.*$"), "")
+            .replace(Regex("[._-]+"), " ").trim()
+            .ifBlank { "Unsorted Series" }
+        return DownloadPlan(safeName, seriesFolder(detected, episode.season), episode, detected)
+    }
+
     fun safeFolderName(raw: String): String {
         val normalized = Normalizer.normalize(raw, Normalizer.Form.NFKC)
             .replace(Regex("[\\p{Cntrl}/\\\\:*?\"<>|]"), "_")
