@@ -55,6 +55,15 @@ private val Panel=Color(0xFF1B1D22)
 private val Amber=Color(0xFFFFB21A)
 private val Muted=Color(0xFF9B9DA5)
 
+private fun Context.findMainActivity():MainActivity? {
+ var current:Context=this
+ while(current is android.content.ContextWrapper) {
+  if(current is MainActivity) return current
+  current=current.baseContext
+ }
+ return current as? MainActivity
+}
+
 private object BrowserWebViewMemoryManager {
  val views=mutableMapOf<String,WebView>()
  var activeTabId:String?=null
@@ -372,21 +381,29 @@ private fun KingdomApp(){
      })
     }
     val backCanNavigate = webView?.canGoBack() == true
-    val backHandlerEnabled = (context as? MainActivity)?.let { it.isVideoFullscreen() } == true ||
-     showTabSwitcher || showShield || showClearDataConfirm || showReader || showDownloads ||
-     editingDownload != null || (currentUrl != null)
-    BackHandler(enabled=backHandlerEnabled) {
-     val activity=context as? MainActivity
-     when {
-      activity?.isVideoFullscreen()==true -> activity.hideVideoFullscreen()
-      editingDownload!=null -> editingDownload=null
-      showClearDataConfirm -> showClearDataConfirm=false
-      showShield -> showShield=false
-      showReader -> showReader=false
-      showDownloads -> showDownloads=false
-      showTabSwitcher -> showTabSwitcher=false
-      backCanNavigate -> webView?.goBack()
-      currentUrl!=null -> {
+    val activity = context.findMainActivity()
+    val backAction = BrowserBackPolicy.resolve(
+     fullscreen=activity?.isVideoFullscreen()==true,
+     editingDownload=editingDownload!=null,
+     clearDataConfirm=showClearDataConfirm,
+     privacyShield=showShield,
+     reader=showReader,
+     downloads=showDownloads,
+     tabSwitcher=showTabSwitcher,
+     canGoBack=backCanNavigate,
+     hasCurrentPage=currentUrl!=null
+    )
+    BackHandler(enabled=backAction!=BrowserBackAction.NONE) {
+     when(backAction) {
+      BrowserBackAction.EXIT_FULLSCREEN -> activity?.hideVideoFullscreen()
+      BrowserBackAction.CLOSE_METADATA_EDITOR -> editingDownload=null
+      BrowserBackAction.CLOSE_CLEAR_DATA_CONFIRM -> showClearDataConfirm=false
+      BrowserBackAction.CLOSE_PRIVACY_SHIELD -> showShield=false
+      BrowserBackAction.CLOSE_READER -> showReader=false
+      BrowserBackAction.CLOSE_DOWNLOADS -> showDownloads=false
+      BrowserBackAction.CLOSE_TAB_SWITCHER -> showTabSwitcher=false
+      BrowserBackAction.WEB_BACK -> webView?.goBack()
+      BrowserBackAction.RETURN_HOME -> {
        webView?.stopLoading()
        tabStore.update(activeTabId,null,"New tab")
        tabList=tabStore.tabs
@@ -394,6 +411,7 @@ private fun KingdomApp(){
        address=""
        pageProgress=0
       }
+      BrowserBackAction.NONE -> Unit
      }
     }
     Row(Modifier.fillMaxWidth().background(Panel).navigationBarsPadding().padding(7.dp),horizontalArrangement=Arrangement.SpaceAround,verticalAlignment=Alignment.CenterVertically){
@@ -401,7 +419,14 @@ private fun KingdomApp(){
       webView?.stopLoading();webView?.clearHistory();tabStore.update(activeTabId,null,"New tab");tabList=tabStore.tabs
       currentUrl=null;address="";pageProgress=0
      }
-     NavAction("Back",Icons.Default.ArrowBack){if(webView?.canGoBack()==true)webView?.goBack()}
+     NavAction("Back",Icons.Default.ArrowBack){
+      if(webView?.canGoBack()==true) webView?.goBack()
+      else if(currentUrl!=null){
+       webView?.stopLoading()
+       tabStore.update(activeTabId,null,"New tab");tabList=tabStore.tabs
+       currentUrl=null;address="";pageProgress=0
+      }
+     }
      NavAction("Next",Icons.Default.ArrowForward){if(webView?.canGoForward()==true)webView?.goForward()}
      NavAction("Save",Icons.Default.Bookmark){currentUrl?.let{savedSites.add(it);prefs.edit().putStringSet("sites",savedSites.toSet()).apply();Toast.makeText(context,"সেভ হয়েছে",Toast.LENGTH_SHORT).show()}}
      NavAction("Reader",Icons.Default.MenuBook){
