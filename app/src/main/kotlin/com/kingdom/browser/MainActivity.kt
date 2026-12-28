@@ -13,8 +13,10 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.webkit.*
 import android.widget.Toast
+import java.io.ByteArrayOutputStream
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -285,6 +287,64 @@ private fun KingdomApp(){
   }
  }
  val blocker=remember{BasicBlocker()}.also{it.enabled=blockerEnabled}
+ val backupScope=rememberCoroutineScope()
+ val exportBackupLauncher=rememberLauncherForActivityResult(
+  ActivityResultContracts.CreateDocument("application/json")
+ ){uri->
+  if(uri!=null) backupScope.launch{
+   val snapshot=com.kingdom.browser.backup.BrowserBackup(savedSites.toList(),lightTheme,blockerEnabled,savedBlockRules.toList(),allowedSites.toList())
+   runCatching{
+    val json=com.kingdom.browser.backup.BrowserBackupCodec.encode(snapshot)
+    withContext(Dispatchers.IO){
+     context.contentResolver.openOutputStream(uri,"w")?.use{it.write(json.toByteArray(Charsets.UTF_8))}
+      ?: error("Backup file could not be opened")
+    }
+   }.onSuccess{Toast.makeText(context,"Backup সংরক্ষণ হয়েছে",Toast.LENGTH_SHORT).show()}
+    .onFailure{Toast.makeText(context,"Backup করা যায়নি: ${it.message}",Toast.LENGTH_LONG).show()}
+  }
+ }
+ val importBackupLauncher=rememberLauncherForActivityResult(
+  ActivityResultContracts.OpenDocument()
+ ){uri->
+  if(uri!=null) backupScope.launch{
+   runCatching{
+    val json=withContext(Dispatchers.IO){
+     val input=context.contentResolver.openInputStream(uri)?:error("Backup file could not be opened")
+     input.use{stream->
+      val output=ByteArrayOutputStream()
+      val buffer=ByteArray(8192)
+      var total=0
+      while(true){
+       val count=stream.read(buffer)
+       if(count<0)break
+       total+=count
+       require(total<=com.kingdom.browser.backup.BrowserBackupCodec.MAX_BYTES){"Backup is too large"}
+       output.write(buffer,0,count)
+      }
+      output.toString(Charsets.UTF_8.name())
+     }
+    }
+    com.kingdom.browser.backup.BrowserBackupCodec.decode(json)
+   }.onSuccess{backup->
+    savedSites.clear();savedSites.addAll(backup.savedSites.distinct())
+    savedBlockRules.clear();savedBlockRules.addAll(backup.customRules.distinct())
+    allowedSites.clear();allowedSites.addAll(backup.allowedSites.distinct())
+    lightTheme=backup.lightTheme
+    blockerEnabled=backup.blockerEnabled
+    blocker.enabled=backup.blockerEnabled
+    blocker.replaceCustomRules(savedBlockRules + withContext(Dispatchers.IO){filterRepository.cachedRules()})
+    allowedSites.forEach{blocker.allowSite(it)}
+    prefs.edit()
+     .putStringSet("sites",savedSites.toSet())
+     .putBoolean("light_theme",lightTheme)
+     .putBoolean("blocker_enabled",blockerEnabled)
+     .putStringSet("custom_block_rules",savedBlockRules.toSet())
+     .putStringSet("allowed_sites",allowedSites.toSet())
+     .apply()
+    Toast.makeText(context,"Backup Restore সম্পন্ন হয়েছে",Toast.LENGTH_LONG).show()
+   }.onFailure{Toast.makeText(context,"Restore করা যায়নি: ${it.message}",Toast.LENGTH_LONG).show()}
+  }
+ }
  LaunchedEffect(Unit){
   blocker.addRules(savedBlockRules)
   allowedSites.forEach { blocker.allowSite(it) }
@@ -699,6 +759,19 @@ private fun KingdomApp(){
     }){Text(if(filterUpdating) "Updating…" else "Update filter lists")}
     Text(filterUpdateStatus,color=Muted,style=MaterialTheme.typography.bodySmall)
     Text("Custom rules: ${savedBlockRules.size}",color=Muted,style=MaterialTheme.typography.bodySmall)
+     Text("Backup-এ saved websites, theme ও blocker settings থাকবে। Cookies, passwords এবং downloaded files থাকবে না।",color=Muted,style=MaterialTheme.typography.bodySmall)
+     Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()){
+      OutlinedButton(onClick={exportBackupLauncher.launch("Kingdom-Backup.json")},modifier=Modifier.weight(1f)){
+       Icon(Icons.Default.FileUpload,contentDescription=null)
+       Spacer(Modifier.width(5.dp))
+       Text("Export")
+      }
+      OutlinedButton(onClick={importBackupLauncher.launch(arrayOf("application/json","text/json"))},modifier=Modifier.weight(1f)){
+       Icon(Icons.Default.FileDownload,contentDescription=null)
+       Spacer(Modifier.width(5.dp))
+       Text("Import")
+      }
+     }
     TextButton(onClick={
      val host=currentUrl?.let{url->runCatching{java.net.URI(url).host?.lowercase()}.getOrNull()}
      if(host.isNullOrBlank()) Toast.makeText(context,"আগে একটি ওয়েবসাইট খুলুন",Toast.LENGTH_SHORT).show()
