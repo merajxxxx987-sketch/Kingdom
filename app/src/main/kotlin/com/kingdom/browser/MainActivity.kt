@@ -620,8 +620,12 @@ private fun KingdomApp(){
        Text(status?.let{it.label+(it.percent?.let{" • "+it+"%"}?:"")}?:"Checking status…",color=if(status?.successful==true) Color(0xFF7BD88F) else Muted,style=MaterialTheme.typography.labelSmall)
        if(status?.percent!=null && status.active) LinearProgressIndicator(progress={status.percent/100f},modifier=Modifier.fillMaxWidth())
        if(status?.active==true) TextButton(onClick={
-        runCatching{(context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).remove(item.downloadManagerId)}
-        downloadItems=downloadStore.all()
+        runCatching{
+         (context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).remove(item.downloadManagerId)
+         downloadStore.delete(item.id)
+         downloadItems=downloadStore.all()
+         Toast.makeText(context,"ডাউনলোড বাতিল করা হয়েছে",Toast.LENGTH_SHORT).show()
+        }.onFailure{Toast.makeText(context,"ডাউনলোড বাতিল করা যায়নি",Toast.LENGTH_SHORT).show()}
        }){Text("Cancel")}
        if(status?.successful==true) {
         Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
