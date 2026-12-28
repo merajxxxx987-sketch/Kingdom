@@ -79,3 +79,7 @@ Per-site ad-block exceptions are stored in app-private preferences and reloaded 
 
 ## Website shortcut icons
 WebChromeClient page icons are cached as PNG files under app-private `files/favicons`, keyed by SHA-256 of the page URL. The cache is bounded to 64 most recently modified files. The shortcut grid loads icons only for saved URLs and falls back to a generic globe when no icon is available. Icons are optional website-provided assets; the browser does not assume every site exposes one.
+
+
+## WebView memory pressure
+A process-wide in-app registry tracks retained tab WebViews and the active tab ID. On Android `TRIM_MEMORY_RUNNING_LOW` and `onLowMemory`, all inactive WebViews are stopped, detached and destroyed; their URL/title records remain in the browser session store so they can be recreated on demand. This bounds retained page memory on low-RAM devices, at the cost of losing background WebView history, form state and in-page state. The selected WebView is not destroyed by this policy.
