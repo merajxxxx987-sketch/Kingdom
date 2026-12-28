@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -933,14 +934,14 @@ private fun HomeScreen(address:String,onAddressChange:(String)->Unit,savedSites:
   Spacer(Modifier.height(12.dp))
   if(savedSites.isEmpty())Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text("এখনো কোনো Website সেভ করা হয়নি।\nলিংক খুলে Bookmark চাপুন।",color=Muted)}
   else LazyVerticalGrid(columns=GridCells.Fixed(2),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-   items(savedSites){site->Card(Modifier.fillMaxWidth().clickable{onOpen(site)},colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)){siteIcons[site]?.let{Image(bitmap=it.asImageBitmap(),contentDescription=null,modifier=Modifier.size(34.dp),contentScale=ContentScale.Fit)}?:Icon(Icons.Default.Language,contentDescription=null,tint=Amber,modifier=Modifier.size(30.dp));Column{Text(site.removePrefix("https://").removePrefix("http://").take(25),color=Amber,maxLines=1);Text("Open website",color=Muted,style=MaterialTheme.typography.labelSmall)}}}}
+   items(savedSites){site->Card(Modifier.fillMaxWidth().clickable(role=Role.Button){onOpen(site)},colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)){siteIcons[site]?.let{Image(bitmap=it.asImageBitmap(),contentDescription=null,modifier=Modifier.size(34.dp),contentScale=ContentScale.Fit)}?:Icon(Icons.Default.Language,contentDescription=null,tint=Amber,modifier=Modifier.size(30.dp));Column{Text(site.removePrefix("https://").removePrefix("http://").take(25),color=Amber,maxLines=1);Text("Open website",color=Muted,style=MaterialTheme.typography.labelSmall)}}}}
   }
  }
 }
 
 @Composable
 private fun NavAction(label:String,icon:ImageVector,onClick:()->Unit){
- Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.clickable(onClick=onClick).padding(horizontal=5.dp,vertical=4.dp)){
+ Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.clickable(role=Role.Button,onClick=onClick).padding(horizontal=5.dp,vertical=4.dp)){
   Icon(icon,contentDescription=label,tint=Amber)
   Text(label,color=Muted,style=MaterialTheme.typography.labelSmall)
  }
