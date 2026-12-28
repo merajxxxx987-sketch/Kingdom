@@ -63,7 +63,7 @@ private object BrowserWebViewMemoryManager {
  fun trimBackgroundTabs():Set<String>{
   val removed=views.keys.filter{it!=activeTabId}.toSet()
   removed.forEach{id->views.remove(id)?.let{view->
-   runCatching{view.stopLoading();view.webChromeClient=null;view.webViewClient=null;view.removeAllViews();(view.parent as? ViewGroup)?.removeView(view);view.destroy()}
+   runCatching{view.stopLoading();view.webChromeClient=null;view.webViewClient=WebViewClient();view.removeAllViews();(view.parent as? ViewGroup)?.removeView(view);view.destroy()}
   }}
   if(removed.isNotEmpty())onTrimmed?.invoke(removed)
   return removed
@@ -224,7 +224,7 @@ private fun KingdomApp(){
  DisposableEffect(Unit) {
   onDispose {
    tabWebViews.values.toList().forEach { view ->
-    runCatching { view.stopLoading(); view.webChromeClient=null; view.webViewClient=null; view.destroy() }
+    runCatching { view.stopLoading(); view.webChromeClient=null; view.webViewClient=WebViewClient(); view.destroy() }
    }
    tabWebViews.clear()
   }
@@ -414,7 +414,7 @@ private fun KingdomApp(){
        TextButton(onClick={
         val removed=tabStore.close(tab.id)
         if(removed!=null) {BrowserWebViewMemoryManager.unregister(tab.id);tabWebViews.remove(tab.id)?.let { view ->
-         runCatching { view.stopLoading();view.webChromeClient=null;view.webViewClient=null;view.destroy() }
+         runCatching { view.stopLoading();view.webChromeClient=null;view.webViewClient=WebViewClient();view.destroy() }
         }}
         tabList=tabStore.tabs
         selectedTabId=tabStore.selected.id
@@ -502,7 +502,7 @@ private fun KingdomApp(){
    WebStorage.getInstance().deleteAllData()
    showClearDataConfirm=false;showShield=false
    Toast.makeText(context,"Browsing data মুছে ফেলা হয়েছে",Toast.LENGTH_SHORT).show()
-  }){Text("মুছে ফেলুন")},
+  }){Text("মুছে ফেলুন")}},
   dismissButton={TextButton(onClick={showClearDataConfirm=false}){Text("বাতিল")}}
  )
 
