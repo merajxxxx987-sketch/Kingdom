@@ -29,22 +29,51 @@ class FilterListRepository(context: Context) {
     }
 
     fun update(): FilterUpdateResult {
-        var downloaded = 0
-        var totalBytes = 0L
-        sources.forEach { (name, url) ->
-            val bytes = download(url)
-            val target = File(directory, "$name.txt")
-            val temp = File(directory, "$name.txt.tmp")
-            temp.writeBytes(bytes)
-            if (!temp.renameTo(target)) {
-                temp.copyTo(target, overwrite = true)
-                temp.delete()
+        // Fetch every subscription before touching the currently active cache. A
+        // network failure in the second list must not leave a mixed-age cache.
+        val payloads = sources.map { (name, url) -> name to download(url) }
+        val staged = linkedMapOf<File, File>()
+        val backups = linkedMapOf<File, File>()
+        val committed = linkedSetOf<File>()
+        try {
+            payloads.forEach { (name, bytes) ->
+                val target = File(directory, "$name.txt")
+                val temp = File.createTempFile("$name-", ".stage", directory)
+                temp.writeBytes(bytes)
+                staged[target] = temp
             }
-            downloaded++
-            totalBytes += bytes.size
+
+            // Keep rollback copies until every staged list has been installed.
+            staged.forEach { (target, temp) ->
+                if (target.exists()) {
+                    val backup = File.createTempFile(target.nameWithoutExtension + "-", ".backup", directory)
+                    if (!backup.delete() || !target.renameTo(backup)) {
+                        backup.delete()
+                        throw IllegalStateException("Could not preserve existing filter cache")
+                    }
+                    backups[target] = backup
+                }
+                if (!temp.renameTo(target)) {
+                    throw IllegalStateException("Could not install updated filter cache")
+                }
+                committed.add(target)
+            }
+        } catch (failure: Throwable) {
+            committed.forEach { it.delete() }
+            backups.forEach { (target, backup) ->
+                if (backup.exists() && !backup.renameTo(target)) {
+                    // Preserve the previous bytes even on filesystems where rename fails.
+                    runCatching { backup.copyTo(target, overwrite = true) }
+                }
+            }
+            throw failure
+        } finally {
+            staged.values.forEach { it.delete() }
+            backups.values.forEach { it.delete() }
         }
+
         val rules = cachedRules()
-        return FilterUpdateResult(downloaded, rules.size, totalBytes)
+        return FilterUpdateResult(payloads.size, rules.size, payloads.sumOf { it.second.size.toLong() })
     }
 
     private fun download(address: String): ByteArray {
