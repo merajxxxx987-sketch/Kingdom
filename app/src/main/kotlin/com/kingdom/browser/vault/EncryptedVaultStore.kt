@@ -10,10 +10,8 @@ import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
-import java.io.InputStream
 import java.io.OutputStream
 import java.security.KeyStore
-import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.CipherInputStream
 import javax.crypto.CipherOutputStream
@@ -33,8 +31,8 @@ data class VaultEntry(
 
 /**
  * App-private AES-256-GCM vault. Filenames and MIME metadata are encrypted in each
- * payload; only random IDs are visible in the vault directory. No plaintext temp
- * file is created during import or export.
+ * payload; only random IDs are visible in the vault directory. Import is streamed
+ * directly into encryption. Export authenticates into private cache before copying.
  */
 class EncryptedVaultStore(context: Context) {
     private val appContext = context.applicationContext
@@ -110,11 +108,20 @@ class EncryptedVaultStore(context: Context) {
     fun exportTo(id: String, destination: Uri) {
         val entry = readIndex().firstOrNull { it.id == id } ?: error("Vault item not found")
         val encryptedFile = encryptedFile(id)
-        appContext.contentResolver.openOutputStream(destination, "w")?.use { output ->
-            decryptPayload(encryptedFile, output)
-        } ?: error("Destination could not be opened")
-        // Touch metadata so a stale index cannot silently export an unknown record.
         require(entry.displayName.isNotBlank())
+        // GCM may emit plaintext before its final authentication tag is checked.
+        // Decrypt to app-private cache first; expose bytes only after EOF verifies the tag.
+        val temporary = File(appContext.cacheDir, "vault-export-$id.tmp")
+        try {
+            temporary.outputStream().use { privateOutput -> decryptPayload(encryptedFile, privateOutput) }
+            temporary.inputStream().use { input ->
+                appContext.contentResolver.openOutputStream(destination, "w")?.use { output ->
+                    input.copyTo(output, BUFFER_BYTES)
+                } ?: error("Destination could not be opened")
+            }
+        } finally {
+            temporary.delete()
+        }
     }
 
     fun delete(id: String): Boolean {
@@ -122,9 +129,10 @@ class EncryptedVaultStore(context: Context) {
         if (entries.none { it.id == id }) return false
         val file = encryptedFile(id)
         require(file.canonicalFile.parentFile == directory.canonicalFile) { "Invalid vault path" }
-        val removed = file.delete()
-        if (removed) writeIndex(entries.filterNot { it.id == id })
-        return removed
+        // Commit the encrypted index first so a failed index write cannot leave a
+        // visible entry pointing at a file that was already deleted.
+        writeIndex(entries.filterNot { it.id == id })
+        return file.delete()
     }
 
     private fun decryptPayload(file: File, output: OutputStream) {
