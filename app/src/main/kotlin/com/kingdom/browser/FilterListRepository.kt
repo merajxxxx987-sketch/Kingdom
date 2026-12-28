@@ -84,7 +84,7 @@ class FilterListRepository(context: Context) {
                         require(total <= MAX_LIST_BYTES) { "Filter list exceeded size limit" }
                         output.write(buffer, 0, count)
                     }
-                    output.toByteArray()
+                    output.toByteArray().also(::validateFilterPayload)
                 }
             } finally {
                 connection.disconnect()
