@@ -85,4 +85,19 @@ class BrowserSessionPersistenceTest {
         assertEquals("valid", restored.selectedTabId)
     }
 
+    @Test fun duplicateUnsafeRecordCannotBorrowSafetyFromLaterDuplicateId() {
+        val duplicateUnsafe = BrowserTab(id = "duplicate", url = "javascript:alert(1)", title = "Unsafe first")
+        val duplicateSafe = BrowserTab(id = "duplicate", url = "https://example.com/safe", title = "Safe duplicate")
+        val blank = BrowserTab(id = "blank-fallback", url = null, title = "Blank")
+        val restored = BrowserSessionCodec.decode(
+            BrowserSessionCodec.encode(
+                BrowserSessionSnapshot(listOf(duplicateUnsafe, duplicateSafe, blank), "duplicate")
+            )
+        )!!
+
+        assertEquals(2, restored.tabs.size)
+        assertNull(restored.tabs.first { it.id == "duplicate" }.url)
+        assertEquals("blank-fallback", restored.selectedTabId)
+    }
+
 }
