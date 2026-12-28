@@ -3,7 +3,7 @@
 Last updated: 2026-12-28
 Branch: `feature/browser-foundation`
 Latest verified baseline commit: `adc45eeacc675bc81438e911d0b3d280a7169bab`
-Latest engineering batch (CI pending at time of edit): `eaa89548fb99f20eca6526af68079d545c3f39a9`
+Latest reliability batch code commit: `45e05a7804f00d89a6b530d6432e8fd61dc0a58c` (CI pending)
 Pull request: #1 (Open, Draft, Unmerged)
 Target device: Redmi 13C / Android 15
 
@@ -28,7 +28,7 @@ This is CI verification only. It does not prove installation, runtime behavior, 
 - Starter request blocker, EasyList/EasyPrivacy cache refresh with staged install/rollback, supported ABP-like network rules and persisted enable/disable preference.
 - Regression tests for URL policy, session restore, tab store, filename parsing, metadata matching, download progress, blocker parsing, filter-cache rollback and artwork URL safety.
 - Download Library database reads and mutations from browser UI flows run on IO dispatchers rather than blocking Compose's main thread.
-- Media metadata edits now persist the user's selected provider candidate and organizer fields in one SQLite transaction; duplicate DownloadManager IDs no longer replace existing library rows.
+- Media metadata edits now persist the user's selected provider candidate and organizer fields in one SQLite transaction; duplicate DownloadManager IDs are ignored without replacing existing library rows.
 - Artwork requests validate HTTPS destinations and every redirect, reject local/private network destinations, and cap decoded image dimensions.
 - Metadata catalogue responses are capped at 2 MiB and redirects are manually validated as safe HTTPS destinations.
 
