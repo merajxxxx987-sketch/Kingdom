@@ -266,6 +266,20 @@ private fun KingdomApp(){
        settings.safeBrowsingEnabled=true
        CookieManager.getInstance().setAcceptCookie(true)
        webViewClient=object:WebViewClient(){
+        override fun shouldOverrideUrlLoading(view:WebView?,request:WebResourceRequest?):Boolean{
+         val target=request?.url?:return true
+         return when(BrowserNavigationPolicy.classify(target.toString())){
+          NavigationDecision.INTERNAL_WEB -> false
+          NavigationDecision.EXTERNAL_HANDLER -> {
+           if(request.isForMainFrame){
+            runCatching{context.startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW,target),"Open with"))}
+             .onFailure{Toast.makeText(context,"এই লিংক খোলার কোনো অ্যাপ পাওয়া যায়নি",Toast.LENGTH_SHORT).show()}
+           }
+           true
+          }
+          NavigationDecision.BLOCK -> true
+         }
+        }
         override fun shouldInterceptRequest(view:WebView?,request:WebResourceRequest?):WebResourceResponse?{
          val url=request?.url?.toString()?:return null
          val blocked=blocker.shouldBlock(url,view?.url,request.isForMainFrame,request.requestHeaders["Accept"].orEmpty())
