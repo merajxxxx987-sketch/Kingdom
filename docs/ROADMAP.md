@@ -225,3 +225,12 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - This keeps sites from accessing device sensors through the current browser shell; file chooser and media playback behavior remain separate features.
 - Commits: e02cbc501f4d8a439b1271d23be3987bbc28e58e and 1cd87650f1aed7d203e3d9f73635575dec00f903.
 - Verify current branch-head CI before treating the permission policy as build-verified.
+
+
+## WebView origin isolation hardening — 2026-12-28
+- Disabled WebView file URL access, file-to-file URL access, universal file URL access and direct content URI access. The system file picker remains a separate user-initiated upload flow.
+- Disabled third-party cookies while retaining first-party cookies for normal site sessions.
+- Kept mixed content blocked and Safe Browsing enabled.
+- Added the missing explicit BitmapFactory import used by artwork thumbnail decoding.
+- Navigation policy and device permission default-deny are documented above. CI is still pending on the latest head; do not treat this as build-verified until the current branch-head workflow passes.
+- Commit: 6eedc4dc0b9a9321cbe367db72b5215748f90652.
