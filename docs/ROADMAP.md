@@ -373,3 +373,12 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Still not release-ready: independent bundled Chromium engine, encrypted private vault, full filter-list compatibility, full light/dark theme, complete accessibility pass, robust private-tab UX, backup/restore, and physical-device validation are outstanding.
 - Physical-device-only acceptance tests cannot be completed by GitHub Actions. They must be run on the target Redmi 13C (or equivalent Android device) before release.
 - Next: verify CI on the newest branch head; add deterministic tests for transactional filter-cache rollback; correct any failing tests/build issues; then implement the theme toggle without changing the agreed layout direction.
+
+
+## Theme implementation follow-up — 2026-12-28
+- Implemented a persisted Light theme switch in Privacy Shield; the choice is saved in app preferences and restored on the next launch.
+- Added coordinated light/dark Material color schemes and palette values for the browser shell, surfaces, primary text, muted text and accent. Existing layout direction and navigation actions were preserved.
+- Made the bottom action strip horizontally scrollable so all eight actions remain reachable on narrow phones instead of being compressed into one row.
+- Code commits: 549de23cb833e6e87ba379cd1424bd7a949166ab (theme and scrollable action strip), f53d24d546d0ff69fb9e2d37e8a5d7c33cec7ec3 (import and palette correction).
+- The earlier dark-only gap recorded in the corrective checkpoint is now resolved in code. CI for the latest code commit is queued/in progress and must pass before the theme work is considered build-verified.
+- Remaining UI work: contrast/accessibility audit in both themes, screen-size and font-scale checks, and target-device responsiveness testing.
