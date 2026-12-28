@@ -313,3 +313,11 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Initial downloads now roll back the queued DownloadManager task if its library row cannot be inserted, preventing an untracked download from being reported as successfully registered.
 - Retry now verifies that the existing library row was updated to the new DownloadManager ID; if linking fails, the newly queued retry is removed instead of leaving a detached task.
 - These failure paths are guarded in the UI flow; CI and device-level DownloadManager behavior remain to be verified.
+
+
+## Metadata and cache edge cases (2026-12-28)
+- Episode filename parsing rejects zero-valued season/episode markers instead of classifying invalid names as episodes.
+- Added regression coverage for `S00E02`, `S01E000`, `Episode 000`, and `0x03`.
+- Artwork cache now rejects invalid zero/negative cache budgets and refuses a single image larger than the total cache budget, preventing a one-file cache-limit violation.
+- Confirming a provider metadata candidate now updates the canonical series title and its organizer folder in one SQLite transaction, preserving the existing season value and preventing title/folder mismatch.
+- Provider matches remain suggestions; confirmation is still explicit. CI and real-device validation are pending.
