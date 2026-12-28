@@ -284,3 +284,11 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Progress callbacks now update the shared progress indicator only when they belong to the currently selected tab and its current WebView; background tabs can no longer overwrite the foreground loading bar.
 - Closing a tab now detaches its WebView from any parent and removes child views before destroying it, matching the low-memory cleanup order and reducing attached-view lifecycle hazards.
 - These changes require the latest branch-head Android CI build and JVM tests; actual tab switching and download flows still require Redmi 13C testing.
+
+
+## Stale WebView callback isolation — 2026-12-28
+- Navigation-history, page-start, page-finish and progress callbacks now verify that their WebView is still the registered instance for that tab before mutating tab/session/UI state.
+- Foreground-only state (address, current URL, loading progress, blocked-request count and Back-handler revision) is updated only for the selected tab; background tabs may still update their own URL/title metadata.
+- This prevents callbacks from a closed tab, a WebView destroyed under memory pressure, or a replaced renderer instance from overwriting current browser UI state.
+- Commit: 2f1cb7c4f05c90aba57167d792c343ff8604cff9.
+- Requires branch-head CI and physical-device stress testing; callback races are reduced by identity checks but cannot be fully validated without rapid tab switching and low-memory tests on Android.
