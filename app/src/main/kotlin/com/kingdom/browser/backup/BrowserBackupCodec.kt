@@ -56,7 +56,7 @@ object BrowserBackupCodec {
     private fun JSONArray.toStringList(max: Int): List<String> {
         require(length() <= max) { "Too many entries" }
         return List(length()) { index ->
-            get(index).also { require(it is String) { "Invalid entry" } as Any }
+            require(get(index) is String) { "Invalid entry" }
             getString(index)
         }
     }
