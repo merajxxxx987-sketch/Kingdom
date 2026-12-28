@@ -45,3 +45,7 @@ Keep browsing and the download library useful offline. Unit-test filename parsin
 
 ## CI and release
 GitHub Actions builds debug APK and runs JVM tests. Never commit signing keys, API keys or local.properties.
+
+
+## Download Library status and actions checkpoint
+The Compose Download Library polls Android DownloadManager only while its dialog is visible. Queries run on Dispatchers.IO and map platform states to Waiting/Downloading/Paused/Completed/Failed/Unknown with a percentage when total bytes are known. Active downloads can be cancelled with DownloadManager.remove; completed downloads open through getUriForDownloadedFile and an ACTION_VIEW intent with read permission. The UI does not assume every MIME type has a handler. Share/retry and manual metadata correction are still planned.
