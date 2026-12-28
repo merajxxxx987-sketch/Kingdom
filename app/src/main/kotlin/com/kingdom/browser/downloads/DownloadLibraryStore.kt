@@ -16,11 +16,16 @@ data class StoredDownload(
     val episode: Int?,
     val relativeFolder: String,
     val createdAt: Long,
-    val locked: Boolean
+    val locked: Boolean,
+    val metadataProvider: String?,
+    val metadataProviderId: String?,
+    val canonicalTitle: String?,
+    val artworkUrl: String?,
+    val metadataYear: Int?
 )
 
 class DownloadLibraryStore(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "kingdom_download_library.db", null, 1) {
+    SQLiteOpenHelper(context.applicationContext, "kingdom_download_library.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -35,14 +40,25 @@ class DownloadLibraryStore(context: Context) :
                 episode INTEGER,
                 relative_folder TEXT NOT NULL,
                 created_at INTEGER NOT NULL,
-                locked INTEGER NOT NULL DEFAULT 0
+                locked INTEGER NOT NULL DEFAULT 0,
+                metadata_provider TEXT,
+                metadata_provider_id TEXT,
+                canonical_title TEXT,
+                artwork_url TEXT,
+                metadata_year INTEGER
             )""".trimIndent()
         )
         db.execSQL("CREATE INDEX idx_download_series_episode ON downloads(series_name, season, episode)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Future schema changes must use explicit migrations; never discard the library.
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE downloads ADD COLUMN metadata_provider TEXT")
+            db.execSQL("ALTER TABLE downloads ADD COLUMN metadata_provider_id TEXT")
+            db.execSQL("ALTER TABLE downloads ADD COLUMN canonical_title TEXT")
+            db.execSQL("ALTER TABLE downloads ADD COLUMN artwork_url TEXT")
+            db.execSQL("ALTER TABLE downloads ADD COLUMN metadata_year INTEGER")
+        }
     }
 
     fun insert(
@@ -88,7 +104,14 @@ class DownloadLibraryStore(context: Context) :
                     episode = cursor.getInt(cursor.getColumnIndexOrThrow("episode")).let { if (cursor.isNull(cursor.getColumnIndexOrThrow("episode"))) null else it },
                     relativeFolder = cursor.getString(cursor.getColumnIndexOrThrow("relative_folder")),
                     createdAt = cursor.getLong(cursor.getColumnIndexOrThrow("created_at")),
-                    locked = cursor.getInt(cursor.getColumnIndexOrThrow("locked")) == 1
+                    locked = cursor.getInt(cursor.getColumnIndexOrThrow("locked")) == 1,
+                    metadataProvider = cursor.getString(cursor.getColumnIndexOrThrow("metadata_provider")),
+                    metadataProviderId = cursor.getString(cursor.getColumnIndexOrThrow("metadata_provider_id")),
+                    canonicalTitle = cursor.getString(cursor.getColumnIndexOrThrow("canonical_title")),
+                    artworkUrl = cursor.getString(cursor.getColumnIndexOrThrow("artwork_url")),
+                    metadataYear = cursor.getInt(cursor.getColumnIndexOrThrow("metadata_year")).let {
+                        if (cursor.isNull(cursor.getColumnIndexOrThrow("metadata_year"))) null else it
+                    }
                 )
             }
         }
@@ -121,6 +144,33 @@ class DownloadLibraryStore(context: Context) :
         }
         return writableDatabase.update("downloads", values, "id = ?", arrayOf(id.toString()))
     }
+
+    /** Persists only a candidate explicitly selected by the user. */
+    fun confirmMetadataCandidate(id: Long, candidate: MediaMetadataCandidate): Int {
+        val values = ContentValues().apply {
+            put("metadata_provider", candidate.provider.name)
+            put("metadata_provider_id", candidate.providerId)
+            put("canonical_title", candidate.canonicalTitle)
+            if (candidate.artworkUrl.isNullOrBlank()) putNull("artwork_url") else put("artwork_url", candidate.artworkUrl)
+            if (candidate.year == null) putNull("metadata_year") else put("metadata_year", candidate.year)
+            put("series_name", candidate.canonicalTitle)
+        }
+        return writableDatabase.update("downloads", values, "id = ?", arrayOf(id.toString()))
+    }
+
+    /** Clears stale provider linkage after the user manually edits the title. */
+    fun clearConfirmedMetadata(id: Long): Int = writableDatabase.update(
+        "downloads",
+        ContentValues().apply {
+            putNull("metadata_provider")
+            putNull("metadata_provider_id")
+            putNull("canonical_title")
+            putNull("artwork_url")
+            putNull("metadata_year")
+        },
+        "id = ?",
+        arrayOf(id.toString())
+    )
 
     fun setLocked(id: Long, locked: Boolean): Int =
         writableDatabase.update("downloads", ContentValues().apply { put("locked", if (locked) 1 else 0) }, "id = ?", arrayOf(id.toString()))
