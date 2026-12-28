@@ -252,6 +252,7 @@ private fun KingdomApp(){
      if(pageProgress in 1..99) LinearProgressIndicator(progress={pageProgress/100f},modifier=Modifier.fillMaxWidth())
      key(activeTabId) {
      AndroidView(modifier=Modifier.weight(1f).fillMaxWidth(),factory={ctx->
+      val shouldLoadInitialUrl = tabWebViews[activeTabId] == null
       (tabWebViews[activeTabId] ?: WebView(ctx).also { tabWebViews[activeTabId]=it;BrowserWebViewMemoryManager.register(activeTabId,it) }).apply{
        webView=this
        settings.javaScriptEnabled=true
@@ -325,8 +326,10 @@ private fun KingdomApp(){
          Toast.makeText(ctx,"ডাউনলোড শুরু হয়েছে • "+folderMessage,Toast.LENGTH_LONG).show()
         }.onFailure{Toast.makeText(ctx,"ডাউনলোড শুরু করা যায়নি",Toast.LENGTH_SHORT).show()}
        }
+       // Retained tabs keep their current page and back/forward history when selected again.
+       // A new WebView (including one recreated after memory trimming) loads the saved tab URL once.
        val initialUrl=tabStore.tabs.firstOrNull{it.id==activeTabId}?.url
-       if(!initialUrl.isNullOrBlank()) loadUrl(initialUrl)
+       if(shouldLoadInitialUrl && !initialUrl.isNullOrBlank()) loadUrl(initialUrl)
       }
      },update={if(webView!==it)webView=it})
      }
