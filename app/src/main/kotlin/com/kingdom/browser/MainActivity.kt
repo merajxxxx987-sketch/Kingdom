@@ -449,6 +449,8 @@ private fun KingdomApp(){
              }else decoded.recycle()
             }
            }
+          }catch(cancelled:kotlinx.coroutines.CancellationException){
+           throw cancelled
           }catch(_:Exception){
            // A favicon is optional; a failed cache write must never affect navigation.
           }finally{
