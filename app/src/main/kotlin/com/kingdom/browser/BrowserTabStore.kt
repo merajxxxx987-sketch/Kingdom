@@ -15,7 +15,7 @@ data class BrowserSessionSnapshot(
 
 /**
  * UI-independent tab state. WebView instances are owned by the browser host.
- * Only non-private tab metadata is eligible for session persistence.
+ * Incognito runs in a separate Activity process and never enters this store.
  */
 class BrowserTabStore(
     private val maxTabs: Int = 20,
