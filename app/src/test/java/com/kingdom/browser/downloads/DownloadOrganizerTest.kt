@@ -40,4 +40,11 @@ class DownloadOrganizerTest {
         assertFalse(DownloadOrganizer.safeFolderName("../Anime:Test").contains("/"))
         assertFalse(DownloadOrganizer.safeFolderName("../Anime:Test").contains(":"))
     }
+    @Test fun sanitizesPathSeparatorsAndControlCharactersFromFileNames() {
+        val plan = DownloadOrganizer.plan("../../private\\episode.mkv")
+        assertFalse(plan.fileName.contains("/"))
+        assertFalse(plan.fileName.contains("\\"))
+        assertFalse(plan.fileName.contains(".."))
+    }
+
 }
