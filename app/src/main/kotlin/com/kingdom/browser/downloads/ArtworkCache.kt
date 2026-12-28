@@ -58,8 +58,9 @@ class ArtworkCache(
                 if (code in 300..399) {
                     val location = connection.getHeaderField("Location") ?: return null
                     val next = URL(current, location)
-                    if (next.protocol != "https" || attempt == 3) return null
-                    current = next
+                    val safeNext = ArtworkUrlPolicy.normalize(next.toString()) ?: return null
+                    if (attempt == 3) return null
+                    current = URL(safeNext)
                     return@repeat
                 }
                 if (code !in 200..299) return null
@@ -101,14 +102,7 @@ class ArtworkCache(
         return null
     }
 
-    private fun validateUrl(value: String?): String? {
-        if (value.isNullOrBlank() || value.length > 2_048) return null
-        return runCatching {
-            val uri = java.net.URI(value)
-            if (uri.scheme != "https" || uri.host.isNullOrBlank() || uri.userInfo != null) null
-            else uri.toASCIIString()
-        }.getOrNull()
-    }
+    private fun validateUrl(value: String?): String? = ArtworkUrlPolicy.normalize(value)
 
     private fun isDecodable(file: File): Boolean =
         runCatching { BitmapFactory.Options().run {
