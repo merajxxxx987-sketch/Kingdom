@@ -33,9 +33,6 @@ class FilterListRepository(context: Context) {
         // network failure in the second list must not leave a mixed-age cache.
         val payloads = sources.map { (name, url) -> name to download(url) }
         val staged = linkedMapOf<File, File>()
-        val backups = linkedMapOf<File, File>()
-        val committed = linkedSetOf<File>()
-        val backupsThatMustBeKept = mutableSetOf<File>()
         try {
             payloads.forEach { (name, bytes) ->
                 val target = File(directory, "$name.txt")
@@ -43,48 +40,9 @@ class FilterListRepository(context: Context) {
                 temp.writeBytes(bytes)
                 staged[target] = temp
             }
-
-            // Keep rollback copies until every staged list has been installed.
-            staged.forEach { (target, temp) ->
-                if (target.exists()) {
-                    val backup = File.createTempFile(target.nameWithoutExtension + "-", ".backup", directory)
-                    if (!backup.delete() || !target.renameTo(backup)) {
-                        backup.delete()
-                        throw IllegalStateException("Could not preserve existing filter cache")
-                    }
-                    backups[target] = backup
-                }
-                if (!temp.renameTo(target)) {
-                    throw IllegalStateException("Could not install updated filter cache")
-                }
-                committed.add(target)
-            }
-        } catch (failure: Throwable) {
-            committed.forEach { it.delete() }
-            var rollbackFailure: Throwable? = null
-            backups.forEach { (target, backup) ->
-                if (backup.exists()) {
-                    val restored = backup.renameTo(target) || runCatching {
-                        backup.copyTo(target, overwrite = true)
-                        target.isFile && target.length() == backup.length()
-                    }.getOrDefault(false)
-                    if (!restored) {
-                        // Never delete the only surviving copy of the previous cache.
-                        backupsThatMustBeKept += backup
-                        rollbackFailure = IllegalStateException(
-                            "Filter cache rollback failed; previous data was preserved as ${backup.name}",
-                            failure
-                        )
-                    }
-                }
-            }
-            if (rollbackFailure != null) throw rollbackFailure!!
-            throw failure
+            FilterCacheTransaction.install(staged)
         } finally {
             staged.values.forEach { it.delete() }
-            // Successful updates can discard backups. Failed restores keep their
-            // backup file on disk for recovery instead of silently deleting it.
-            backups.values.filterNot { it in backupsThatMustBeKept }.forEach { it.delete() }
         }
 
         val rules = cachedRules()
