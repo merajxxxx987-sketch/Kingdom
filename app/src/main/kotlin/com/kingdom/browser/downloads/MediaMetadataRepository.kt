@@ -1,6 +1,7 @@
 package com.kingdom.browser.downloads
 
 import android.net.Uri
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -60,6 +61,8 @@ class MediaMetadataRepository(
                 candidates += found
                 // AniList is primary; use fallbacks only when it yields no usable result.
                 if (candidates.isNotEmpty() && kind == MediaSearchKind.ANIME) break
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 warnings += "${provider.name}: ${e.message ?: "request failed"}"
             }
@@ -91,7 +94,7 @@ class MediaMetadataRepository(
             val canonical = title.optString("english").takeIf(String::isNotBlank)
                 ?: title.optString("romaji").takeIf(String::isNotBlank) ?: return@mapNotNull null
             MediaMetadataCandidate(
-                MetadataProvider.ANILIST, item.optInt("id").toString(), canonical,
+                MetadataProvider.ANILIST, item.optInt("id").takeIf { it > 0 }?.toString() ?: return@mapNotNull null, canonical,
                 aliases.distinct(), item.optJSONObject("startDate")?.optInt("year")?.takeIf { it > 0 },
                 item.optJSONObject("coverImage")?.optString("large")?.takeIf(String::isNotBlank),
                 item.optString("format").takeIf(String::isNotBlank)
@@ -106,10 +109,10 @@ class MediaMetadataRepository(
             val item = data.optJSONObject(i) ?: return@mapNotNull null
             val canonical = item.optString("title").takeIf(String::isNotBlank) ?: return@mapNotNull null
             val images = item.optJSONObject("images")?.optJSONObject("jpg")
-            val year = item.optJSONObject("aired")?.optJSONObject("prop")?.optJSONObject("from")?.optInt("year")
+            val year = item.optJSONObject("aired")?.optJSONObject("from")?.optInt("year")
                 ?.takeIf { it > 0 } ?: item.optInt("year").takeIf { it > 0 }
             MediaMetadataCandidate(
-                MetadataProvider.JIKAN, item.optInt("mal_id").toString(), canonical,
+                MetadataProvider.JIKAN, item.optInt("mal_id").takeIf { it > 0 }?.toString() ?: return@mapNotNull null, canonical,
                 listOf(item.optString("title_english"), item.optString("title_japanese")) +
                     jsonStrings(item.optJSONArray("title_synonyms")),
                 year, images?.optString("large_image_url")?.takeIf(String::isNotBlank),
@@ -130,7 +133,7 @@ class MediaMetadataRepository(
                 ?: titles.optString("en_jp").takeIf(String::isNotBlank) ?: return@mapNotNull null
             val poster = attrs.optJSONObject("posterImage")
             MediaMetadataCandidate(
-                MetadataProvider.KITSU, item.optString("id"), canonical,
+                MetadataProvider.KITSU, item.optString("id").takeIf(String::isNotBlank) ?: return@mapNotNull null, canonical,
                 titles.keys().asSequence().mapNotNull { titles.optString(it).takeIf(String::isNotBlank) }.toList(),
                 attrs.optString("startDate").take(4).toIntOrNull(),
                 poster?.optString("large")?.takeIf(String::isNotBlank),
@@ -147,7 +150,7 @@ class MediaMetadataRepository(
             val canonical = show.optString("name").takeIf(String::isNotBlank) ?: return@mapNotNull null
             val image = show.optJSONObject("image")
             MediaMetadataCandidate(
-                MetadataProvider.TVMAZE, show.optInt("id").toString(), canonical,
+                MetadataProvider.TVMAZE, show.optInt("id").takeIf { it > 0 }?.toString() ?: return@mapNotNull null, canonical,
                 jsonStrings(show.optJSONArray("aliases")),
                 show.optString("premiered").take(4).toIntOrNull(),
                 image?.optString("original")?.takeIf(String::isNotBlank)
