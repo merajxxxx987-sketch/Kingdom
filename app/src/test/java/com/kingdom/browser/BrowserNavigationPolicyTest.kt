@@ -21,6 +21,14 @@ class BrowserNavigationPolicyTest {
         assertEquals(NavigationDecision.BLOCK, BrowserNavigationPolicy.classify("data:text/html,hello"))
     }
 
+    @Test fun downloadsAcceptOnlyCredentialFreeHttpAndHttpsUrls() {
+        assertEquals(true, BrowserNavigationPolicy.isSafeDownloadUrl("https://cdn.example/file.mp4"))
+        assertEquals(true, BrowserNavigationPolicy.isSafeDownloadUrl("http://cdn.example/file.mp4"))
+        assertEquals(false, BrowserNavigationPolicy.isSafeDownloadUrl("ftp://cdn.example/file.mp4"))
+        assertEquals(false, BrowserNavigationPolicy.isSafeDownloadUrl("https://user:pass@cdn.example/file.mp4"))
+        assertEquals(false, BrowserNavigationPolicy.isSafeDownloadUrl("javascript:alert(1)"))
+    }
+
     @Test fun rejectsEmptyOversizedAndMalformedTargets() {
         assertEquals(NavigationDecision.BLOCK, BrowserNavigationPolicy.classify(""))
         assertEquals(NavigationDecision.BLOCK, BrowserNavigationPolicy.classify("not a url"))
