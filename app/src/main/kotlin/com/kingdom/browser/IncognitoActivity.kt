@@ -10,6 +10,8 @@ import android.view.Gravity
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
+import android.webkit.GeolocationPermissions
+import android.webkit.PermissionRequest
 import android.webkit.DownloadListener
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -145,7 +147,18 @@ class IncognitoActivity : Activity() {
                 if (view === privateWebView && !url.isNullOrBlank()) address.setText(url)
             }
         }
-        browser.webChromeClient = WebChromeClient()
+        browser.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) {
+                request.deny()
+            }
+
+            override fun onGeolocationPermissionsShowPrompt(
+                origin: String?,
+                callback: GeolocationPermissions.Callback?
+            ) {
+                callback?.invoke(origin.orEmpty(), false, false)
+            }
+        }
         browser.setDownloadListener(DownloadListener { _, _, _, _, _ ->
             Toast.makeText(this, "Incognito উইন্ডোতে ডাউনলোড বন্ধ রাখা হয়েছে", Toast.LENGTH_LONG).show()
         })
