@@ -300,3 +300,10 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - This avoids a completed/old tab's progress state lingering while the selected page is idle or loading independently.
 - Commit: 6f0235da11149dcd3ba4c11ddd3fba7540b0e489.
 - Latest branch-head CI and Redmi 13C tab-switch stress testing remain required.
+
+
+## Download status robustness (2026-12-28)
+- Download progress percentage now uses overflow-safe ratio conversion; very large files can no longer overflow during `bytesDownloaded * 100`.
+- Download status parsing checks required cursor columns before reading, avoiding a crash on vendor DownloadManager implementations that omit required fields.
+- Added JVM tests for unknown totals, negative/completed values and near-`Long.MAX_VALUE` byte counts.
+- Awaiting branch-head CI; Android vendor behavior and real-device downloads still require physical testing.
