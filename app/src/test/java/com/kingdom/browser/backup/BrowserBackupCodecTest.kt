@@ -16,13 +16,23 @@ class BrowserBackupCodecTest {
         assertEquals(sample, BrowserBackupCodec.decode(BrowserBackupCodec.encode(sample)))
     }
 
-    @Test fun rejectsWrongFormatAndUnsupportedVersion() {
+    @Test fun rejectsWrongFormatAndUnsupportedOrNonNumericVersion() {
         val valid = BrowserBackupCodec.encode(sample)
         assertThrows(IllegalArgumentException::class.java) {
             BrowserBackupCodec.decode(valid.replace("kingdom-browser-backup", "other"))
         }
         assertThrows(IllegalArgumentException::class.java) {
             BrowserBackupCodec.decode(valid.replace("\"version\":1", "\"version\":99"))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            BrowserBackupCodec.decode(valid.replace("\"version\":1", "\"version\":\"1\""))
+        }
+    }
+
+    @Test fun rejectsMalformedJsonAndMissingRequiredFields() {
+        assertThrows(IllegalArgumentException::class.java) { BrowserBackupCodec.decode("{") }
+        assertThrows(IllegalArgumentException::class.java) {
+            BrowserBackupCodec.decode("""{"format":"kingdom-browser-backup","version":1}""")
         }
     }
 
@@ -32,11 +42,16 @@ class BrowserBackupCodecTest {
         assertThrows(IllegalArgumentException::class.java) {
             BrowserBackupCodec.encode(sample.copy(savedSites = listOf("javascript:alert(1)")))
         }
+        assertThrows(IllegalArgumentException::class.java) {
+            BrowserBackupCodec.encode(sample.copy(savedSites = listOf("https://example.com:0/")))
+        }
     }
 
     @Test fun rejectsMalformedAllowedHostsAndOversizedCollections() {
-        assertThrows(IllegalArgumentException::class.java) {
-            BrowserBackupCodec.encode(sample.copy(allowedSites = listOf("https://evil.example/path")))
+        listOf("https://evil.example/path", "bad host.example", "trusted.example.com.", "trusted.example.com:443").forEach { host ->
+            assertThrows(IllegalArgumentException::class.java) {
+                BrowserBackupCodec.encode(sample.copy(allowedSites = listOf(host)))
+            }
         }
         assertThrows(IllegalArgumentException::class.java) {
             BrowserBackupCodec.encode(sample.copy(savedSites = List(257) { "https://example.com/$it" }))
