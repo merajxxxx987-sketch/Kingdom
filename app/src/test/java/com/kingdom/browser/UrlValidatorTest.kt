@@ -20,4 +20,15 @@ class UrlValidatorTest {
     @Test fun rejectsCredentialsInUrl() {
         assertNull(UrlValidator.normalize("https://user:pass@example.com"))
     }
+    @Test fun rejectsInvalidPortsAndAmbiguousHosts() {
+        assertNull(UrlValidator.normalize("https://example.com:99999"))
+        assertNull(UrlValidator.normalize("https://example.com:"))
+        assertNull(UrlValidator.normalize("https://bad..example"))
+        assertNull(UrlValidator.normalize("https://-bad.example"))
+    }
+    @Test fun acceptsOnlyExplicitWebSchemes() {
+        assertNull(UrlValidator.normalize("javascript:alert(1)"))
+        assertNull(UrlValidator.normalize("file:///sdcard/private.txt"))
+        assertEquals("https://localhost", UrlValidator.normalize("localhost"))
+    }
 }
