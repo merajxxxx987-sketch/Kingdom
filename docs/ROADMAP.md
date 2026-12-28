@@ -148,3 +148,16 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Test suite uses real Kotlin newline escapes for unknown-version and corrupt-payload cases.
 - Android CI runs for this batch are queued/in progress (latest push run 52261403292; latest PR run 52261393801). Do not call the batch verified until the head SHA has a completed successful build and test run.
 - PR #1 remains Open/Draft/Unmerged; repository visibility remains Public.
+
+
+## Advanced ad-blocking foundation — 2026-12-28
+- Replaced the starter exact-domain matcher with a lightweight Adblock Plus-style network rule parser.
+- Supported syntax: `||domain^`, wildcards, separator tokens, exception rules (`@@`), hosts-file entries, common resource types, `$third-party` and `$~third-party`.
+- Requests are evaluated with WebView first-party URL, main-frame status and Accept header. Main-frame navigation is not blocked.
+- Added EasyList and EasyPrivacy HTTPS subscription downloader with 5 MB per-list cap, bounded timeouts, HTTPS-only redirects, app-private cache and offline reuse.
+- Added Privacy Shield controls for updating lists and adding custom rules; custom rules are stored in app-private preferences.
+- Unsupported options and cosmetic rules are ignored safely. This is not a full EasyList-compatible engine: domain-scoped rules, scriptlets, cosmetic filters and some option combinations remain unsupported.
+- Added unit coverage for rule matching, exceptions, third-party/resource type options, hosts entries, allowlist, rule replacement and unsupported syntax.
+- A previous CI run exposed a duplicated malformed tail in MediaMetadataRepository.kt (introduced in the prior metadata query fix); duplicate tail removed at commit 9b64248731149a25eb02c083bf63c665c782ab7c.
+- Latest feature commits include 3a4a33f (rule parser), 265f3f2 (subscription downloader), 14cedca (UI), 47558ef (allowlist), f30b902 (tests).
+- Current branch-head CI is queued/running; do not call verified until the latest head has successful debug APK build and unit tests.
