@@ -93,13 +93,17 @@ class BasicBlocker {
         if (isSiteAllowed(firstHost ?: host)) return false
         val thirdParty = firstHost.isNullOrBlank() || !isSameSite(host, firstHost)
         val resource = resourceType(acceptHeader, uri.path.orEmpty())
-        val matching = rules.filter { rule ->
-            rule.regex.containsMatchIn(url) &&
-                (rule.thirdParty == null || rule.thirdParty == thirdParty) &&
-                (rule.resourceTypes.isEmpty() || resource in rule.resourceTypes)
+        // Read one immutable snapshot and avoid allocating a temporary list for every
+        // subresource request. A matching exception always overrides block rules.
+        val snapshot = rules
+        var blockedMatch = false
+        for (rule in snapshot) {
+            if (!rule.regex.containsMatchIn(url)) continue
+            if (rule.thirdParty != null && rule.thirdParty != thirdParty) continue
+            if (rule.resourceTypes.isNotEmpty() && resource !in rule.resourceTypes) continue
+            if (rule.exception) return false
+            blockedMatch = true
         }
-        if (matching.any { it.exception }) return false
-        val blockedMatch = matching.any { !it.exception }
         if (blockedMatch) blocked.incrementAndGet()
         return blockedMatch
     }
