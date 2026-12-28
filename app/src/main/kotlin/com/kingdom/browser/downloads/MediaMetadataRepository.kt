@@ -161,31 +161,60 @@ class MediaMetadataRepository(
     }
 
     private fun request(url: String, method: String = "GET", body: String? = null): String {
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = method
-            connectTimeout = connectTimeoutMs
-            readTimeout = readTimeoutMs
-            setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "KingdomBrowser/0.1 (Android media organizer)")
-            if (body != null) {
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+        var current = ArtworkUrlPolicy.normalize(url)
+            ?: throw IllegalArgumentException("Unsafe metadata service URL")
+        repeat(4) { redirectCount ->
+            val connection = (URL(current).openConnection() as HttpURLConnection).apply {
+                requestMethod = method
+                connectTimeout = connectTimeoutMs
+                readTimeout = readTimeoutMs
+                instanceFollowRedirects = false
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("User-Agent", "KingdomBrowser/0.1 (Android media organizer)")
+                if (body != null) {
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                }
+            }
+            try {
+                if (body != null) connection.outputStream.use {
+                    it.write(body.toByteArray(StandardCharsets.UTF_8))
+                }
+                val code = connection.responseCode
+                if (code in 300..399) {
+                    val location = connection.getHeaderField("Location")
+                        ?: throw IllegalStateException("Metadata redirect missing destination")
+                    current = ArtworkUrlPolicy.normalize(URL(current, location).toString())
+                        ?: throw IllegalStateException("Metadata redirect was rejected")
+                    if (redirectCount == 3) throw IllegalStateException("Too many metadata redirects")
+                } else {
+                    if (code !in 200..299) throw IllegalStateException("HTTP $code")
+                    val bytes = connection.inputStream.use { input ->
+                        val output = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(8 * 1024)
+                        var total = 0
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            if (total > MAX_RESPONSE_BYTES) {
+                                throw IllegalStateException("Metadata response exceeded size limit")
+                            }
+                            output.write(buffer, 0, count)
+                        }
+                        output.toByteArray()
+                    }
+                    return String(bytes, StandardCharsets.UTF_8)
+                }
+            } finally {
+                connection.disconnect()
             }
         }
-        try {
-            if (body != null) connection.outputStream.use {
-                it.write(body.toByteArray(StandardCharsets.UTF_8))
-            }
-            val code = connection.responseCode
-            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            val text = stream?.use { input ->
-                BufferedReader(InputStreamReader(input, StandardCharsets.UTF_8)).use { it.readText() }
-            }.orEmpty()
-            if (code !in 200..299) throw IllegalStateException("HTTP $code")
-            return text
-        } finally {
-            connection.disconnect()
-        }
+        throw IllegalStateException("Metadata request did not complete")
+    }
+
+    private companion object {
+        const val MAX_RESPONSE_BYTES = 2 * 1024 * 1024
     }
 
     private fun jsonStrings(array: JSONArray?): List<String> =
