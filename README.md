@@ -10,7 +10,7 @@ A Chromium-based Android browser focused on clean media browsing, privacy, downl
 - Built-in, configurable content blocker using network request filtering and maintained filter lists.
 - URL-only address entry by default: typed search phrases are not submitted to a search engine.
 - Website Library with saved site icons, titles, URLs, and quick launch.
-- Multi-tab browsing, download manager, video fullscreen, reader mode, and default-deny site permissions. The current UI is dark-only; a user-selectable light/dark theme is still pending. Private-tab UI is also not yet exposed.
+- Multi-tab browsing, download manager, video fullscreen, reader mode, and default-deny site permissions. A user-selectable light/dark theme is available from Privacy Shield settings. Private-tab UI is also not yet exposed.
 - Privacy dashboard showing blocked requests and per-site controls.
 - Backup and restore for bookmarks/settings (never export passwords or session cookies).
 
@@ -50,6 +50,6 @@ Android System WebView is Chromium-based but is not the full desktop Chrome brow
 - An adaptive Kingdom Browser launcher icon is included.
 - JVM tests and Android CI are active. The current branch-head CI is still running; earlier successful runs do not certify later changes.
 - The app currently uses the Android System WebView provider (Chromium-based), not a separately bundled Chromium engine. Full Chromium embedding remains an architectural decision and is not implemented.
-- A user-selectable light/dark theme, full accessibility review, and physical-device validation on low-memory phones (rapid tab switching, background memory trimming, download edge cases, fullscreen/orientation, and UI responsiveness) remain required.
+- A full accessibility review and physical-device validation on low-memory phones (rapid tab switching, background memory trimming, download edge cases, fullscreen/orientation, and UI responsiveness) remain required.
 
 This repository is still an engineering build, not a release-ready APK. Do not treat CI success as a substitute for testing on the target phone.
