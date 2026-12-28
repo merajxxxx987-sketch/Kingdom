@@ -12,7 +12,7 @@ A Chromium-based Android browser focused on clean media browsing, privacy, downl
 - Website Library with saved site icons, titles, URLs, and quick launch.
 - Multi-tab browsing, download manager, video fullscreen, reader mode, and default-deny site permissions. A user-selectable light/dark theme is available from Privacy Shield settings. Private-tab UI is also not yet exposed.
 - Privacy dashboard showing blocked requests and per-site controls.
-- Backup and restore for bookmarks/settings (never export passwords or session cookies).
+- Planned: backup and restore for bookmarks/settings (never export passwords or session cookies).
 
 ## Engineering principles
 
@@ -27,7 +27,7 @@ A Chromium-based Android browser focused on clean media browsing, privacy, downl
 
 - Kotlin + AndroidX + Jetpack Compose for the application UI.
 - Android System WebView / Chromium for rendering.
-- Room for bookmarks, site metadata, download records, and preferences.
+- SQLite-backed Download Library metadata; SharedPreferences for saved sites, browser settings and session metadata.
 - A native request-filtering layer with user-configurable filter subscriptions.
 - DownloadManager integration with explicit storage and notification handling.
 
@@ -38,7 +38,7 @@ Android System WebView is Chromium-based but is not the full desktop Chrome brow
 - `docs/PRODUCT_SPEC.md` — product requirements and UX.
 - `docs/ARCHITECTURE.md` — app modules, security boundaries, and engine decisions.
 - `docs/ROADMAP.md` — staged implementation and acceptance criteria.
-- `app/` — Android application (to be scaffolded in the implementation phase).
+- `app/` — Android application source, resources, and JVM tests.
 
 ## Status (2026-12-28)
 
@@ -48,7 +48,7 @@ Android System WebView is Chromium-based but is not the full desktop Chrome brow
 - Filter subscriptions are cached privately and refreshed as a staged update with rollback protection. The blocker is intentionally a lightweight subset, not a complete EasyList-compatible engine.
 - Download retry validates the stored URL and reuses the current user-agent and available cookies; expiring or POST-only URLs may still fail.
 - An adaptive Kingdom Browser launcher icon is included.
-- JVM tests and Android CI are active. The current branch-head CI is still running; earlier successful runs do not certify later changes.
+- Android CI run 52272531477 completed successfully for app-code commit f53d24d546d0ff69fb9e2d37e8a5d7c33cec7ec3 (debug APK assembly and JVM unit tests). Later commits in this branch update documentation and CI workflow behavior; a fresh run for the final branch head has not yet completed.
 - The app currently uses the Android System WebView provider (Chromium-based), not a separately bundled Chromium engine. The current engine decision is to keep Android System WebView for the low-memory-first release; it is Chromium-based, while a separately bundled Chromium fork is intentionally out of scope unless a future size/memory/security review justifies it.
 - A full accessibility review and physical-device validation on low-memory phones (rapid tab switching, background memory trimming, download edge cases, fullscreen/orientation, and UI responsiveness) remain required.
 
