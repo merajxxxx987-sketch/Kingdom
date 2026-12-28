@@ -49,7 +49,7 @@ Android System WebView is Chromium-based but is not the full desktop Chrome brow
 - Filter subscriptions are cached privately and refreshed as a staged update with rollback protection. The blocker is a lightweight supported subset, not a complete EasyList-compatible engine.
 - Download retry validates the stored URL and reuses the current user-agent and available cookies; expiring or POST-only URLs may still fail.
 - An adaptive Kingdom Browser launcher icon is included.
-- Latest verified code commit: `adc45eeacc675bc81438e911d0b3d280a7169bab`. GitHub Actions run `52275480776` passed Debug APK assembly, JVM unit tests and artifact upload for this exact commit.
+- Latest verified code commit: `afff5cb27af88bd28f641b50f9903199807fd706`. GitHub Actions run `52307740887` passed Debug APK assembly, all JVM unit tests and artifact upload for this exact commit. The `kingdom-browser-debug` artifact is about 17.9 MB and expires 2027-03-28.
 - The app uses the Android System WebView provider (Chromium-based), not a separately bundled Chromium engine. This is the deliberate low-memory-first architecture.
 - A full accessibility review and physical-device validation on low-memory phones remain required.
 
