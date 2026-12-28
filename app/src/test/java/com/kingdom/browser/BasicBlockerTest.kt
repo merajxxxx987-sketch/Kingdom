@@ -44,7 +44,7 @@ class BasicBlockerTest {
 
     @Test fun thirdPartyAndResourceTypeOptionsAreApplied() {
         val blocker = BasicBlocker()
-        blocker.addRule("||tracker.sample.test^$third-party,script")
+        blocker.addRule("||tracker.sample.test^\$third-party,script")
         assertTrue(blocker.shouldBlock("https://tracker.sample.test/t.js", "https://news.example.org/", false, "application/javascript"))
         assertFalse(blocker.shouldBlock("https://tracker.sample.test/t.js", "https://tracker.sample.test/", false, "application/javascript"))
         assertFalse(blocker.shouldBlock("https://tracker.sample.test/pixel", "https://news.example.org/", false, "image/png"))
@@ -52,7 +52,7 @@ class BasicBlockerTest {
 
     @Test fun neverBlocksMainFrameAndSupportsSameSiteException() {
         val blocker = BasicBlocker()
-        blocker.addRule("||cdn.sample.test^$third-party")
+        blocker.addRule("||cdn.sample.test^\$third-party")
         assertFalse(blocker.shouldBlock("https://cdn.sample.test/script.js", "https://example.org", true, "application/javascript"))
         assertFalse(blocker.shouldBlock("https://cdn.sample.test/script.js", "https://sub.cdn.sample.test", false, "application/javascript"))
     }
@@ -70,6 +70,6 @@ class BasicBlockerTest {
         val blocker = BasicBlocker()
         assertFalse(blocker.addRule("example.com##.ad-banner"))
         assertFalse(blocker.addRule("example.com#@#.ad-banner"))
-        assertFalse(blocker.addRule("||example.com^$domain=example.org"))
+        assertFalse(blocker.addRule("||example.com^\$domain=example.org"))
     }
 }
