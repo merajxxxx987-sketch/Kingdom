@@ -15,7 +15,7 @@ class BrowserSessionPersistenceTest {
     }
 
     @Test fun roundTripsNewlinesUnicodeAndLongTitlesWithoutBreakingRecords() {
-        val title = "বাংলা শিরোনাম\\nSecond line | 🏰"
+        val title = "বাংলা শিরোনাম\nSecond line | 🏰"
         val tabs = listOf(
             BrowserTab(id = "unicode", url = "https://example.com/path?q=a%7Cb", title = title),
             BrowserTab(id = "plain", url = null, title = "Blank")
