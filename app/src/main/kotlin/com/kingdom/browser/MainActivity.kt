@@ -456,12 +456,17 @@ private fun KingdomApp(){
           .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,relativePath)
          val manager=ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
          val dmId=manager.enqueue(req)
-         val storedId=downloadStore.insert(dmId,plan.fileName,mimeType,url,plan.seriesName,plan.episode?.season,plan.episode?.episode,plan.relativeFolder)
-         if(storedId<0L){
-          manager.remove(dmId)
-          throw IllegalStateException("Download could not be added to the library")
+         downloadScope.launch {
+          val storedId=withContext(Dispatchers.IO) {
+           downloadStore.insert(dmId,plan.fileName,mimeType,url,plan.seriesName,plan.episode?.season,plan.episode?.episode,plan.relativeFolder)
+          }
+          if(storedId<0L) {
+           manager.remove(dmId)
+           Toast.makeText(context,"ডাউনলোড লাইব্রেরিতে যোগ করা যায়নি",Toast.LENGTH_SHORT).show()
+          } else {
+           downloadItems=withContext(Dispatchers.IO){downloadStore.all()}
+          }
          }
-         downloadScope.launch{downloadItems=withContext(Dispatchers.IO){downloadStore.all()}}
          val folderMessage=if(plan.episode!=null) "Series folder: "+plan.relativeFolder else "সাধারণ ফাইল: "+plan.relativeFolder
          Toast.makeText(ctx,"ডাউনলোড শুরু হয়েছে • "+folderMessage,Toast.LENGTH_LONG).show()
         }.onFailure{Toast.makeText(ctx,"ডাউনলোড শুরু করা যায়নি",Toast.LENGTH_SHORT).show()}
@@ -741,9 +746,11 @@ private fun KingdomApp(){
        if(status?.active==true) TextButton(onClick={
         runCatching{
          (context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).remove(item.downloadManagerId)
-         downloadStore.delete(item.id)
-         downloadItems=downloadStore.all()
-         Toast.makeText(context,"ডাউনলোড বাতিল করা হয়েছে",Toast.LENGTH_SHORT).show()
+         downloadScope.launch {
+          withContext(Dispatchers.IO){downloadStore.delete(item.id)}
+          downloadItems=withContext(Dispatchers.IO){downloadStore.all()}
+         }
+         Toast.makeText(context,"ডাউনলোড বাতিলের অনুরোধ পাঠানো হয়েছে",Toast.LENGTH_SHORT).show()
         }.onFailure{Toast.makeText(context,"ডাউনলোড বাতিল করা যায়নি",Toast.LENGTH_SHORT).show()}
        }){Text("Cancel")}
        if(status?.successful==true) {
@@ -781,13 +788,16 @@ private fun KingdomApp(){
          CookieManager.getInstance().getCookie(retryUrl)?.takeIf{it.isNotBlank()}?.let{request.addRequestHeader("Cookie",it)}
          val manager=context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
          val newId=manager.enqueue(request)
-         val updated=downloadStore.replaceDownloadManagerId(item.id,newId)
-         if(updated<=0){
-          manager.remove(newId)
-          throw IllegalStateException("Retry could not be linked to the library")
+         downloadScope.launch {
+          val updated=withContext(Dispatchers.IO){downloadStore.replaceDownloadManagerId(item.id,newId)}
+          if(updated<=0) {
+           manager.remove(newId)
+           Toast.makeText(context,"Retry লাইব্রেরিতে সংরক্ষণ করা যায়নি",Toast.LENGTH_SHORT).show()
+          } else {
+           downloadItems=withContext(Dispatchers.IO){downloadStore.all()}
+           Toast.makeText(context,"আবার ডাউনলোড শুরু হয়েছে",Toast.LENGTH_SHORT).show()
+          }
          }
-         downloadItems=downloadStore.all()
-         Toast.makeText(context,"আবার ডাউনলোড শুরু হয়েছে",Toast.LENGTH_SHORT).show()
         }.onFailure{Toast.makeText(context,"আবার ডাউনলোড শুরু করা যায়নি",Toast.LENGTH_SHORT).show()}
        }){Text("Retry")}
       }
@@ -796,7 +806,7 @@ private fun KingdomApp(){
     }
    }
   },
-  confirmButton={TextButton(onClick={downloadItems=downloadStore.all()}){Text("Refresh")}},
+  confirmButton={TextButton(onClick={downloadScope.launch{downloadItems=withContext(Dispatchers.IO){downloadStore.all()}}){Text("Refresh")}},
   dismissButton={TextButton(onClick={showDownloads=false}){Text("Close")}}
  )
 
@@ -878,14 +888,21 @@ private fun KingdomApp(){
      }
      val folder=if(series==null) com.kingdom.browser.downloads.DownloadOrganizer.ordinaryFolder()
       else com.kingdom.browser.downloads.DownloadOrganizer.seriesFolder(series,season)
-     val updated=downloadStore.updateMediaMetadata(item.id,series,season,episode,folder)
-     if(updated>0) {
-      downloadStore.clearConfirmedMetadata(item.id)
-      selectedMetadataCandidate?.let { downloadStore.confirmMetadataCandidate(item.id,it) }
-      downloadItems=downloadStore.all()
-      Toast.makeText(context,"তথ্য সংরক্ষণ হয়েছে",Toast.LENGTH_SHORT).show()
+     metadataScope.launch {
+      val updated=withContext(Dispatchers.IO) {
+       val changed=downloadStore.updateMediaMetadata(item.id,series,season,episode,folder)
+       if(changed>0) {
+        downloadStore.clearConfirmedMetadata(item.id)
+        selectedMetadataCandidate?.let { downloadStore.confirmMetadataCandidate(item.id,it) }
+       }
+       changed
+      }
+      if(updated>0) {
+       downloadItems=withContext(Dispatchers.IO){downloadStore.all()}
+       Toast.makeText(context,"তথ্য সংরক্ষণ হয়েছে",Toast.LENGTH_SHORT).show()
+      } else Toast.makeText(context,"তথ্য সংরক্ষণ করা যায়নি",Toast.LENGTH_SHORT).show()
+      editingDownload=null
      }
-     editingDownload=null
     }){Text("Save")}
    },
    dismissButton={TextButton(onClick={editingDownload=null}){Text("Cancel")}}
