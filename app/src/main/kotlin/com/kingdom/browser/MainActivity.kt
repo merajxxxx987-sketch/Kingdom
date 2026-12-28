@@ -369,22 +369,26 @@ private fun KingdomApp(){
         }
         override fun onRenderProcessGone(view:WebView?,detail:RenderProcessGoneDetail?):Boolean{
          val failedView=view?:return true
-         if(tabWebViews[activeTabId]===failedView){
+         val wasRegistered=tabWebViews[activeTabId]===failedView
+         if(wasRegistered){
           tabWebViews.remove(activeTabId)
           BrowserWebViewMemoryManager.unregister(activeTabId)
-          runCatching{
-           failedView.stopLoading()
-           failedView.removeAllViews()
-           (failedView.parent as? ViewGroup)?.removeView(failedView)
-           failedView.destroy()
-          }
-          if(activeTabId==selectedTabId){
-           webView=null
-           pageProgress=0
-           navigationRevision++
-           renderProcessGeneration++
-           Toast.makeText(context,"ওয়েবপেজের ইঞ্জিন বন্ধ হয়ে গিয়েছিল। নতুন করে পেজটি খুলুন।",Toast.LENGTH_LONG).show()
-          }
+         }
+         // Even a stale renderer callback owns a dead WebView that must be
+         // detached and destroyed; only the currently registered instance may
+         // clear or recreate the tab's foreground UI state.
+         runCatching{
+          failedView.stopLoading()
+          failedView.removeAllViews()
+          (failedView.parent as? ViewGroup)?.removeView(failedView)
+          failedView.destroy()
+         }
+         if(wasRegistered && activeTabId==selectedTabId){
+          webView=null
+          pageProgress=0
+          navigationRevision++
+          renderProcessGeneration++
+          Toast.makeText(context,"ওয়েবপেজের ইঞ্জিন বন্ধ হয়ে গিয়েছিল। নতুন করে পেজটি খুলুন।",Toast.LENGTH_LONG).show()
          }
          return true
         }
