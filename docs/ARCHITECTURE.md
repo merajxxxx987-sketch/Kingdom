@@ -87,3 +87,9 @@ Private sessions should not be written to regular BrowserHistory. Avoid storing 
 - Release builds require signing secrets stored only in GitHub Actions secrets.
 - Never commit keystore files, passwords, API keys, or local.properties.
 - Produce checksums and release notes for signed APK artifacts.
+
+
+## Implementation checkpoint — 2026-12-28
+The initial Android app now wires WebView's file chooser callback to Android's activity result picker and attaches HTML video custom views to the Activity decor view for fullscreen playback. These are MVP hooks and still require device testing, including rotation/back behavior and websites with multiple upload fields.
+
+The initial blocker supports enable/disable and an in-memory host allowlist. It is a small starter domain list only; do not market it as equivalent to Brave Shields, uBlock Origin, or full EasyList support. The next blocker milestone is a tested filter-list parser with explicit source/license attribution, update policy, first-party/third-party request context, and false-positive controls.
