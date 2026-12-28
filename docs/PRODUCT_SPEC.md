@@ -125,3 +125,10 @@ A release candidate must pass navigation, URL validation, tab lifecycle, downloa
 - Download queue supports pause/resume where Android DownloadManager/provider permits, retry, cancel, open, share, move, and integrity/size details.
 - Locked files live in a separate encrypted private vault, not merely a hidden folder. Encrypt file contents with a random per-file key wrapped by Android Keystore; unlock with device credential/biometric prompt; never log vault names, paths, keys, or contents. Export/decrypt only after explicit user confirmation.
 - Public downloads remain ordinary user-accessible files. Locking is opt-in and must explain that uninstall/device reset recovery depends on the user's recovery choice.
+
+
+## Persistent Download Library (initial)
+- Store download metadata in app-private SQLite, keyed by Android DownloadManager ID.
+- Show filename, series/season/episode, and destination folder in the in-app library.
+- This first screen is metadata-only; progress, retry/cancel, open/delete, manual corrections and artwork are later work.
+- A metadata flag is not file encryption. Locked Vault requires authenticated encryption and Android Keystore-protected keys before release.
