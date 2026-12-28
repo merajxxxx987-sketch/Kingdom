@@ -94,7 +94,7 @@ class FilterCacheTransactionTest {
 
     @Test fun acceptsRecognizableNetworkFilterRules() {
         validateFilterPayload(
-            "[Adblock Plus 2.0]\\n||ads.example.test^\\n@@||trusted.example.test^".toByteArray()
+            "[Adblock Plus 2.0]\n||ads.example.test^\n@@||trusted.example.test^".toByteArray()
         )
     }
 
