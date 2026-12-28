@@ -1,0 +1,89 @@
+# Architecture — Kingdom Browser
+
+## 1. Engine decision
+
+Initial engine: Android System WebView, which is Chromium-based and updated through the Android System WebView provider on supported devices.
+
+This is intentionally not a full Chromium fork. A fork requires ongoing security patch integration, a much larger build pipeline, and substantial storage/CI capacity. Android WebView gives a practical first release while keeping the rendering engine Chromium-based.
+
+Important limitation: Android WebView does not provide desktop Chrome extension installation. Browser-native features such as content blocking, downloads, tabs, and reader mode must be implemented by this app.
+
+## 2. Proposed application layers
+
+- Presentation: Jetpack Compose screens, navigation, theme, accessibility.
+- Browser core: WebView host, tab lifecycle, navigation policy, permissions, fullscreen/custom views.
+- Privacy: request filter engine, filter-list repository, per-site exceptions, counters.
+- Downloads: DownloadManager adapter, notifications, download database.
+- Data: Room database for bookmarks, folders, history metadata, downloads metadata, settings.
+- Platform: Android permissions, file picker, share intents, lifecycle, connectivity.
+
+## 3. Suggested module boundaries
+
+Initial single-application Gradle project, with packages separated by responsibility:
+- app/ui/
+- app/browser/
+- app/tabs/
+- app/bookmarks/
+- app/downloads/
+- app/privacy/
+- app/data/
+- app/settings/
+- app/platform/
+
+Split into Gradle modules only when build complexity or ownership justifies it.
+
+## 4. WebView security baseline
+
+- JavaScript enabled only for normal browsing compatibility; explain that websites execute untrusted scripts.
+- Safe Browsing enabled when available.
+- HTTPS preferred; show clear warnings for certificate errors and never silently proceed.
+- Never override SSL errors with proceed().
+- Restrict file/content access and universal file URL access.
+- Avoid addJavascriptInterface for arbitrary websites.
+- Handle external intents with scheme and host validation.
+- Do not expose local app files to web content.
+- Use WebChromeClient permission callbacks with explicit user decisions.
+- Handle downloads with validated URLs and Android system facilities.
+- Keep WebView debugging disabled in release builds.
+- Use a separate private-browsing data strategy; do not assume a normal WebView can be made incognito simply by hiding history.
+
+## 5. Content blocker design
+
+- Native filter-list repository with version, source URL, license/attribution metadata, update timestamp, and enabled state.
+- Compile filters away from the main thread.
+- Evaluate request URL, top-level site, resource type, and exception rules when the WebView callback provides sufficient context.
+- Use WebViewClient.shouldInterceptRequest as a best-effort enforcement point; document that it does not expose every browser request or every network layer.
+- Return no synthetic empty response for blocked resources unless the behavior is well-defined; use the supported blocking response pattern and test media compatibility.
+- Add cosmetic filtering only as an optional, site-compatible enhancement; it cannot be assumed to work uniformly.
+- Provide per-site allowlist and emergency disable control.
+
+## 6. Download architecture
+
+Use Android DownloadManager for standard HTTP(S) downloads where suitable. Validate scheme, filename, MIME type, and source; use system notifications and user-visible destination handling. For unsupported cases, show a clear error instead of silently scraping or bypassing access controls.
+
+## 7. Data model (initial)
+
+- Bookmark(id, url, title, faviconRef, folderId, createdAt, sortOrder)
+- BookmarkFolder(id, name, sortOrder)
+- BrowserHistory(id, url, title, visitedAt)
+- DownloadRecord(id, url, fileName, mimeType, status, bytesDownloaded, totalBytes, createdAt)
+- SiteRule(id, host, protectionEnabled, createdAt)
+- FilterSubscription(id, name, sourceUrl, license, enabled, version, updatedAt)
+- BrowserSettings(key, value)
+
+Private sessions should not be written to regular BrowserHistory. Avoid storing cookies or passwords in these entities.
+
+## 8. Testing strategy
+
+- Unit tests: URL parser, domain matching, filter exceptions, bookmark sorting, settings.
+- Instrumented tests: WebView navigation, tab lifecycle, permission prompts, downloads, fullscreen.
+- Compatibility tests: common media sites, redirects, pop-up attempts, login pages, video playback.
+- Security tests: invalid schemes, mixed content policy, SSL errors, malicious redirects, file URL access.
+- Performance tests: memory usage with multiple tabs, cold start, scroll smoothness.
+
+## 9. Build and release
+
+- GitHub Actions builds debug APK on pull requests.
+- Release builds require signing secrets stored only in GitHub Actions secrets.
+- Never commit keystore files, passwords, API keys, or local.properties.
+- Produce checksums and release notes for signed APK artifacts.
