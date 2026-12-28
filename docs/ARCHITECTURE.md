@@ -75,3 +75,7 @@ Rule memory is capped at 30,000 compiled rules; individual rule lines over 2,000
 
 ## Privacy controls
 Per-site ad-block exceptions are stored in app-private preferences and reloaded into the request filter on startup. The current-site Privacy Shield action toggles the exception and persists the updated set. Clear Browsing Data is destructive and requires confirmation; it clears WebView cache/history/form data for retained tabs, cookies and Web Storage. It may sign users out of websites. This does not clear DownloadManager files or the Download Library database.
+
+
+## Website shortcut icons
+WebChromeClient page icons are cached as PNG files under app-private `files/favicons`, keyed by SHA-256 of the page URL. The cache is bounded to 64 most recently modified files. The shortcut grid loads icons only for saved URLs and falls back to a generic globe when no icon is available. Icons are optional website-provided assets; the browser does not assume every site exposes one.
