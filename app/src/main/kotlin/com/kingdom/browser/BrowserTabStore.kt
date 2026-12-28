@@ -6,7 +6,6 @@ data class BrowserTab(
     val id: String = UUID.randomUUID().toString(),
     val url: String? = null,
     val title: String = "New tab",
-    val isPrivate: Boolean = false
 )
 
 data class BrowserSessionSnapshot(
@@ -25,7 +24,7 @@ class BrowserTabStore(
 ) {
     private val mutableTabs = mutableListOf<BrowserTab>().apply {
         require(maxTabs >= 1) { "A browser must allow at least one tab" }
-        addAll(initialTabs.filterNot { it.isPrivate }.distinctBy { it.id }.take(maxTabs))
+        addAll(initialTabs.distinctBy { it.id }.take(maxTabs))
         if (isEmpty()) add(BrowserTab())
     }
     private var selectedId: String = mutableTabs.firstOrNull { it.id == initialSelectedId }?.id
@@ -35,15 +34,15 @@ class BrowserTabStore(
     val selected: BrowserTab get() = mutableTabs.first { it.id == selectedId }
 
     fun snapshot(): BrowserSessionSnapshot {
-        val persistentTabs = mutableTabs.filterNot { it.isPrivate }.toList()
+        val persistentTabs = mutableTabs.toList()
         val persistentSelection = selectedId.takeIf { id -> persistentTabs.any { it.id == id } }
             ?: persistentTabs.firstOrNull()?.id
         return BrowserSessionSnapshot(persistentTabs, persistentSelection)
     }
 
-    fun create(isPrivate: Boolean = false): BrowserTab? {
+    fun create(): BrowserTab? {
         if (mutableTabs.size >= maxTabs) return null
-        val tab = BrowserTab(isPrivate = isPrivate)
+        val tab = BrowserTab()
         mutableTabs.add(tab)
         selectedId = tab.id
         return tab
@@ -84,7 +83,7 @@ object BrowserSessionCodec {
     private const val VERSION = "KINGDOM_SESSION_1"
 
     fun encode(snapshot: BrowserSessionSnapshot): String {
-        val tabs = snapshot.tabs.filterNot { it.isPrivate }
+        val tabs = snapshot.tabs
         val selected = snapshot.selectedTabId?.takeIf { id -> tabs.any { it.id == id } }
             ?: tabs.firstOrNull()?.id
         return buildString {
