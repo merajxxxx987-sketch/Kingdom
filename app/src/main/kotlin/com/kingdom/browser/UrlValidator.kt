@@ -13,6 +13,7 @@ object UrlValidator {
         if (scheme !in setOf("http", "https") || host.isNullOrBlank()) return null
         if (uri.rawUserInfo != null || host.startsWith(".") || host.endsWith(".")) return null
         if (!host.contains('.') && host != "localhost") return null
-        return uri.toASCIIString()
+        val normalized = uri.toASCIIString()
+        return normalized.takeIf { BrowserNavigationPolicy.classify(it) == NavigationDecision.INTERNAL_WEB }
     }
 }
