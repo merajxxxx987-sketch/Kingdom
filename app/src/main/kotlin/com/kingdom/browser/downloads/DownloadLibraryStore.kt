@@ -97,6 +97,14 @@ class DownloadLibraryStore(context: Context) :
 
     fun delete(id: Long): Int = writableDatabase.delete("downloads", "id = ?", arrayOf(id.toString()))
 
+    fun replaceDownloadManagerId(id: Long, newDownloadManagerId: Long): Int =
+        writableDatabase.update(
+            "downloads",
+            ContentValues().apply { put("dm_id", newDownloadManagerId) },
+            "id = ?",
+            arrayOf(id.toString())
+        )
+
     fun setLocked(id: Long, locked: Boolean): Int =
         writableDatabase.update("downloads", ContentValues().apply { put("locked", if (locked) 1 else 0) }, "id = ?", arrayOf(id.toString()))
 }
