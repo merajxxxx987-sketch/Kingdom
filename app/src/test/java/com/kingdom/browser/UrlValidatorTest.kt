@@ -23,6 +23,7 @@ class UrlValidatorTest {
     @Test fun rejectsInvalidPortsAndAmbiguousHosts() {
         assertNull(UrlValidator.normalize("https://example.com:99999"))
         assertNull(UrlValidator.normalize("https://example.com:"))
+        assertNull(UrlValidator.normalize("https://example.com:0"))
         assertNull(UrlValidator.normalize("https://bad..example"))
         assertNull(UrlValidator.normalize("https://-bad.example"))
     }
