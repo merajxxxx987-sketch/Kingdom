@@ -411,8 +411,13 @@ private fun KingdomApp(){
          req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
           .setTitle(plan.fileName).setDescription(if(plan.episode!=null) "Series: "+(plan.seriesName?:"Unsorted Series") else "Kingdom file")
           .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,relativePath)
-         val dmId=(ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
-         downloadStore.insert(dmId,plan.fileName,mimeType,url,plan.seriesName,plan.episode?.season,plan.episode?.episode,plan.relativeFolder)
+         val manager=ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+         val dmId=manager.enqueue(req)
+         val storedId=downloadStore.insert(dmId,plan.fileName,mimeType,url,plan.seriesName,plan.episode?.season,plan.episode?.episode,plan.relativeFolder)
+         if(storedId<0L){
+          manager.remove(dmId)
+          throw IllegalStateException("Download could not be added to the library")
+         }
          downloadItems=downloadStore.all()
          val folderMessage=if(plan.episode!=null) "Series folder: "+plan.relativeFolder else "সাধারণ ফাইল: "+plan.relativeFolder
          Toast.makeText(ctx,"ডাউনলোড শুরু হয়েছে • "+folderMessage,Toast.LENGTH_LONG).show()
@@ -714,8 +719,13 @@ private fun KingdomApp(){
           .setTitle(item.fileName)
           .setDescription("Kingdom download retry")
           .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,item.relativeFolder+"/"+item.fileName)
-         val newId=(context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
-         downloadStore.replaceDownloadManagerId(item.id,newId)
+         val manager=context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+         val newId=manager.enqueue(request)
+         val updated=downloadStore.replaceDownloadManagerId(item.id,newId)
+         if(updated<=0){
+          manager.remove(newId)
+          throw IllegalStateException("Retry could not be linked to the library")
+         }
          downloadItems=downloadStore.all()
          Toast.makeText(context,"আবার ডাউনলোড শুরু হয়েছে",Toast.LENGTH_SHORT).show()
         }.onFailure{Toast.makeText(context,"আবার ডাউনলোড শুরু করা যায়নি",Toast.LENGTH_SHORT).show()}
