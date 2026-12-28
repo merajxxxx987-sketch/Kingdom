@@ -75,3 +75,13 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Current Download Library supports live status/progress, cancel, open, share and retry. Manual metadata correction, physical file relocation, provider matching/artwork and encrypted vault remain incomplete.
 - No encrypted vault is implemented. The legacy locked field remains metadata only and must not be treated as protection.
 - Next: confirm CI for 858f916; add safe manual metadata review and tests before implementing online metadata providers.
+
+
+## Media filename analysis checkpoint — 2026-12-28
+- Added a pure Kotlin filename analyzer that derives probable title, season/episode, year and trailing release-group hints from common video filenames.
+- Analyzer strips common resolution/codec/source/audio tags to produce a cleaner metadata search phrase.
+- Every result includes explicit confidence: HIGH for season+episode markers, MEDIUM for episode-only markers, LOW when the filename does not contain a recognized episode marker. This is only a parsing heuristic, not a verified anime/show identity.
+- Added JVM tests for SxxExx, Episode N, ambiguous year-only names, Windows paths and release-group suffixes.
+- New implementation commits: eaa8349032fb5193b144c48961dc4ae797175dcd (analyzer) and 52e5c69857c59729a9b0e3c66509332ce2585096 (tests).
+- CI run 52256420203 for the test commit was queued at checkpoint time; analyzer/tests are not verified until it passes.
+- Do not auto-rename or move files from this heuristic. Metadata provider matches must still be presented as candidates for confirmation.
