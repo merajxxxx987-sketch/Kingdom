@@ -39,16 +39,29 @@ object BrowserBackupCodec {
 
     fun decode(json: String): BrowserBackup {
         require(json.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "Backup is too large" }
-        val root = JSONObject(json)
+        val root = try {
+            JSONObject(json)
+        } catch (error: Exception) {
+            throw IllegalArgumentException("Backup file is not valid JSON", error)
+        }
         require(root.optString("format") == "kingdom-browser-backup") { "Not a Kingdom backup" }
-        require(root.optInt("version", -1) == CURRENT_VERSION) { "Unsupported backup version" }
-        val backup = BrowserBackup(
-            savedSites = root.getJSONArray("savedSites").toStringList(MAX_SITES),
-            lightTheme = root.getBoolean("lightTheme"),
-            blockerEnabled = root.getBoolean("blockerEnabled"),
-            customRules = root.getJSONArray("customRules").toStringList(MAX_RULES),
-            allowedSites = root.getJSONArray("allowedSites").toStringList(MAX_ALLOWED_SITES)
-        )
+        val version = root.opt("version")
+        require(version is Number && version.toDouble() == CURRENT_VERSION.toDouble()) {
+            "Unsupported backup version"
+        }
+        val backup = try {
+            BrowserBackup(
+                savedSites = root.getJSONArray("savedSites").toStringList(MAX_SITES),
+                lightTheme = root.getBoolean("lightTheme"),
+                blockerEnabled = root.getBoolean("blockerEnabled"),
+                customRules = root.getJSONArray("customRules").toStringList(MAX_RULES),
+                allowedSites = root.getJSONArray("allowedSites").toStringList(MAX_ALLOWED_SITES)
+            )
+        } catch (error: IllegalArgumentException) {
+            throw error
+        } catch (error: Exception) {
+            throw IllegalArgumentException("Backup file is missing valid required fields", error)
+        }
         validate(backup)
         return backup
     }
@@ -62,31 +75,36 @@ object BrowserBackupCodec {
     }
 
     private fun validate(backup: BrowserBackup) {
-        require(backup.savedSites.size <= MAX_SITES)
-        require(backup.customRules.size <= MAX_RULES)
-        require(backup.allowedSites.size <= MAX_ALLOWED_SITES)
+        require(backup.savedSites.size <= MAX_SITES) { "Too many bookmarks" }
+        require(backup.customRules.size <= MAX_RULES) { "Too many filter rules" }
+        require(backup.allowedSites.size <= MAX_ALLOWED_SITES) { "Too many allowed sites" }
         require(backup.savedSites.all(::isSafeWebUrl)) { "Backup contains an invalid bookmark URL" }
-        require(backup.customRules.all { it.isNotBlank() && it.length <= MAX_RULE_LENGTH && !it.contains('\u0000') }) {
-            "Backup contains an invalid filter rule"
-        }
+        require(backup.customRules.all {
+            it.isNotBlank() && it.length <= MAX_RULE_LENGTH && !it.contains('\u0000')
+        }) { "Backup contains an invalid filter rule" }
         require(backup.allowedSites.all(::isSafeHost)) { "Backup contains an invalid allowed-site host" }
     }
 
     private fun isSafeWebUrl(value: String): Boolean = runCatching {
-        if (value.isBlank() || value.length > MAX_URL_LENGTH || value.any { it.isWhitespace() || it.isISOControl() }) return false
+        if (value.isBlank() || value.length > MAX_URL_LENGTH ||
+            value.any { it.isWhitespace() || it.isISOControl() }
+        ) return false
         val uri = URI(value)
         val scheme = uri.scheme?.lowercase()
         scheme in setOf("http", "https") &&
             uri.rawUserInfo == null &&
             !uri.host.isNullOrBlank() &&
-            uri.port in -1..65535
+            uri.port in -1..65535 &&
+            uri.port != 0
     }.getOrDefault(false)
 
     private fun isSafeHost(value: String): Boolean = runCatching {
-        if (value.isBlank() || value.length > MAX_HOST_LENGTH || value != value.trim()) return false
-        val host = value.removeSuffix(".").lowercase()
+        if (value.isBlank() || value.length > MAX_HOST_LENGTH || value != value.trim() ||
+            value.endsWith(".")
+        ) return false
+        val host = value.lowercase()
         host.isNotBlank() && !host.contains('/') && !host.contains(':') &&
-            !host.contains('@') && !host.contains(' ') &&
+            !host.contains('@') && !host.any { it.isWhitespace() || it.isISOControl() } &&
             URI("https://$host").host.equals(host, ignoreCase = true)
     }.getOrDefault(false)
 }
