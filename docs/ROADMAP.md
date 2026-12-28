@@ -277,3 +277,10 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Fullscreen video requests are explicitly declined through the WebView callback if the owning Activity is unavailable.
 - Commit: 168b760.
 - Latest CI for branch head 168b760 is queued/in progress. No CI pass is claimed; device tests are still needed for authenticated downloads, file picker cancellation, fullscreen transitions, and renderer recovery.
+
+
+## Tab callback and download request lifecycle audit — 2026-12-28
+- Fixed download request construction so the optional Cookie header is added independently and DownloadManager notification/destination settings are always applied even when no cookie exists. The previous safe-call chain could skip request configuration or fail Kotlin compilation because the nullable `let` result is Unit.
+- Progress callbacks now update the shared progress indicator only when they belong to the currently selected tab and its current WebView; background tabs can no longer overwrite the foreground loading bar.
+- Closing a tab now detaches its WebView from any parent and removes child views before destroying it, matching the low-memory cleanup order and reducing attached-view lifecycle hazards.
+- These changes require the latest branch-head Android CI build and JVM tests; actual tab switching and download flows still require Redmi 13C testing.
