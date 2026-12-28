@@ -196,7 +196,8 @@ class BasicBlocker {
     }
 
     companion object {
-        private const val MAX_RULES = 30_000\n        private val DEFAULT_RULES = listOf(
+        private const val MAX_RULES = 30_000
+        private val DEFAULT_RULES = listOf(
             "||doubleclick.net^",
             "||googlesyndication.com^",
             "||googleadservices.com^",
