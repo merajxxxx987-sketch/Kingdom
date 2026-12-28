@@ -145,17 +145,33 @@ class DownloadLibraryStore(context: Context) :
         return writableDatabase.update("downloads", values, "id = ?", arrayOf(id.toString()))
     }
 
-    /** Persists only a candidate explicitly selected by the user. */
+    /** Persists only a candidate explicitly selected by the user and keeps its folder in sync. */
     fun confirmMetadataCandidate(id: Long, candidate: MediaMetadataCandidate): Int {
-        val values = ContentValues().apply {
-            put("metadata_provider", candidate.provider.name)
-            put("metadata_provider_id", candidate.providerId)
-            put("canonical_title", candidate.canonicalTitle)
-            if (candidate.artworkUrl.isNullOrBlank()) putNull("artwork_url") else put("artwork_url", candidate.artworkUrl)
-            if (candidate.year == null) putNull("metadata_year") else put("metadata_year", candidate.year)
-            put("series_name", candidate.canonicalTitle)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val season = db.query(
+                "downloads", arrayOf("season"), "id = ?", arrayOf(id.toString()),
+                null, null, null
+            ).use { cursor ->
+                if (!cursor.moveToFirst()) return 0
+                if (cursor.isNull(0)) null else cursor.getInt(0)
+            }
+            val values = ContentValues().apply {
+                put("metadata_provider", candidate.provider.name)
+                put("metadata_provider_id", candidate.providerId)
+                put("canonical_title", candidate.canonicalTitle)
+                if (candidate.artworkUrl.isNullOrBlank()) putNull("artwork_url") else put("artwork_url", candidate.artworkUrl)
+                if (candidate.year == null) putNull("metadata_year") else put("metadata_year", candidate.year)
+                put("series_name", candidate.canonicalTitle)
+                put("relative_folder", DownloadOrganizer.seriesFolder(candidate.canonicalTitle, season))
+            }
+            val updated = db.update("downloads", values, "id = ?", arrayOf(id.toString()))
+            if (updated > 0) db.setTransactionSuccessful()
+            return updated
+        } finally {
+            db.endTransaction()
         }
-        return writableDatabase.update("downloads", values, "id = ?", arrayOf(id.toString()))
     }
 
     /** Clears stale provider linkage after the user manually edits the title. */
