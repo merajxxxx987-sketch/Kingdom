@@ -45,6 +45,8 @@ class DownloadOrganizerTest {
         assertFalse(plan.fileName.contains("/"))
         assertFalse(plan.fileName.contains("\\"))
         assertFalse(plan.fileName.contains(".."))
+        val controlSafe = DownloadOrganizer.safeFileName("episode\u0001.mkv")
+        assertFalse(controlSafe.any { it.isISOControl() })
     }
 
 }
