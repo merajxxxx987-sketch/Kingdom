@@ -35,6 +35,7 @@ class FilterListRepository(context: Context) {
         val staged = linkedMapOf<File, File>()
         val backups = linkedMapOf<File, File>()
         val committed = linkedSetOf<File>()
+        val backupsThatMustBeKept = mutableSetOf<File>()
         try {
             payloads.forEach { (name, bytes) ->
                 val target = File(directory, "$name.txt")
@@ -60,16 +61,30 @@ class FilterListRepository(context: Context) {
             }
         } catch (failure: Throwable) {
             committed.forEach { it.delete() }
+            var rollbackFailure: Throwable? = null
             backups.forEach { (target, backup) ->
-                if (backup.exists() && !backup.renameTo(target)) {
-                    // Preserve the previous bytes even on filesystems where rename fails.
-                    runCatching { backup.copyTo(target, overwrite = true) }
+                if (backup.exists()) {
+                    val restored = backup.renameTo(target) || runCatching {
+                        backup.copyTo(target, overwrite = true)
+                        target.isFile && target.length() == backup.length()
+                    }.getOrDefault(false)
+                    if (!restored) {
+                        // Never delete the only surviving copy of the previous cache.
+                        backupsThatMustBeKept += backup
+                        rollbackFailure = IllegalStateException(
+                            "Filter cache rollback failed; previous data was preserved as ${backup.name}",
+                            failure
+                        )
+                    }
                 }
             }
+            if (rollbackFailure != null) throw rollbackFailure!!
             throw failure
         } finally {
             staged.values.forEach { it.delete() }
-            backups.values.forEach { it.delete() }
+            // Successful updates can discard backups. Failed restores keep their
+            // backup file on disk for recovery instead of silently deleting it.
+            backups.values.filterNot { it in backupsThatMustBeKept }.forEach { it.delete() }
         }
 
         val rules = cachedRules()
