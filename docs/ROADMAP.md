@@ -127,3 +127,5 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Tab sessions are currently memory-only and do not survive process death. Private-tab mode, full lifecycle suspension/memory pressure policy, and persisted session restore are not implemented.
 - Latest code checkpoint: f9f3fa301aeb1626f96445a0cffdc511853a7236 added GraphQL query construction fix, HTTPS artwork cache and thumbnail UI; ee060ec4234d0cc07779666e4e41928df93cec13 connected tab switching.
 - CI for the latest tab integration commit is queued/running; verify the branch-head run before treating this checkpoint as build-verified.
+
+- Follow-up tab fix: when switching to a blank tab, the host no longer falls back to the previous tab's URL; opening a saved shortcut from a blank tab now records the URL in that tab before WebView creation.
