@@ -52,7 +52,7 @@ class BasicBlockerTest {
 
     @Test fun neverBlocksMainFrameAndSupportsSameSiteException() {
         val blocker = BasicBlocker()
-        blocker.addRule("||cdn.sample.test^")
+        blocker.addRule("||cdn.sample.test^$third-party")
         assertFalse(blocker.shouldBlock("https://cdn.sample.test/script.js", "https://example.org", true, "application/javascript"))
         assertFalse(blocker.shouldBlock("https://cdn.sample.test/script.js", "https://sub.cdn.sample.test", false, "application/javascript"))
     }
@@ -69,6 +69,7 @@ class BasicBlockerTest {
     @Test fun unsupportedCosmeticAndOptionsAreIgnored() {
         val blocker = BasicBlocker()
         assertFalse(blocker.addRule("example.com##.ad-banner"))
+        assertFalse(blocker.addRule("example.com#@#.ad-banner"))
         assertFalse(blocker.addRule("||example.com^$domain=example.org"))
     }
 }
