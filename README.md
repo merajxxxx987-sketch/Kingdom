@@ -45,7 +45,7 @@ Android System WebView is Chromium-based but is not the full desktop Chrome brow
 - Product specification, architecture, and roadmap are documented.
 - Android Compose project scaffold and an initial WebView browser shell have been committed to `feature/browser-foundation`.
 - Initial DownloadManager, fullscreen video callback, web file chooser, blocker enable/disable and in-memory per-site allowlist are implemented as early features.
-- JVM tests cover URL validation and starter blocker matching.
+- JVM tests cover URL validation, starter blocker matching/allowlist, and tab metadata state.
 - URL-only entry, local website shortcuts, a starter domain blocker, and a basic DownloadManager hook are present as early implementation work.
 - GitHub Actions workflow is defined, but no run is currently visible; build success is not verified.
 - True multi-tab management, robust filter lists, persistent per-site settings, full permissions UX, private browsing, and several advanced features remain incomplete. Fullscreen and file chooser code still need device validation.
