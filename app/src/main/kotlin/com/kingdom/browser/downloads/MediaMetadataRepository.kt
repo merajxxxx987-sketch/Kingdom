@@ -71,9 +71,9 @@ class MediaMetadataRepository(
     }
 
     private fun searchAniList(query: String): List<MediaMetadataCandidate> {
-        val gql = """query (${' {
+        val gql = """query (__DOLLAR__search: String) {
           Page(perPage: 10) {
-            media(search: ${' {
+            media(search: __DOLLAR__search, type: ANIME) {
               id format type
               title { romaji english native }
               synonyms
@@ -81,7 +81,7 @@ class MediaMetadataRepository(
               coverImage { large }
             }
           }
-        }"""
+        }""".replace("__DOLLAR__", '$'.toString())
         val body = JSONObject().put("query", gql)
             .put("variables", JSONObject().put("search", query)).toString()
         val root = JSONObject(request("https://graphql.anilist.co", "POST", body))
