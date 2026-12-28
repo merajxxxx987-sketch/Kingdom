@@ -118,6 +118,8 @@ class MainActivity:ComponentActivity(){
  private var pendingFileCallback:ValueCallback<Array<Uri>>?=null
  private var fullscreenView:View?=null
  private var fullscreenCallback:WebChromeClient.CustomViewCallback?=null
+ private var previousSystemUiVisibility:Int?=null
+ private var previouslyKeptScreenOn=false
  private val filePicker=registerForActivityResult(ActivityResultContracts.StartActivityForResult()){result->
   val callback=pendingFileCallback
   pendingFileCallback=null
@@ -137,18 +139,29 @@ class MainActivity:ComponentActivity(){
  }
  fun showVideoFullscreen(view:View,callback:WebChromeClient.CustomViewCallback){
   if(fullscreenView!=null){callback.onCustomViewHidden();return}
-  fullscreenView=view;fullscreenCallback=callback
-  (window.decorView as? ViewGroup)?.addView(view,FrameLayout.LayoutParams(-1,-1))
-  window.decorView.systemUiVisibility=(View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
+  val decor=window.decorView as? ViewGroup
+  if(decor==null){callback.onCustomViewHidden();return}
+  fullscreenView=view
+  fullscreenCallback=callback
+  previousSystemUiVisibility=decor.systemUiVisibility
+  previouslyKeptScreenOn=(window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)!=0
+  decor.addView(view,FrameLayout.LayoutParams(-1,-1))
+  decor.systemUiVisibility=(View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
+  window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
  }
  fun isVideoFullscreen():Boolean = fullscreenView != null
  fun hideVideoFullscreen(){
   val view=fullscreenView?:return
-  (window.decorView as? ViewGroup)?.removeView(view)
+  val callback=fullscreenCallback
   fullscreenView=null
-  window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_VISIBLE
-  fullscreenCallback?.onCustomViewHidden()
   fullscreenCallback=null
+  val decor=window.decorView
+  (decor as? ViewGroup)?.removeView(view)
+  decor.systemUiVisibility=previousSystemUiVisibility?:View.SYSTEM_UI_FLAG_VISIBLE
+  previousSystemUiVisibility=null
+  if(!previouslyKeptScreenOn)window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+  previouslyKeptScreenOn=false
+  callback?.onCustomViewHidden()
  }
  override fun onTrimMemory(level:Int){
   super.onTrimMemory(level)
