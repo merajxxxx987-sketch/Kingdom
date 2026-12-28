@@ -83,7 +83,7 @@ class DownloadLibraryStore(context: Context) :
             put("relative_folder", relativeFolder)
             put("created_at", createdAt)
         }
-        return writableDatabase.insertWithOnConflict("downloads", null, values, SQLiteDatabase.CONFLICT_ABORT)
+        return writableDatabase.insertWithOnConflict("downloads", null, values, SQLiteDatabase.CONFLICT_IGNORE)
     }
 
     fun all(): List<StoredDownload> {
