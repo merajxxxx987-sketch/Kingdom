@@ -129,3 +129,15 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - CI for the latest tab integration commit is queued/running; verify the branch-head run before treating this checkpoint as build-verified.
 
 - Follow-up tab fix: when switching to a blank tab, the host no longer falls back to the previous tab's URL; opening a saved shortcut from a blank tab now records the URL in that tab before WebView creation.
+
+
+## Browser session restore checkpoint — 2026-12-28
+- Added a versioned, compact session codec for tab IDs, URLs, titles and selected-tab identity.
+- Session data is saved in app-private SharedPreferences whenever tab metadata or selection changes; it is restored when the browser UI starts.
+- Restores up to the browser's 8-tab limit and only accepts HTTP(S) URLs with a host and no embedded user-info. Unsafe or malformed URLs are restored as blank tabs rather than loaded.
+- Private-tab records are excluded from persistence. No private-browsing mode is exposed yet.
+- This restores tab URLs and titles, not the full WebView back/forward history, form state, or authenticated website sessions. Cookie behavior remains controlled by Android WebView.
+- Added JVM tests for multi-tab round-trip, selected tab, unsafe URL handling, malformed data, private-tab exclusion and tab limit.
+- Implementation commits: e25cb5758d020f0c7aa43c0c5864d2adc470a5d9 (tab store + codec), d55671acdcc50c7de1cd46f4c47cc3427aee7821 (Activity integration), pending test commit.
+- CI for previous retained-tab checkpoint remains in progress at the time this batch started. This new session-restore batch must pass its own branch-head CI before it is considered verified.
+- Next: verify CI; then test cold-start restoration and WebView memory/lifecycle behavior on a physical Android device.
