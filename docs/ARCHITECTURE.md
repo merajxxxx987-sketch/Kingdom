@@ -93,3 +93,9 @@ Private sessions should not be written to regular BrowserHistory. Avoid storing 
 The initial Android app now wires WebView's file chooser callback to Android's activity result picker and attaches HTML video custom views to the Activity decor view for fullscreen playback. These are MVP hooks and still require device testing, including rotation/back behavior and websites with multiple upload fields.
 
 The initial blocker supports enable/disable and an in-memory host allowlist. It is a small starter domain list only; do not market it as equivalent to Brave Shields, uBlock Origin, or full EasyList support. The next blocker milestone is a tested filter-list parser with explicit source/license attribution, update policy, first-party/third-party request context, and false-positive controls.
+
+
+## Smart Download Library
+The first implementation adds a pure Kotlin classifier and folder planner. Ordinary files are routed to `Kingdom/Files`; common episode filename patterns are grouped under a sanitized series/season path. A stable numeric episode comparator prevents completion time from changing episode order.
+
+This initial integration uses Android DownloadManager and preserves the suggested original filename. It does not yet provide a persistent Room-backed download catalog, editable metadata, artwork/logo display, or a locked vault. Those are separate milestones. The future locked vault must use authenticated encryption with per-file keys protected by Android Keystore and Android biometric/device-credential authentication; a boolean lock flag or hidden directory is not secure file locking.
