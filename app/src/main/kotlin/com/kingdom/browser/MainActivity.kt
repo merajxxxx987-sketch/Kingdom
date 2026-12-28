@@ -2,6 +2,7 @@ package com.kingdom.browser
 
 import android.app.DownloadManager
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -29,6 +30,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,6 +46,37 @@ private val Ink=Color(0xFF101114)
 private val Panel=Color(0xFF1B1D22)
 private val Amber=Color(0xFFFFB21A)
 private val Muted=Color(0xFF9B9DA5)
+
+private data class DownloadUiStatus(val label:String, val percent:Int?, val successful:Boolean, val active:Boolean)
+
+private fun readDownloadStatuses(context:Context, ids:LongArray):Map<Long,DownloadUiStatus>{
+ if(ids.isEmpty()) return emptyMap()
+ val manager=context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+ val result=mutableMapOf<Long,DownloadUiStatus>()
+ val cursor=manager.query(DownloadManager.Query().setFilterById(*ids))
+ cursor?.use{c->
+  val idCol=c.getColumnIndex(DownloadManager.COLUMN_ID)
+  val statusCol=c.getColumnIndex(DownloadManager.COLUMN_STATUS)
+  val totalCol=c.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
+  val soFarCol=c.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
+  while(c.moveToNext()){
+   val id=c.getLong(idCol)
+   val status=c.getInt(statusCol)
+   val total=if(totalCol>=0)c.getLong(totalCol) else -1L
+   val soFar=if(soFarCol>=0)c.getLong(soFarCol) else 0L
+   val percent=if(total>0L)((soFar*100L)/total).toInt().coerceIn(0,100) else null
+   result[id]=when(status){
+    DownloadManager.STATUS_PENDING->DownloadUiStatus("Waiting",percent,false,true)
+    DownloadManager.STATUS_RUNNING->DownloadUiStatus("Downloading",percent,false,true)
+    DownloadManager.STATUS_PAUSED->DownloadUiStatus("Paused",percent,false,true)
+    DownloadManager.STATUS_SUCCESSFUL->DownloadUiStatus("Completed",100,true,false)
+    DownloadManager.STATUS_FAILED->DownloadUiStatus("Failed",percent,false,false)
+    else->DownloadUiStatus("Unknown",percent,false,false)
+   }
+  }
+ }
+ return result
+}
 
 class MainActivity:ComponentActivity(){
  private var pendingFileCallback:ValueCallback<Array<Uri>>?=null
@@ -98,9 +133,19 @@ private fun KingdomApp(){
  var showDownloads by remember{mutableStateOf(false)}
  val downloadStore=remember{com.kingdom.browser.downloads.DownloadLibraryStore(context)}
  var downloadItems by remember{mutableStateOf(downloadStore.all())}
+ val downloadStatuses=remember{mutableStateMapOf<Long,DownloadUiStatus>()}
  var blockerEnabled by remember{mutableStateOf(true)}
  var webView by remember{mutableStateOf<WebView?>(null)}
  val blocker=remember{BasicBlocker()}.also{it.enabled=blockerEnabled}
+ LaunchedEffect(showDownloads,downloadItems){
+  while(showDownloads){
+   val snapshot=downloadItems
+   val fresh=withContext(Dispatchers.IO){readDownloadStatuses(context,snapshot.map{it.downloadManagerId}.toLongArray())}
+   downloadStatuses.clear()
+   downloadStatuses.putAll(fresh)
+   delay(1500)
+  }
+ }
  MaterialTheme(colorScheme=darkColorScheme(primary=Amber,onPrimary=Color.Black,background=Ink,surface=Panel,onSurface=Color.White,secondary=Amber)){
   Surface(Modifier.fillMaxSize(),color=Ink){
    Column(Modifier.fillMaxSize()){
@@ -209,6 +254,21 @@ private fun KingdomApp(){
        Text(item.fileName,color=Color.White,maxLines=2)
        Text(item.seriesName?.let{series->"$series • "+(item.season?.let{"Season $it • "}?: "")+(item.episode?.let{"Episode $it"}?:"")} ?: "সাধারণ ফাইল",color=Amber,style=MaterialTheme.typography.labelSmall)
        Text(item.relativeFolder,color=Muted,style=MaterialTheme.typography.labelSmall)
+       val status=downloadStatuses[item.downloadManagerId]
+       Text(status?.let{it.label+(it.percent?.let{" • "+it+"%"}?:"")}?:"Checking status…",color=if(status?.successful==true) Color(0xFF7BD88F) else Muted,style=MaterialTheme.typography.labelSmall)
+       if(status?.percent!=null && status.active) LinearProgressIndicator(progress={status.percent/100f},modifier=Modifier.fillMaxWidth())
+       if(status?.active==true) TextButton(onClick={
+        runCatching{(context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).remove(item.downloadManagerId)}
+        downloadItems=downloadStore.all()
+       }){Text("Cancel")}
+       if(status?.successful==true) TextButton(onClick={
+        runCatching{
+         val uri=(context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).getUriForDownloadedFile(item.downloadManagerId)
+          ?: throw IllegalStateException("File URI unavailable")
+         val intent=Intent(Intent.ACTION_VIEW).setDataAndType(uri,item.mimeType?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+         context.startActivity(intent)
+        }.onFailure{Toast.makeText(context,"ফাইলটি খোলা যাচ্ছে না",Toast.LENGTH_SHORT).show()}
+       }){Text("Open")}
       }
      }
     }
