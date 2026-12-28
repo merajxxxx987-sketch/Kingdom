@@ -18,7 +18,8 @@ class BasicBlocker {
         val exception: Boolean,
         val regex: Regex,
         val thirdParty: Boolean?,
-        val resourceTypes: Set<String>
+        val resourceTypes: Set<String>,
+        val excludedResourceTypes: Set<String>
     )
 
     private val blocked = AtomicInteger(0)
@@ -101,6 +102,7 @@ class BasicBlocker {
             if (!rule.regex.containsMatchIn(url)) continue
             if (rule.thirdParty != null && rule.thirdParty != thirdParty) continue
             if (rule.resourceTypes.isNotEmpty() && resource !in rule.resourceTypes) continue
+            if (resource in rule.excludedResourceTypes) continue
             if (rule.exception) return false
             blockedMatch = true
         }
@@ -130,6 +132,7 @@ class BasicBlocker {
 
         var thirdParty: Boolean? = null
         val types = linkedSetOf<String>()
+        val excludedTypes = linkedSetOf<String>()
         if (optionParts.size == 2) {
             val options = optionParts[1].split(',')
             for (rawOption in options) {
@@ -139,6 +142,8 @@ class BasicBlocker {
                     "~third-party" -> thirdParty = false
                     "script", "image", "stylesheet", "subdocument", "xmlhttprequest",
                     "font", "media", "other" -> types.add(option)
+                    "~script", "~image", "~stylesheet", "~subdocument", "~xmlhttprequest",
+                    "~font", "~media", "~other" -> excludedTypes.add(option.removePrefix("~"))
                     "document", "popup", "important", "match-case" -> return null
                     else -> return null
                 }
@@ -146,7 +151,7 @@ class BasicBlocker {
         }
 
         val regex = compilePattern(pattern) ?: return null
-        return Rule(raw.trim(), exception, regex, thirdParty, types)
+        return Rule(raw.trim(), exception, regex, thirdParty, types, excludedTypes)
     }
 
     private fun compilePattern(pattern: String): Regex? = runCatching {
