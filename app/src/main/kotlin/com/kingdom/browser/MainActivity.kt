@@ -128,7 +128,8 @@ class MainActivity:ComponentActivity(){
 private fun KingdomApp(){
  val context= LocalContext.current
  val prefs=remember{context.getSharedPreferences("kingdom_sites",Context.MODE_PRIVATE)}
- val savedSites=remember{mutableStateListOf<String>().apply{addAll(prefs.getStringSet("sites",emptySet()).orEmpty().toList().sorted())}}\n val restoredSession=remember{BrowserSessionCodec.decode(prefs.getString("session_v1",null))}
+ val savedSites=remember{mutableStateListOf<String>().apply{addAll(prefs.getStringSet("sites",emptySet()).orEmpty().toList().sorted())}}
+ val restoredSession=remember{BrowserSessionCodec.decode(prefs.getString("session_v1",null))}
  var address by remember{mutableStateOf("")}
  var currentUrl by remember{mutableStateOf<String?>(null)}
  var pageProgress by remember{mutableIntStateOf(0)}
@@ -151,13 +152,19 @@ private fun KingdomApp(){
  var downloadItems by remember{mutableStateOf(downloadStore.all())}
  val downloadStatuses=remember{mutableStateMapOf<Long,DownloadUiStatus>()}
  var blockerEnabled by remember{mutableStateOf(true)}
+ var customRuleInput by remember{mutableStateOf("")}
+ val savedBlockRules=remember{mutableStateListOf<String>().apply{addAll(prefs.getStringSet("custom_block_rules",emptySet()).orEmpty())}}
  var webView by remember{mutableStateOf<WebView?>(null)}
  val tabStore=remember{BrowserTabStore(maxTabs=8,initialTabs=restoredSession?.tabs.orEmpty(),initialSelectedId=restoredSession?.selectedTabId)}
  var tabList by remember{mutableStateOf(tabStore.tabs)}
  var selectedTabId by remember{mutableStateOf(tabStore.selected.id)}
  val tabWebViews=remember{mutableMapOf<String,WebView>()}
  var showTabSwitcher by remember{mutableStateOf(false)}
- val activeTabId=selectedTabId\n LaunchedEffect(tabList,selectedTabId) {\n  val snapshot=tabStore.snapshot()\n  prefs.edit().putString("session_v1",BrowserSessionCodec.encode(snapshot)).apply()\n }
+ val activeTabId=selectedTabId
+ LaunchedEffect(tabList,selectedTabId) {
+  val snapshot=tabStore.snapshot()
+  prefs.edit().putString("session_v1",BrowserSessionCodec.encode(snapshot)).apply()
+ }
  LaunchedEffect(selectedTabId) {
   val selected=tabStore.tabs.firstOrNull{it.id==selectedTabId}
   currentUrl=selected?.url
@@ -173,6 +180,7 @@ private fun KingdomApp(){
   }
  }
  val blocker=remember{BasicBlocker()}.also{it.enabled=blockerEnabled}
+ LaunchedEffect(Unit){blocker.addRules(savedBlockRules)}
  LaunchedEffect(showDownloads,downloadItems){
   while(showDownloads){
    val snapshot=downloadItems
@@ -205,7 +213,8 @@ private fun KingdomApp(){
        webViewClient=object:WebViewClient(){
         override fun shouldInterceptRequest(view:WebView?,request:WebResourceRequest?):WebResourceResponse?{
          val url=request?.url?.toString()?:return null
-         return if(blocker.shouldBlock(url)) WebResourceResponse("text/plain","UTF-8",204,"Blocked",emptyMap(),java.io.ByteArrayInputStream(ByteArray(0))) else null
+         val blocked=blocker.shouldBlock(url,view?.url,request.isForMainFrame,request.requestHeaders["Accept"].orEmpty())
+         return if(blocked) WebResourceResponse("text/plain","UTF-8",204,"Blocked",emptyMap(),java.io.ByteArrayInputStream(ByteArray(0))) else null
         }
         override fun onPageStarted(view:WebView?,url:String?,favicon:android.graphics.Bitmap?){
          if(activeTabId==selectedTabId){currentUrl=url;address=url.orEmpty()}
@@ -323,13 +332,16 @@ private fun KingdomApp(){
   title={Text("Privacy Shield")},
   text={
    Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
-    Text("এই সেশনে $blockedCount টি matching request ব্লক হয়েছে। এটি প্রাথমিক domain filter; পূর্ণ filter-list engine এখনো তৈরি হয়নি।")
+    Text("এই সেশনে $blockedCount টি request ব্লক হয়েছে। Common Adblock rules, exception এবং third-party filtering সমর্থিত; সব EasyList option নয়।")
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween,modifier=Modifier.fillMaxWidth()){
      Text("Ad blocking")
      Switch(checked=blockerEnabled,onCheckedChange={blockerEnabled=it;blocker.enabled=it})
     }
+    OutlinedTextField(value=customRuleInput,onValueChange={customRuleInput=it},singleLine=true,label={Text("Custom filter rule")},placeholder={Text("||ads.example.com^")})
+    Button(onClick={val rule=customRuleInput.trim();if(rule.isNotEmpty() && blocker.addRule(rule)){savedBlockRules.add(rule);prefs.edit().putStringSet("custom_block_rules",savedBlockRules.toSet()).apply();customRuleInput="";Toast.makeText(context,"Rule যোগ হয়েছে",Toast.LENGTH_SHORT).show()}else Toast.makeText(context,"Rule গ্রহণ করা যায়নি",Toast.LENGTH_SHORT).show()}){Text("Rule যোগ করুন")}
+    Text("Custom rules: ${savedBlockRules.size}",color=Muted,style=MaterialTheme.typography.bodySmall)
     TextButton(onClick={
-     currentUrl?.let{url->runCatching{java.net.URI(url).host}.getOrNull()?.let{host->blocker.allowSite(host);Toast.makeText(context,"এই সাইটের জন্য blocker bypass করা হয়েছে",Toast.LENGTH_SHORT).show()}}
+     currentUrl?.let{url->runCatching{java.net.URI(url).host}.getOrNull()?.let{host->blocker.allowSite(host);Toast.makeText(context,"এই সাইটে blocker bypass হয়েছে",Toast.LENGTH_SHORT).show()}}
     }){Text("এই ওয়েবসাইটে Blocker বন্ধ করুন")}
    }
   },
