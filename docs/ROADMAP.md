@@ -234,3 +234,12 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Added the missing explicit BitmapFactory import used by artwork thumbnail decoding.
 - Navigation policy and device permission default-deny are documented above. CI is still pending on the latest head; do not treat this as build-verified until the current branch-head workflow passes.
 - Commit: 6eedc4dc0b9a9321cbe367db72b5215748f90652.
+
+## Bug-audit checkpoint — 2026-12-28
+- Latest branch-head CI exposed four Kotlin compile blockers: three invalid newline character escapes in BrowserSessionCodec and an unsupported WebSettings.geolocationEnabled property. Replaced the codec delimiters with real newline characters and removed the unavailable property; geolocation remains explicitly denied through WebChromeClient.onGeolocationPermissionsShowPrompt.
+- Manual navigation review found that opening a URL from Home could leave a retained WebView on its previous page. Home navigation now explicitly loads the new URL into the retained WebView; newly created tabs continue to load their stored initial URL.
+- Hardened external contact-link validation against percent-encoded CR/LF characters and added a regression test for mail-header injection-shaped targets.
+- BrowserTabStore now rejects a zero-tab configuration and deduplicates restored tab IDs before applying the maximum tab count.
+- Added session-codec regression coverage for actual newline characters, Bangla/Unicode titles, delimiters and URL query content.
+- Fix commits: 52433f2 (session newline escapes), 2be551d (unsupported WebSettings property), 7850fc4 (retained WebView Home navigation), 23ca9e0 (session round-trip test), e7b2636 (encoded line-break rejection), 58449e1 (policy regression test), 571995f (tab-store invariants).
+- The newest head still requires a completed successful Android debug APK build and JVM unit-test run. Do not treat this audit batch as verified until CI passes; physical-device testing is also outstanding.
