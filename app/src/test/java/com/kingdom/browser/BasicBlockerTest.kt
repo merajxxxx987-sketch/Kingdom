@@ -57,6 +57,15 @@ class BasicBlockerTest {
         assertFalse(blocker.shouldBlock("https://cdn.sample.test/script.js", "https://sub.cdn.sample.test", false, "application/javascript"))
     }
 
+    @Test fun replacingSubscriptionRulesKeepsDefaultsAndDropsOldCustomRules() {
+        val blocker = BasicBlocker()
+        blocker.addRule("||old.sample.test^")
+        blocker.replaceCustomRules(listOf("||new.sample.test^"))
+        assertTrue(blocker.shouldBlock("https://doubleclick.net/ad"))
+        assertFalse(blocker.shouldBlock("https://old.sample.test/ad"))
+        assertTrue(blocker.shouldBlock("https://new.sample.test/ad"))
+    }
+
     @Test fun unsupportedCosmeticAndOptionsAreIgnored() {
         val blocker = BasicBlocker()
         assertFalse(blocker.addRule("example.com##.ad-banner"))
