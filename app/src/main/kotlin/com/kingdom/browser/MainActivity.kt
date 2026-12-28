@@ -1,6 +1,7 @@
 package com.kingdom.browser
 
 import android.app.DownloadManager
+import android.graphics.BitmapFactory
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -261,11 +262,14 @@ private fun KingdomApp(){
        settings.javaScriptCanOpenWindowsAutomatically=false
        settings.setSupportMultipleWindows(false)
        settings.allowFileAccess=false
-       settings.allowContentAccess=true
+       settings.allowContentAccess=false
+       settings.allowFileAccessFromFileURLs=false
+       settings.allowUniversalAccessFromFileURLs=false
        settings.mixedContentMode=WebSettings.MIXED_CONTENT_NEVER_ALLOW
        settings.safeBrowsingEnabled=true
        settings.geolocationEnabled=false
        CookieManager.getInstance().setAcceptCookie(true)
+       CookieManager.getInstance().setAcceptThirdPartyCookies(this,false)
        webViewClient=object:WebViewClient(){
         override fun shouldOverrideUrlLoading(view:WebView?,request:WebResourceRequest?):Boolean{
          val target=request?.url?:return true
