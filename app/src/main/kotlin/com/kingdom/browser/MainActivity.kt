@@ -237,7 +237,7 @@ private fun KingdomApp(){
  val artworkCache=remember{com.kingdom.browser.downloads.ArtworkCache(context)}
  var downloadItems by remember{mutableStateOf(downloadStore.all())}
  val downloadStatuses=remember{mutableStateMapOf<Long,DownloadUiStatus>()}
- var blockerEnabled by remember{mutableStateOf(true)}
+ var blockerEnabled by remember{mutableStateOf(prefs.getBoolean("blocker_enabled",true))}
  var customRuleInput by remember{mutableStateOf("")}
  var filterUpdating by remember{mutableStateOf(false)}
  var filterUpdateStatus by remember{mutableStateOf("Filter lists not updated yet")}
@@ -624,7 +624,11 @@ private fun KingdomApp(){
     }
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween,modifier=Modifier.fillMaxWidth()){
      Text("Ad blocking")
-     Switch(checked=blockerEnabled,onCheckedChange={blockerEnabled=it;blocker.enabled=it})
+     Switch(checked=blockerEnabled,onCheckedChange={
+      blockerEnabled=it
+      blocker.enabled=it
+      prefs.edit().putBoolean("blocker_enabled",it).apply()
+     })
     }
     OutlinedTextField(value=customRuleInput,onValueChange={customRuleInput=it},singleLine=true,label={Text("Custom filter rule")},placeholder={Text("||ads.example.com^")})
     Button(onClick={val rule=customRuleInput.trim();if(rule.isNotEmpty() && blocker.addRule(rule)){savedBlockRules.add(rule);prefs.edit().putStringSet("custom_block_rules",savedBlockRules.toSet()).apply();customRuleInput="";Toast.makeText(context,"Rule যোগ হয়েছে",Toast.LENGTH_SHORT).show()}else Toast.makeText(context,"Rule গ্রহণ করা যায়নি",Toast.LENGTH_SHORT).show()}){Text("Rule যোগ করুন")}
