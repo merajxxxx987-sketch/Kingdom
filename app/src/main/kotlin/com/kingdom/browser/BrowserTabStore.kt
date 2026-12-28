@@ -128,11 +128,8 @@ object BrowserSessionCodec {
         }.getOrNull()
     }
 
-    private fun isSafeWebUrl(value: String): Boolean = runCatching {
-        val uri = java.net.URI(value)
-        (uri.scheme.equals("https", true) || uri.scheme.equals("http", true)) &&
-            !uri.host.isNullOrBlank() && uri.userInfo == null
-    }.getOrDefault(false)
+    private fun isSafeWebUrl(value: String): Boolean =
+        BrowserNavigationPolicy.classify(value) == NavigationDecision.INTERNAL_WEB
 
     private fun encodeValue(value: String): String =
         java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(value.toByteArray(Charsets.UTF_8))
