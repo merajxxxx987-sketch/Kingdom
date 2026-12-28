@@ -105,3 +105,15 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Commits: 0ae33dade56422f15537515197d38daf1e90fcff (matcher) and 8db71819d8de0d348fab582ef17ababd2960d430 (tests).
 - CI for recent Download Library editor/search and metadata matcher changes is still running/queued. Verify newest branch-head run before considering the batch stable.
 - This is the matching foundation only; provider HTTP adapters, rate limiting, offline cache, poster loading and user-facing candidate picker are not yet implemented.
+
+
+## Metadata provider integration checkpoint — 2026-12-28
+- Added live public-catalogue HTTP adapters: AniList GraphQL is the primary anime search; Jikan and Kitsu are sequential fallbacks when AniList returns no candidates; TVmaze is used for TV-series searches.
+- Requests send only the filename-derived/search title, use bounded connect/read timeouts, a descriptive User-Agent and JSON responses. No API key is required for these adapters and no key is stored in the repository.
+- Search results are ranked by the existing local matcher and shown in the manual Download Library editor with provider and confidence labels. The user must explicitly choose a result; no silent match or automatic rename occurs.
+- Database schema version 2 adds provider, provider ID, canonical title, artwork URL reference and year fields with a non-destructive SQLite migration from version 1. The selected candidate is saved only when the user confirms and presses Save.
+- Manual season/episode values are now checked for positive integers; season/episode cannot be saved without a series title.
+- Limitations: metadata lookup is currently initiated manually from the editor; artwork is stored as a provider URL reference but is not downloaded/cached or rendered yet. TMDb is not connected. Provider terms/rate limits and real-device network behavior still need release review.
+- Code commits in this batch: 8881b9bb9982f84a1d889d798e13eab7f231380f (provider adapters), aa6e24758688208c0d88c6905bbc02bee20452d (search/confirmation UI), 24d443271d6e1298d1d0cc35d831a8eb80340a73 (network/parser hardening), 69d47ecf487103517fbf510659cd6ce4357a9e04 (SQLite migration), c6cad2c0bdbea5f2489eecf5717c6cd1c8fa0a06 (persist confirmed metadata).
+- Latest verified baseline before this batch: commit 8128bac8f162556420134410d10c5a92e0c8f930 passed Android CI run 52257963861 (debug APK + JVM unit tests). This batch needs its own head-commit CI.
+- Next: run CI for the latest branch head; fix any build/test errors. Then add artwork cache/thumbnail display and retained multi-WebView tab switching, followed by device testing.
