@@ -173,3 +173,9 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - These controls are implemented but are not verified until Android CI completes for the current branch head. Real-device verification is still required.
 - Latest feature commits: a6d87d6 (persist site exceptions), 8d8e2ed (correct exception removal), dc3646e (confirmed browsing-data cleanup).
 - Next: verify CI; then add explicit per-site permission handling, favicon capture for saved shortcuts, and a WebView memory/lifecycle policy. Encrypted vault, private tabs, reader mode and device testing remain incomplete.
+
+
+## Website shortcut favicon checkpoint — 2026-12-28
+- WebView page icons are now captured and cached in app-private `files/favicons`; saved shortcuts display the cached favicon with a generic globe fallback.
+- Favicon cache is bounded to the 64 most recently modified images. Cache is disposable and can be rebuilt as pages are revisited; icon availability depends on the website supplying one.
+- Latest code commit: 7e0e05e49acf14ab33080931bd78247099ab5013. CI for this head is pending; do not mark verified until build and unit tests pass.
