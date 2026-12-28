@@ -349,3 +349,10 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Browser session snapshots now avoid persisting a private tab as the selected tab when that private tab is active; the first eligible regular tab becomes the restored selection.
 - Added tab-store tests for private-tab selection exclusion, duplicate/private restore filtering, and invalid zero-tab capacity.
 - These are code changes awaiting the latest branch-head Android CI result. Real Redmi 13C memory-pressure, repeated-tab-switch, retry/download, fullscreen/orientation and scrolling tests remain outstanding and cannot be certified by JVM CI alone.
+
+
+## Second-half reliability work — 2026-12-28
+- Session restoration now delegates URL acceptance to the same strict navigation policy used by live navigation and downloads. Malformed ports, credential-bearing URLs, and unsupported schemes are no longer restored into WebView.
+- Added session regression coverage for out-of-range/empty ports, embedded credentials, safe URL retention, and selecting a safe restored tab when the saved selection is unsafe.
+- Filter subscription refresh now downloads every configured list before changing the active cache, stages both files, and uses rollback copies if installation fails. This prevents a network failure on the later subscription from leaving the browser with a mixed-age filter cache.
+- Latest Android CI is queued/running for the current branch head. Device-level WebView lifecycle, low-memory behavior, video orientation/fullscreen, and Redmi 13C responsiveness still require physical testing. The browser remains based on Android System WebView rather than a bundled Chromium engine.
