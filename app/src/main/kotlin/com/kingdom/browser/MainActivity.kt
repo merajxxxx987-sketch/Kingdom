@@ -246,7 +246,7 @@ private fun KingdomApp(){
          Toast.makeText(ctx,"ডাউনলোড শুরু হয়েছে • "+folderMessage,Toast.LENGTH_LONG).show()
         }.onFailure{Toast.makeText(ctx,"ডাউনলোড শুরু করা যায়নি",Toast.LENGTH_SHORT).show()}
        }
-       val initialUrl=tabStore.tabs.firstOrNull{it.id==activeTabId}?.url ?: currentUrl
+       val initialUrl=tabStore.tabs.firstOrNull{it.id==activeTabId}?.url
        if(!initialUrl.isNullOrBlank()) loadUrl(initialUrl)
       }
      },update={if(webView!==it)webView=it})
@@ -255,7 +255,7 @@ private fun KingdomApp(){
      HomeScreen(address,{address=it},savedSites,{raw->
       val url=UrlValidator.normalize(raw)
       if(url==null)Toast.makeText(context,"সার্চ নয়, সম্পূর্ণ Website URL দিন",Toast.LENGTH_SHORT).show()
-      else{currentUrl=url;address=url}
+      else{tabStore.update(activeTabId,url,url);tabList=tabStore.tabs;currentUrl=url;address=url}
      })
     }
     Row(Modifier.fillMaxWidth().background(Panel).navigationBarsPadding().padding(7.dp),horizontalArrangement=Arrangement.SpaceAround,verticalAlignment=Alignment.CenterVertically){
