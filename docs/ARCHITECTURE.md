@@ -54,3 +54,8 @@ The Compose Download Library polls Android DownloadManager only while its dialog
 ## Live metadata provider adapters
 `MediaMetadataRepository` performs title-only HTTP lookups on Dispatchers.IO. Anime search uses AniList GraphQL first and queries Jikan then Kitsu only when the preceding provider has no candidates. TV-series search uses TVmaze. Requests use finite connect/read timeouts, JSON headers and a descriptive User-Agent; cancellation is rethrown rather than converted into a provider warning. No downloaded media bytes are uploaded.
 Provider results are converted into the provider-neutral candidate model, ranked locally, and displayed for explicit user selection. The app persists provider ID, canonical title, year and artwork URL reference only after the user selects a candidate and saves the editor. Schema v2 migration adds nullable columns without dropping existing downloads. Artwork fetching/caching and TMDb integration remain future work.
+
+
+## Artwork cache and tab host
+Provider artwork references are fetched only on demand by `ArtworkCache`. The cache is bounded, stored under app cache (not persistent user media), accepts HTTPS raster images only, rejects insecure redirects and caps each image size. Download Library thumbnails decode downsampled bitmaps to limit memory pressure. Losing the cache does not affect stored media metadata.
+The Compose browser host now keeps a WebView map keyed by stable BrowserTab IDs. Switching tabs detaches the inactive AndroidView from the UI while retaining its WebView object in memory; closing a tab stops and destroys its WebView. The tab metadata store is session-only; process-death restoration and private browsing semantics are not yet implemented.
