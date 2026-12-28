@@ -14,6 +14,20 @@ class BrowserSessionPersistenceTest {
         assertEquals("two", restored.selectedTabId)
     }
 
+    @Test fun roundTripsNewlinesUnicodeAndLongTitlesWithoutBreakingRecords() {
+        val title = "বাংলা শিরোনাম\\nSecond line | 🏰"
+        val tabs = listOf(
+            BrowserTab(id = "unicode", url = "https://example.com/path?q=a%7Cb", title = title),
+            BrowserTab(id = "plain", url = null, title = "Blank")
+        )
+        val restored = BrowserSessionCodec.decode(
+            BrowserSessionCodec.encode(BrowserSessionSnapshot(tabs, "unicode"))
+        )!!
+
+        assertEquals(tabs, restored.tabs)
+        assertEquals("unicode", restored.selectedTabId)
+    }
+
     @Test fun rejectsUnsafeAndMalformedUrlsButKeepsBlankTab() {
         val snapshot = BrowserSessionSnapshot(
             listOf(
