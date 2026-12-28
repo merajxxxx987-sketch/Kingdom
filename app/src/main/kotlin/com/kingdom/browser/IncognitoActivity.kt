@@ -197,7 +197,7 @@ class IncognitoActivity : Activity() {
         privateWebView?.stopLoading()
         clearPrivateProfile {
             destroyPrivateWebView()
-            if (!isFinishing && !isDestroyed) finish()
+            if (!isFinishing && !isDestroyed) finishAndRemoveTask()
         }
     }
 
