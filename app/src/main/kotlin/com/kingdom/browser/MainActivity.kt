@@ -184,6 +184,7 @@ private fun KingdomApp(){
  var currentUrl by remember{mutableStateOf<String?>(null)}
  var pageProgress by remember{mutableIntStateOf(0)}
  var navigationRevision by remember{mutableIntStateOf(0)}
+ var renderProcessGeneration by remember{mutableIntStateOf(0)}
  var blockedCount by remember{mutableIntStateOf(0)}
  var showShield by remember{mutableStateOf(false)}
  var showClearDataConfirm by remember{mutableStateOf(false)}
@@ -263,7 +264,7 @@ private fun KingdomApp(){
     if(currentUrl!=null){
      OutlinedTextField(value=address,onValueChange={address=it},modifier=Modifier.fillMaxWidth().padding(10.dp),singleLine=true,label={Text("Website URL")},trailingIcon={IconButton(onClick={openAddress(context,address,webView)}){Icon(Icons.Default.OpenInBrowser,"Open")}},keyboardOptions=KeyboardOptions(imeAction=ImeAction.Go),keyboardActions=KeyboardActions(onGo={openAddress(context,address,webView)}))
      if(pageProgress in 1..99) LinearProgressIndicator(progress={pageProgress/100f},modifier=Modifier.fillMaxWidth())
-     key(activeTabId) {
+     key(activeTabId,renderProcessGeneration) {
      AndroidView(modifier=Modifier.weight(1f).fillMaxWidth(),factory={ctx->
       val shouldLoadInitialUrl = tabWebViews[activeTabId] == null
       (tabWebViews[activeTabId] ?: WebView(ctx).also { tabWebViews[activeTabId]=it;BrowserWebViewMemoryManager.register(activeTabId,it) }).apply{
@@ -306,6 +307,27 @@ private fun KingdomApp(){
          if(activeTabId==selectedTabId){currentUrl=url;address=url.orEmpty()}
          tabStore.update(activeTabId,url,view?.title?:url.orEmpty());tabList=tabStore.tabs
         }
+        override fun onRenderProcessGone(view:WebView?,detail:RenderProcessGoneDetail?):Boolean{
+         val failedView=view?:return true
+         if(tabWebViews[activeTabId]===failedView){
+          tabWebViews.remove(activeTabId)
+          BrowserWebViewMemoryManager.unregister(activeTabId)
+          runCatching{
+           failedView.stopLoading()
+           failedView.removeAllViews()
+           (failedView.parent as? ViewGroup)?.removeView(failedView)
+           failedView.destroy()
+          }
+          if(activeTabId==selectedTabId){
+           webView=null
+           pageProgress=0
+           navigationRevision++
+           renderProcessGeneration++
+           Toast.makeText(context,"ওয়েবপেজের ইঞ্জিন বন্ধ হয়ে গিয়েছিল। নতুন করে পেজটি খুলুন।",Toast.LENGTH_LONG).show()
+          }
+         }
+         return true
+        }
         override fun onPageStarted(view:WebView?,url:String?,favicon:android.graphics.Bitmap?){
          if(activeTabId==selectedTabId){currentUrl=url;address=url.orEmpty()}
          tabStore.update(activeTabId,url,view?.title?:url.orEmpty());tabList=tabStore.tabs
@@ -342,13 +364,13 @@ private fun KingdomApp(){
         override fun onProgressChanged(view:WebView?,newProgress:Int){pageProgress=newProgress}
         override fun onShowFileChooser(view:WebView?,filePathCallback:ValueCallback<Array<Uri>>?,fileChooserParams:FileChooserParams?):Boolean{
          if(filePathCallback==null || fileChooserParams==null)return false
-         return (context as? MainActivity)?.openFileChooser(filePathCallback,fileChooserParams)?:false
+         return context.findMainActivity()?.openFileChooser(filePathCallback,fileChooserParams)?:false
         }
         override fun onShowCustomView(view:View?,callback:CustomViewCallback?){
          if(view==null || callback==null)return
-         (context as? MainActivity)?.showVideoFullscreen(view,callback)
+         context.findMainActivity()?.showVideoFullscreen(view,callback)
         }
-        override fun onHideCustomView(){(context as? MainActivity)?.hideVideoFullscreen()}
+        override fun onHideCustomView(){context.findMainActivity()?.hideVideoFullscreen()}
        }
        setDownloadListener{url,userAgent,contentDisposition,mimeType,_->
         runCatching{
