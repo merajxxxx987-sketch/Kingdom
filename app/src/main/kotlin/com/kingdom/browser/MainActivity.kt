@@ -233,10 +233,6 @@ private fun KingdomApp(){
  var readerText by remember{mutableStateOf("")}
  var readerStatus by remember{mutableStateOf("")}
  var showDownloads by remember{mutableStateOf(false)}
- var showVault by remember{mutableStateOf(false)}
- var vaultEntries by remember{mutableStateOf(emptyList<com.kingdom.browser.vault.VaultEntry>())}
- var vaultStatus by remember{mutableStateOf("")}
- var pendingVaultExportId by remember{mutableStateOf<String?>(null)}
  var downloadSearch by remember{mutableStateOf("")}
  var editingDownload by remember{mutableStateOf<com.kingdom.browser.downloads.StoredDownload?>(null)}
  var editSeries by remember{mutableStateOf("")}
@@ -249,7 +245,6 @@ private fun KingdomApp(){
  val metadataRepository=remember{com.kingdom.browser.downloads.MediaMetadataRepository()}
  val metadataScope=rememberCoroutineScope()
  val downloadStore=remember{com.kingdom.browser.downloads.DownloadLibraryStore(context)}
- val vaultStore=remember{com.kingdom.browser.vault.EncryptedVaultStore(context)}
  val artworkCache=remember{com.kingdom.browser.downloads.ArtworkCache(context)}
  var downloadItems by remember{mutableStateOf(emptyList<com.kingdom.browser.downloads.StoredDownload>())}
  val downloadScope=rememberCoroutineScope()
@@ -312,13 +307,6 @@ private fun KingdomApp(){
     Toast.makeText(context,"Backup Restore সম্পন্ন হয়েছে",Toast.LENGTH_LONG).show()
    }catch(error:Exception){Toast.makeText(context,"Restore করা যায়নি: ${error.message}",Toast.LENGTH_LONG).show()}
   }
- }
- val importVaultLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
-  if(uri!=null) backupScope.launch{vaultStatus="Encrypting selected file…";try{val entry=withContext(Dispatchers.IO){vaultStore.importUri(uri)};vaultEntries=withContext(Dispatchers.IO){vaultStore.list()};vaultStatus="Encrypted and stored: ${entry.displayName}"}catch(error:Exception){vaultStatus="Could not protect file: ${error.message}"}}
- }
- val exportVaultLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")){uri->
-  val id=pendingVaultExportId;pendingVaultExportId=null
-  if(uri!=null&&id!=null) backupScope.launch{vaultStatus="Decrypting selected file…";try{withContext(Dispatchers.IO){vaultStore.exportTo(id,uri)};vaultStatus="Export completed"}catch(error:Exception){vaultStatus="Export failed: ${error.message}"}}
  }
  LaunchedEffect(Unit){
   blocker.addRules(savedBlockRules)
@@ -762,30 +750,12 @@ private fun KingdomApp(){
      }
     }){Text(if(currentUrl?.let{url->runCatching{java.net.URI(url).host}.getOrNull()}?.let{blocker.isSiteAllowed(it)}==true) "এই সাইটে Blocker আবার চালু করুন" else "এই ওয়েবসাইটে Blocker বন্ধ করুন")}
     Text("স্থায়ীভাবে অনুমোদিত সাইট: ${allowedSites.size}",color=Muted,style=MaterialTheme.typography.labelSmall)
-    OutlinedButton(onClick={showVault=true;backupScope.launch{try{vaultEntries=withContext(Dispatchers.IO){vaultStore.list()};vaultStatus=""}catch(error:Exception){vaultStatus="Vault read failed: ${error.message}"}}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Lock,contentDescription=null);Spacer(Modifier.width(6.dp));Text("Encrypted Private Vault")}
     TextButton(onClick={showClearDataConfirm=true}){Text("Browsing data মুছুন")}
    }
   },
   confirmButton={TextButton(onClick={showShield=false}){Text("বন্ধ করুন")}}
  )
 
- if(showVault) AlertDialog(
-   onDismissRequest={showVault=false},title={Text("Encrypted Private Vault")},
-   text={Column(verticalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.heightIn(max=420.dp)){
-    Text("ফাইলগুলো Android Keystore-এর AES-256-GCM key দিয়ে encrypt করে app-private storage-এ রাখা হয়। পুরোনো Download Library-এর locked flag এই Vault-এর অংশ নয়।",color=Muted,style=MaterialTheme.typography.bodySmall)
-    Text("প্রতি ফাইল সর্বোচ্চ 512 MB। App data clear বা app uninstall করলে Vault-এর key হারিয়ে ফাইল আর খোলা যাবে না।",color=Muted,style=MaterialTheme.typography.bodySmall)
-    Button(onClick={importVaultLauncher.launch(arrayOf("*/*"))},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Add,contentDescription=null);Spacer(Modifier.width(6.dp));Text("ফাইল Vault-এ যোগ করুন")}
-    if(vaultStatus.isNotBlank())Text(vaultStatus,color=Muted,style=MaterialTheme.typography.bodySmall)
-    if(vaultEntries.isEmpty())Text("Vault এখন খালি।",color=Muted)
-    else LazyColumn(modifier=Modifier.heightIn(max=230.dp)){items(vaultEntries,key={it.id}){entry->
-     Column(Modifier.fillMaxWidth().padding(vertical=5.dp)){Text(entry.displayName,maxLines=2,color=TextPrimary);Text("${entry.mimeType} • ${entry.sizeBytes/1024} KB",color=Muted,style=MaterialTheme.typography.labelSmall)
-      Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){TextButton(onClick={pendingVaultExportId=entry.id;exportVaultLauncher.launch(entry.displayName)}){Text("Export")}
-       TextButton(onClick={backupScope.launch{try{val removed=withContext(Dispatchers.IO){vaultStore.delete(entry.id)};vaultEntries=withContext(Dispatchers.IO){vaultStore.list()};vaultStatus=if(removed)"Vault থেকে মুছে ফেলা হয়েছে" else "ফাইল মুছতে ব্যর্থ"}catch(error:Exception){vaultStatus="Delete failed: ${error.message}"}}){Text("Delete")}}
-     } ; Divider()
-    }}
-   }},
-   confirmButton={TextButton(onClick={showVault=false}){Text("বন্ধ করুন")}}
-  )
  if(showReader) AlertDialog(
   onDismissRequest={showReader=false},
   title={Text(if(readerTitle.isBlank())"Reader Mode" else readerTitle,maxLines=2)},
