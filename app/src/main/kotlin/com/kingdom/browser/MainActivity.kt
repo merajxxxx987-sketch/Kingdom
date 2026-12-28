@@ -374,6 +374,7 @@ private fun KingdomApp(){
        }
        setDownloadListener{url,userAgent,contentDisposition,mimeType,_->
         runCatching{
+         require(BrowserNavigationPolicy.isSafeDownloadUrl(url)) { "Unsupported download URL" }
          val uri=Uri.parse(url)
          val suggested=URLUtil.guessFileName(url,contentDisposition,mimeType).substringAfterLast('/').ifBlank{"download"}
          val plan=com.kingdom.browser.downloads.DownloadOrganizer.plan(suggested)
