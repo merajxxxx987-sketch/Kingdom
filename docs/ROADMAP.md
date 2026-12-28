@@ -382,3 +382,10 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Code commits: 549de23cb833e6e87ba379cd1424bd7a949166ab (theme and scrollable action strip), f53d24d546d0ff69fb9e2d37e8a5d7c33cec7ec3 (import and palette correction).
 - The earlier dark-only gap recorded in the corrective checkpoint is now resolved in code. CI for the latest code commit is queued/in progress and must pass before the theme work is considered build-verified.
 - Remaining UI work: contrast/accessibility audit in both themes, screen-size and font-scale checks, and target-device responsiveness testing.
+
+
+## CI root-cause correction — 2026-12-28
+- Investigated failed PR workflow run 52272002757 (job 161651049257). The Android build did not reach Kotlin compilation: Gradle dependency resolution failed because Maven Central returned HTTP 429 Too Many Requests for many unrelated artifacts. The unit-test step was skipped because the APK build step failed first.
+- The matching push workflow run 52271993118 for the same branch-head commit later completed successfully, including both debug APK assembly and JVM unit tests. This confirms the PR failure was transient dependency throttling, not proof of a source-code compile failure.
+- Updated `.github/workflows/android-ci.yml`: CI now runs on pushes to main/feature branches and manual dispatch, rather than also launching a duplicate pull-request build for the same push. Superseded builds on the same ref are cancelled. APK build and unit-test commands each have up to three bounded attempts with short cooldowns for transient dependency-service failures.
+- Workflow hardening commit: d4d4d3cc9b2be720653560ffcd5ec147d002a733. The next CI run must validate this workflow change and the latest browser code; do not use the earlier successful run as proof for later commits.
