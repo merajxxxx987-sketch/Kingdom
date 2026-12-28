@@ -41,7 +41,7 @@ data class DownloadPlan(val fileName: String, val relativeFolder: String, val ep
 
 object DownloadOrganizer {
     fun plan(originalFileName: String, manualSeriesName: String? = null): DownloadPlan {
-        val name = originalFileName.substringAfterLast('/').substringBefore('?').ifBlank { "download" }
+        val name = safeFileName(originalFileName)
         val episode = EpisodeFilenameParser.parse(name)
         if (episode == null) return DownloadPlan(name, ordinaryFolder(), null, null)
         val detected = manualSeriesName?.takeIf { it.isNotBlank() } ?: name
@@ -51,6 +51,16 @@ object DownloadOrganizer {
             .replace(Regex("[._-]+"), " ").trim().ifBlank { "Unsorted Series" }
         return DownloadPlan(name, seriesFolder(detected, episode.season), episode, detected)
     }
+
+    fun safeFileName(raw: String): String = raw
+        .substringAfterLast('/')
+        .substringAfterLast('\\\\')
+        .substringBefore('?')
+        .replace(Regex("[\\\\p{Cntrl}/\\\\\\\\]"), "_")
+        .trim()
+        .trim('.')
+        .take(180)
+        .ifBlank { "download" }
 
     fun safeFolderName(raw: String): String = Normalizer.normalize(raw, Normalizer.Form.NFKC)
         .replace(Regex("[\\p{Cntrl}/\\\\:*?\"<>|]"), "_")
