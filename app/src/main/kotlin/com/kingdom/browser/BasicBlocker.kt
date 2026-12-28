@@ -22,7 +22,7 @@ class BasicBlocker {
     )
 
     private val blocked = AtomicInteger(0)
-    private val rules = java.util.concurrent.CopyOnWriteArrayList<Rule>()
+    @Volatile private var rules: List<Rule> = emptyList()
     private val allowedSites = ConcurrentHashMap.newKeySet<String>()
     @Volatile var enabled: Boolean = true
 
@@ -30,30 +30,37 @@ class BasicBlocker {
         addRules(DEFAULT_RULES)
     }
 
+    @Synchronized
     fun addRules(lines: Iterable<String>): Int {
+        val updated = rules.toMutableList()
+        val known = updated.mapTo(HashSet()) { it.source }
         var added = 0
-        lines.forEach { line ->
-            parseRule(line)?.let { parsed ->
-                if (rules.none { it.source == parsed.source }) {
-                    rules.add(parsed)
-                    added++
-                }
+        for (line in lines) {
+            if (updated.size >= MAX_RULES) break
+            val parsed = parseRule(line) ?: continue
+            if (known.add(parsed.source)) {
+                updated.add(parsed)
+                added++
             }
         }
+        rules = updated
         return added
     }
 
     fun addRule(line: String): Boolean = addRules(listOf(line)) > 0
 
+    @Synchronized
     fun replaceCustomRules(lines: Iterable<String>) {
-        rules.removeIf { it.source !in DEFAULT_RULES }
+        rules = rules.filter { it.source in DEFAULT_RULES }
         addRules(lines)
     }
 
+    @Synchronized
     fun removeRule(line: String): Boolean {
         val normalized = line.trim()
-        val found = rules.firstOrNull { it.source == normalized } ?: return false
-        return rules.remove(found)
+        if (rules.none { it.source == normalized }) return false
+        rules = rules.filterNot { it.source == normalized }
+        return true
     }
 
     fun customRules(): List<String> = rules.map { it.source }.filterNot { it in DEFAULT_RULES }
@@ -189,7 +196,7 @@ class BasicBlocker {
     }
 
     companion object {
-        private val DEFAULT_RULES = listOf(
+        private const val MAX_RULES = 30_000\n        private val DEFAULT_RULES = listOf(
             "||doubleclick.net^",
             "||googlesyndication.com^",
             "||googleadservices.com^",
