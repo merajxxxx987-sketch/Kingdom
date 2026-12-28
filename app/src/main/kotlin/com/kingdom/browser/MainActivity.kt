@@ -540,6 +540,7 @@ private fun KingdomApp(){
       BrowserBackAction.WEB_BACK -> webView?.goBack()
       BrowserBackAction.RETURN_HOME -> {
        webView?.stopLoading()
+       webView?.clearHistory()
        tabStore.update(activeTabId,null,"New tab")
        tabList=tabStore.tabs
        currentUrl=null
@@ -558,6 +559,7 @@ private fun KingdomApp(){
       if(webView?.canGoBack()==true) webView?.goBack()
       else if(currentUrl!=null){
        webView?.stopLoading()
+       webView?.clearHistory()
        tabStore.update(activeTabId,null,"New tab");tabList=tabStore.tabs
        currentUrl=null;address="";pageProgress=0
       }
