@@ -1,107 +1,47 @@
 # Architecture — Kingdom Browser
 
-## 1. Engine decision
+## Engine
+Use Android System WebView, a Chromium-based engine updated by the Android WebView provider. This is not a full Chromium fork and does not support desktop Chrome extensions.
 
-Initial engine: Android System WebView, which is Chromium-based and updated through the Android System WebView provider on supported devices.
+## Application layers
+- Presentation: Jetpack Compose, navigation, theme and accessibility.
+- Browser core: WebView host, navigation policy, tabs, permissions and fullscreen.
+- Privacy: request filtering, filter lists and per-site exceptions.
+- Downloads: Android DownloadManager adapter, local SQLite metadata store, progress/status mapper and file actions.
+- Metadata: provider-neutral title search, candidate ranking, user confirmation and local cache.
+- Platform: Android storage, biometric/device credential, file picker, share intents and lifecycle.
 
-This is intentionally not a full Chromium fork. A fork requires ongoing security patch integration, a much larger build pipeline, and substantial storage/CI capacity. Android WebView gives a practical first release while keeping the rendering engine Chromium-based.
+## WebView security baseline
+- Enable JavaScript only for browsing compatibility.
+- Enable Safe Browsing when available; prefer HTTPS.
+- Never bypass SSL errors with proceed().
+- Restrict file/content access and avoid arbitrary JavaScript bridges.
+- Validate external schemes/hosts and never expose private app files to websites.
+- Use explicit permission prompts and keep release WebView debugging disabled.
 
-Important limitation: Android WebView does not provide desktop Chrome extension installation. Browser-native features such as content blocking, downloads, tabs, and reader mode must be implemented by this app.
+## Download architecture
+Use Android DownloadManager for supported HTTP(S) downloads. Persist the returned manager ID and metadata in app-private SQLite. Query DownloadManager on a background dispatcher; expose normalized pending/running/paused/success/failed states and byte progress to Compose. Do not poll on the main thread. File open/share/delete/cancel/retry actions must validate the record and destination, and must report unavailable or stale files clearly.
 
-## 2. Proposed application layers
+## Metadata-assisted Series Organizer
+The filename parser is the first source of evidence, not the final authority. Extract probable series title, season, episode, release tags and extension. A provider interface keeps the app independent from any one API:
+- Anime provider: AniList primary; Jikan and/or Kitsu fallback.
+- TV/drama provider: TVmaze for show/episode metadata; TMDb optional for broader show/season artwork, requiring user-supplied API configuration and terms review.
+- Each provider returns canonical title, alternate titles, provider ID, poster/banner references, episode count where available, source and attribution/usage metadata.
+- Normalize punctuation, language suffixes and common release-group tokens before lookup.
+- Rank results using title similarity plus parsed season/episode context. Never silently choose a weak or ambiguous result.
+- Show a compact confirmation picker when confidence is low or multiple candidates are close. User correction becomes a local alias mapping.
+- Persist selected provider/type/ID and canonical metadata in SQLite. Cache successful and negative lookups with expiry; use throttling, timeout, retry-after and offline fallback.
+- Store artwork in app cache and keep its source/provider attribution. Do not download unrelated logos/posters or assume every title has a logo. Prefer provider poster/banner, then website favicon, then user-selected artwork.
+- Organize files using canonical series name and season, but preserve original filenames unless the user confirms a rename.
+- Unknown specials and uncertain episode numbers go to Needs review; never invent episode numbers.
 
-- Presentation: Jetpack Compose screens, navigation, theme, accessibility.
-- Browser core: WebView host, tab lifecycle, navigation policy, permissions, fullscreen/custom views.
-- Privacy: request filter engine, filter-list repository, per-site exceptions, counters.
-- Downloads: DownloadManager adapter, notifications, download database.
-- Data: Room database for bookmarks, folders, history metadata, downloads metadata, settings.
-- Platform: Android permissions, file picker, share intents, lifecycle, connectivity.
+API keys must not be hard-coded or committed. AniList/Jikan/Kitsu are candidate anime metadata sources; API terms and rate limits must be respected. TVmaze/TMDb usage and attribution/licensing must be reviewed before release.
 
-## 3. Suggested module boundaries
+## Locked Vault
+A metadata flag or hidden folder is not protection. Use authenticated encryption with random per-file keys wrapped by Android Keystore; unlock through Android biometric/device credential. Define recovery and uninstall behavior before shipping.
 
-Initial single-application Gradle project, with packages separated by responsibility:
-- app/ui/
-- app/browser/
-- app/tabs/
-- app/bookmarks/
-- app/downloads/
-- app/privacy/
-- app/data/
-- app/settings/
-- app/platform/
+## Data and testing
+Keep browsing and the download library useful offline. Unit-test filename parsing, title normalization, candidate ranking, season/episode sorting, migration and path sanitization. Instrument-test DownloadManager lifecycle, file actions, artwork cache and biometric vault. Avoid network calls on the UI thread.
 
-Split into Gradle modules only when build complexity or ownership justifies it.
-
-## 4. WebView security baseline
-
-- JavaScript enabled only for normal browsing compatibility; explain that websites execute untrusted scripts.
-- Safe Browsing enabled when available.
-- HTTPS preferred; show clear warnings for certificate errors and never silently proceed.
-- Never override SSL errors with proceed().
-- Restrict file/content access and universal file URL access.
-- Avoid addJavascriptInterface for arbitrary websites.
-- Handle external intents with scheme and host validation.
-- Do not expose local app files to web content.
-- Use WebChromeClient permission callbacks with explicit user decisions.
-- Handle downloads with validated URLs and Android system facilities.
-- Keep WebView debugging disabled in release builds.
-- Use a separate private-browsing data strategy; do not assume a normal WebView can be made incognito simply by hiding history.
-
-## 5. Content blocker design
-
-- Native filter-list repository with version, source URL, license/attribution metadata, update timestamp, and enabled state.
-- Compile filters away from the main thread.
-- Evaluate request URL, top-level site, resource type, and exception rules when the WebView callback provides sufficient context.
-- Use WebViewClient.shouldInterceptRequest as a best-effort enforcement point; document that it does not expose every browser request or every network layer.
-- Return no synthetic empty response for blocked resources unless the behavior is well-defined; use the supported blocking response pattern and test media compatibility.
-- Add cosmetic filtering only as an optional, site-compatible enhancement; it cannot be assumed to work uniformly.
-- Provide per-site allowlist and emergency disable control.
-
-## 6. Download architecture
-
-Use Android DownloadManager for standard HTTP(S) downloads where suitable. Validate scheme, filename, MIME type, and source; use system notifications and user-visible destination handling. For unsupported cases, show a clear error instead of silently scraping or bypassing access controls.
-
-## 7. Data model (initial)
-
-- Bookmark(id, url, title, faviconRef, folderId, createdAt, sortOrder)
-- BookmarkFolder(id, name, sortOrder)
-- BrowserHistory(id, url, title, visitedAt)
-- DownloadRecord(id, url, fileName, mimeType, status, bytesDownloaded, totalBytes, createdAt)
-- SiteRule(id, host, protectionEnabled, createdAt)
-- FilterSubscription(id, name, sourceUrl, license, enabled, version, updatedAt)
-- BrowserSettings(key, value)
-
-Private sessions should not be written to regular BrowserHistory. Avoid storing cookies or passwords in these entities.
-
-## 8. Testing strategy
-
-- Unit tests: URL parser, domain matching, filter exceptions, bookmark sorting, settings.
-- Instrumented tests: WebView navigation, tab lifecycle, permission prompts, downloads, fullscreen.
-- Compatibility tests: common media sites, redirects, pop-up attempts, login pages, video playback.
-- Security tests: invalid schemes, mixed content policy, SSL errors, malicious redirects, file URL access.
-- Performance tests: memory usage with multiple tabs, cold start, scroll smoothness.
-
-## 9. Build and release
-
-- GitHub Actions builds debug APK on pull requests.
-- Release builds require signing secrets stored only in GitHub Actions secrets.
-- Never commit keystore files, passwords, API keys, or local.properties.
-- Produce checksums and release notes for signed APK artifacts.
-
-
-## Implementation checkpoint — 2026-12-28
-The initial Android app now wires WebView's file chooser callback to Android's activity result picker and attaches HTML video custom views to the Activity decor view for fullscreen playback. These are MVP hooks and still require device testing, including rotation/back behavior and websites with multiple upload fields.
-
-The initial blocker supports enable/disable and an in-memory host allowlist. It is a small starter domain list only; do not market it as equivalent to Brave Shields, uBlock Origin, or full EasyList support. The next blocker milestone is a tested filter-list parser with explicit source/license attribution, update policy, first-party/third-party request context, and false-positive controls.
-
-
-## Smart Download Library
-The first implementation adds a pure Kotlin classifier and folder planner. Ordinary files are routed to `Kingdom/Files`; common episode filename patterns are grouped under a sanitized series/season path. A stable numeric episode comparator prevents completion time from changing episode order.
-
-This initial integration uses Android DownloadManager and preserves the suggested original filename. It does not yet provide a persistent Room-backed download catalog, editable metadata, artwork/logo display, or a locked vault. Those are separate milestones. The future locked vault must use authenticated encryption with per-file keys protected by Android Keystore and Android biometric/device-credential authentication; a boolean lock flag or hidden directory is not secure file locking.
-
-
-## Persistent Download Library implementation
-A local SQLite helper stores DownloadManager ID, filename, MIME type, source URL, series/season/episode metadata, destination folder and creation timestamp. The browser inserts a row only after Android DownloadManager returns an accepted ID. The in-app library currently renders these persisted metadata rows.
-
-The current library does not yet query live DownloadManager progress/state, open or delete files, cancel downloads, edit series metadata, or show artwork. The `locked` column is reserved metadata only; it does not encrypt or protect the file. Do not expose it as a security feature until the encrypted vault is implemented.
+## CI and release
+GitHub Actions builds debug APK and runs JVM tests. Never commit signing keys, API keys or local.properties.
