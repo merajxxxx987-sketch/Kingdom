@@ -50,10 +50,21 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 
-private val Ink=Color(0xFF101114)
-private val Panel=Color(0xFF1B1D22)
-private val Amber=Color(0xFFFFB21A)
-private val Muted=Color(0xFF9B9DA5)
+private data class KingdomPalette(
+ val background: Color,
+ val panel: Color,
+ val accent: Color,
+ val muted: Color,
+ val text: Color
+)
+private val LocalKingdomPalette=staticCompositionLocalOf {
+ KingdomPalette(Color(0xFF101114),Color(0xFF1B1D22),Color(0xFFFFB21A),Color(0xFF9B9DA5),Color.White)
+}
+private val Ink: Color @Composable get() = LocalKingdomPalette.current.background
+private val Panel: Color @Composable get() = LocalKingdomPalette.current.panel
+private val Amber: Color @Composable get() = LocalKingdomPalette.current.accent
+private val Muted: Color @Composable get() = LocalKingdomPalette.current.muted
+private val TextPrimary: Color @Composable get() = LocalKingdomPalette.current.text
 
 private fun Context.findMainActivity():MainActivity? {
  var current:Context=this
@@ -195,6 +206,7 @@ private fun KingdomApp(){
    }
   }
  }
+ var lightTheme by remember{mutableStateOf(prefs.getBoolean("light_theme",false))}
  var address by remember{mutableStateOf("")}
  var currentUrl by remember{mutableStateOf<String?>(null)}
  var pageProgress by remember{mutableIntStateOf(0)}
@@ -274,7 +286,21 @@ private fun KingdomApp(){
    delay(1500)
   }
  }
- MaterialTheme(colorScheme=darkColorScheme(primary=Amber,onPrimary=Color.Black,background=Ink,surface=Panel,onSurface=Color.White,secondary=Amber)){
+ val palette=if(lightTheme) KingdomPalette(
+  background=Color(0xFFF4F5F7),panel=Color.White,accent=Color(0xFF805400),
+  muted=Color(0xFF62666D),text=Color(0xFF17191D)
+ ) else KingdomPalette(
+  background=Color(0xFF101114),panel=Color(0xFF1B1D22),accent=Color(0xFFFFB21A),
+  muted=Color(0xFF9B9DA5),text=TextPrimary
+ )
+ CompositionLocalProvider(LocalKingdomPalette provides palette) {
+ MaterialTheme(colorScheme=if(lightTheme) lightColorScheme(
+  primary=palette.accent,onPrimary=Color.White,background=palette.background,
+  surface=palette.panel,onSurface=palette.text,secondary=palette.accent
+ ) else darkColorScheme(
+  primary=palette.accent,onPrimary=Color.Black,background=palette.background,
+  surface=palette.panel,onSurface=palette.text,secondary=palette.accent
+ )){
   Surface(Modifier.fillMaxSize(),color=Ink){
    Column(Modifier.fillMaxSize()){
     if(currentUrl!=null){
@@ -489,7 +515,7 @@ private fun KingdomApp(){
       BrowserBackAction.NONE -> Unit
      }
     }
-    Row(Modifier.fillMaxWidth().background(Panel).navigationBarsPadding().padding(7.dp),horizontalArrangement=Arrangement.SpaceAround,verticalAlignment=Alignment.CenterVertically){
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).background(Panel).navigationBarsPadding().padding(7.dp),horizontalArrangement=Arrangement.spacedBy(14.dp),verticalAlignment=Alignment.CenterVertically){
      NavAction("Home",Icons.Default.Home){
       webView?.stopLoading();webView?.clearHistory();tabStore.update(activeTabId,null,"New tab");tabList=tabStore.tabs
       currentUrl=null;address="";pageProgress=0
@@ -527,6 +553,8 @@ private fun KingdomApp(){
    }
   }
  }
+
+  }
 
  if(showTabSwitcher) AlertDialog(
   onDismissRequest={showTabSwitcher=false},
@@ -586,6 +614,13 @@ private fun KingdomApp(){
    Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
     Text("এই সেশনে $blockedCount টি request ব্লক হয়েছে। Common Adblock rules, exception এবং third-party filtering সমর্থিত; সব EasyList option নয়।")
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween,modifier=Modifier.fillMaxWidth()){
+     Text("Light theme")
+     Switch(checked=lightTheme,onCheckedChange={
+      lightTheme=it
+      prefs.edit().putBoolean("light_theme",it).apply()
+     })
+    }
+    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween,modifier=Modifier.fillMaxWidth()){
      Text("Ad blocking")
      Switch(checked=blockerEnabled,onCheckedChange={blockerEnabled=it;blocker.enabled=it})
     }
@@ -634,7 +669,7 @@ private fun KingdomApp(){
   text={
    Column(Modifier.heightIn(max=480.dp).verticalScroll(rememberScrollState())){
     if(readerStatus.isNotBlank()) Text(readerStatus,color=Muted)
-    else Text(readerText,color=Color.White,style=MaterialTheme.typography.bodyLarge)
+    else Text(readerText,color=TextPrimary,style=MaterialTheme.typography.bodyLarge)
    }
   },
   confirmButton={TextButton(onClick={showReader=false}){Text("বন্ধ করুন")}}
@@ -680,7 +715,7 @@ private fun KingdomApp(){
      Card(colors=CardDefaults.cardColors(containerColor=Panel)){
       Column(Modifier.fillMaxWidth().padding(10.dp)){
        if (!item.artworkUrl.isNullOrBlank()) ArtworkThumbnail(item.artworkUrl,artworkCache)
-       Text(item.fileName,color=Color.White,maxLines=2)
+       Text(item.fileName,color=TextPrimary,maxLines=2)
        Text(item.seriesName?.let{series->"$series • "+(item.season?.let{"Season $it • "}?: "")+(item.episode?.let{"Episode $it"}?:"")} ?: "সাধারণ ফাইল",color=Amber,style=MaterialTheme.typography.labelSmall)
        Text(item.relativeFolder,color=Muted,style=MaterialTheme.typography.labelSmall)
        TextButton(onClick={
@@ -893,7 +928,7 @@ private fun HomeScreen(address:String,onAddressChange:(String)->Unit,savedSites:
   Spacer(Modifier.height(22.dp))
   OutlinedTextField(value=address,onValueChange=onAddressChange,modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Paste website link")},trailingIcon={IconButton(onClick={onOpen(address)}){Icon(Icons.Default.OpenInBrowser,"Open")}},keyboardOptions=KeyboardOptions(imeAction=ImeAction.Go),keyboardActions=KeyboardActions(onGo={onOpen(address)}))
   Spacer(Modifier.height(22.dp))
-  Text("YOUR WEBSITES",color=Color.White,style=MaterialTheme.typography.titleMedium)
+  Text("YOUR WEBSITES",color=TextPrimary,style=MaterialTheme.typography.titleMedium)
   Spacer(Modifier.height(12.dp))
   if(savedSites.isEmpty())Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text("এখনো কোনো Website সেভ করা হয়নি।\nলিংক খুলে Bookmark চাপুন।",color=Muted)}
   else LazyVerticalGrid(columns=GridCells.Fixed(2),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
