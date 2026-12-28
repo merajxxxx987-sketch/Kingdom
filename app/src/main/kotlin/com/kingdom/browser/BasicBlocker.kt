@@ -1,25 +1,57 @@
 package com.kingdom.browser
 
 import java.net.URI
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.regex.Pattern
 
 /**
- * Early MVP domain blocker. This is deliberately not advertised as a full
- * EasyList-compatible engine. Rules are exact domains plus subdomains.
+ * Lightweight Adblock Plus-style network filter.
+ * Supports domain anchors, wildcards, separator tokens, exceptions,
+ * common resource types, third-party options and hosts-file entries.
+ * It is not a complete EasyList engine: unsupported options/cosmetic rules
+ * are ignored safely instead of being guessed.
  */
 class BasicBlocker {
-    private val blocked = AtomicInteger(0)
-    private val domains = setOf(
-        "doubleclick.net",
-        "googlesyndication.com",
-        "googleadservices.com",
-        "adservice.google.com",
-        "adnxs.com",
-        "taboola.com",
-        "outbrain.com"
+    private data class Rule(
+        val source: String,
+        val exception: Boolean,
+        val regex: Regex,
+        val thirdParty: Boolean?,
+        val resourceTypes: Set<String>
     )
+
+    private val blocked = AtomicInteger(0)
+    private val rules = java.util.concurrent.CopyOnWriteArrayList<Rule>()
+    private val allowedSites = ConcurrentHashMap.newKeySet<String>()
     @Volatile var enabled: Boolean = true
-    private val allowedSites = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    init {
+        addRules(DEFAULT_RULES)
+    }
+
+    fun addRules(lines: Iterable<String>): Int {
+        var added = 0
+        lines.forEach { line ->
+            parseRule(line)?.let { parsed ->
+                if (rules.none { it.source == parsed.source }) {
+                    rules.add(parsed)
+                    added++
+                }
+            }
+        }
+        return added
+    }
+
+    fun addRule(line: String): Boolean = addRules(listOf(line)) > 0
+
+    fun removeRule(line: String): Boolean {
+        val normalized = line.trim()
+        val found = rules.firstOrNull { it.source == normalized } ?: return false
+        return rules.remove(found)
+    }
+
+    fun customRules(): List<String> = rules.map { it.source }.filterNot { it in DEFAULT_RULES }
 
     fun allowSite(host: String) {
         normalizeHost(host)?.let { allowedSites.add(it) }
@@ -34,17 +66,137 @@ class BasicBlocker {
             allowedSites.any { candidate == it || candidate.endsWith(".$it") }
         } ?: false
 
-    fun shouldBlock(url: String): Boolean {
-        if (!enabled) return false
-        val host = runCatching { URI(url).host?.lowercase() }.getOrNull() ?: return false
-        if (isSiteAllowed(host)) return false
-        val match = domains.any { host == it || host.endsWith(".$it") }
-        if (match) blocked.incrementAndGet()
-        return match
+    fun shouldBlock(url: String): Boolean = shouldBlock(url, null, false, "")
+
+    fun shouldBlock(
+        url: String,
+        firstPartyUrl: String?,
+        isMainFrame: Boolean,
+        acceptHeader: String
+    ): Boolean {
+        if (!enabled || isMainFrame) return false
+        val uri = runCatching { URI(url) }.getOrNull() ?: return false
+        val host = normalizeHost(uri.host ?: return false) ?: return false
+        val firstHost = runCatching { URI(firstPartyUrl.orEmpty()).host }.getOrNull()
+        if (isSiteAllowed(firstHost ?: "")) return false
+        val thirdParty = firstHost.isNullOrBlank() || !isSameSite(host, firstHost)
+        val resource = resourceType(acceptHeader, uri.path.orEmpty())
+        val matching = rules.filter { rule ->
+            rule.regex.containsMatchIn(url) &&
+                (rule.thirdParty == null || rule.thirdParty == thirdParty) &&
+                (rule.resourceTypes.isEmpty() || resource in rule.resourceTypes)
+        }
+        if (matching.any { it.exception }) return false
+        val blockedMatch = matching.any { !it.exception }
+        if (blockedMatch) blocked.incrementAndGet()
+        return blockedMatch
     }
 
     fun blockedCount(): Int = blocked.get()
 
+    private fun parseRule(raw: String): Rule? {
+        var line = raw.trim()
+        if (line.isEmpty() || line.startsWith("!") || line.startsWith("[") ||
+            line.startsWith("@@") && line.length < 4 || line.startsWith("##") ||
+            line.startsWith("#@#") || line.startsWith("#?#") || line.startsWith("##+js")) return null
+
+        // Hosts-file format: 0.0.0.0 ads.example or 127.0.0.1 ads.example
+        val hostEntry = line.split(Regex("\\s+")).let { parts ->
+            if (parts.size >= 2 && (parts[0] == "0.0.0.0" || parts[0] == "127.0.0.1")) parts[1] else null
+        }
+        if (hostEntry != null) line = "||$hostEntry^"
+
+        val exception = line.startsWith("@@")
+        if (exception) line = line.removePrefix("@@")
+        val optionParts = line.split('$', limit = 2)
+        val pattern = optionParts[0].trim()
+        if (pattern.isBlank() || pattern.length > 2000 || pattern.startsWith("/") || pattern.contains("##")) return null
+
+        var thirdParty: Boolean? = null
+        val types = linkedSetOf<String>()
+        if (optionParts.size == 2) {
+            val options = optionParts[1].split(',')
+            for (rawOption in options) {
+                val option = rawOption.trim().lowercase()
+                when (option) {
+                    "third-party" -> thirdParty = true
+                    "~third-party" -> thirdParty = false
+                    "script", "~script", "image", "~image", "stylesheet", "~stylesheet",
+                    "subdocument", "~subdocument", "xmlhttprequest", "~xmlhttprequest",
+                    "font", "~font", "media", "~media", "other", "~other" -> {
+                        val name = option.removePrefix("~")
+                        if (option.startsWith("~")) continue
+                        types.add(name)
+                    }
+                    "document", "popup", "important", "match-case" -> return null
+                    else -> return null
+                }
+            }
+        }
+
+        val regex = compilePattern(pattern) ?: return null
+        return Rule(raw.trim(), exception, regex, thirdParty, types)
+    }
+
+    private fun compilePattern(pattern: String): Regex? = runCatching {
+        val out = StringBuilder()
+        var index = 0
+        if (pattern.startsWith("||")) {
+            out.append("^(?:https?:)?//(?:[^/]*\\.)?")
+            index = 2
+        } else if (pattern.startsWith("|")) {
+            out.append("^")
+            index = 1
+        }
+        while (index < pattern.length) {
+            when (val char = pattern[index]) {
+                '*' -> out.append(".*")
+                '^' -> out.append("(?:[^A-Za-z0-9_.%-]|$)")
+                '|' -> out.append("$")
+                else -> {
+                    if (char in ".?+()[]{}\\\\") out.append('\\')
+                    out.append(char)
+                }
+            }
+            index++
+        }
+        Regex(out.toString(), RegexOption.IGNORE_CASE)
+    }.getOrNull()
+
     private fun normalizeHost(host: String): String? =
-        host.trim().lowercase().takeIf { it.isNotBlank() && !it.contains("/") && !it.contains(":") }
+        host.trim().lowercase().trimEnd('.').takeIf {
+            it.isNotBlank() && it.length <= 253 && !it.contains('/') && !it.contains(':')
+        }
+
+    private fun isSameSite(host: String, firstParty: String): Boolean {
+        val a = normalizeHost(host) ?: return false
+        val b = normalizeHost(firstParty) ?: return false
+        return a == b || a.endsWith(".$b") || b.endsWith(".$a")
+    }
+
+    private fun resourceType(accept: String, path: String): String {
+        val value = accept.lowercase()
+        return when {
+            "image/" in value || path.matches(Regex("(?i).*\\.(png|jpe?g|gif|webp|svg|ico)$")) -> "image"
+            "text/css" in value -> "stylesheet"
+            "javascript" in value || "ecmascript" in value -> "script"
+            "font/" in value || "application/font" in value || path.matches(Regex("(?i).*\\.(woff2?|ttf|otf)$")) -> "font"
+            "audio/" in value || "video/" in value || path.matches(Regex("(?i).*\\.(mp4|webm|mp3|m4a)$")) -> "media"
+            "text/html" in value -> "subdocument"
+            "application/json" in value || "xmlhttprequest" in value -> "xmlhttprequest"
+            else -> "other"
+        }
+    }
+
+    companion object {
+        private val DEFAULT_RULES = listOf(
+            "||doubleclick.net^",
+            "||googlesyndication.com^",
+            "||googleadservices.com^",
+            "||adservice.google.com^",
+            "||adnxs.com^",
+            "||taboola.com^",
+            "||outbrain.com^"
+        )
+    }
 }
