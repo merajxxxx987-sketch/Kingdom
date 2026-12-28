@@ -361,18 +361,18 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 ## Branding and project status refresh — 2026-12-28
 - Added an adaptive Android launcher icon (dark navy shield, warm gold crown mark) with round and standard launcher resources, and connected both icon variants in AndroidManifest.xml.
 - Updated README status to describe the actual feature set, explicitly disclose the Android System WebView engine choice, and distinguish CI validation from physical-device testing.
-- Light/dark palette behavior, a full accessibility pass, complete Chromium embedding, encrypted vault, full EasyList compatibility, and Redmi 13C device testing remain open work. The current UI still uses a dark palette rather than a fully implemented user-selectable light/dark theme.
+- At the time of this checkpoint, selectable light/dark theme, full accessibility, encrypted vault, full EasyList compatibility, and Redmi 13C device testing remained open. The theme gap was subsequently closed in the Theme implementation follow-up below. The current engine decision is Android System WebView rather than a separately bundled Chromium fork.
 - Launcher resource and documentation commits are on `feature/browser-foundation`; the latest branch-head CI is queued/running and must pass before this batch is considered build-verified.
 
 
 ## Corrective engineering checkpoint — 2026-12-28
 - The earlier phase checkboxes above are historical planning notes and are not a reliable live status ledger; use this corrective checkpoint and the README status for the current implementation state.
-- Confirmed UI gap: MainActivity currently applies a hard-coded darkColorScheme and fixed dark palette. A user-selectable light/dark theme is NOT implemented. The README has been corrected to avoid claiming otherwise.
+- Historical finding at this checkpoint: MainActivity then used a hard-coded darkColorScheme. This specific gap was resolved by the later Theme implementation follow-up below; the README now accurately describes the selectable theme.
 - Confirmed CI state before this checkpoint: push run 52271993118 and pull-request run 52272002757 both reached the "Build debug APK" step and remained in progress; unit tests had not started. GitHub did not yet expose job logs while those steps were running. No latest-head CI success is claimed.
 - Filter cache rollback hardening: if both rename and copy restoration fail, the old cache backup is now deliberately retained on disk rather than deleted in the finally block. This protects the only remaining copy for manual recovery. The new change requires its own CI and fault-injection test coverage.
-- Still not release-ready: independent bundled Chromium engine, encrypted private vault, full filter-list compatibility, full light/dark theme, complete accessibility pass, robust private-tab UX, backup/restore, and physical-device validation are outstanding.
+- Still not release-ready: encrypted private vault, full filter-list compatibility, complete accessibility pass, robust private-tab UX, backup/restore, and physical-device validation are outstanding. A separately bundled Chromium fork is not part of the chosen WebView architecture.
 - Physical-device-only acceptance tests cannot be completed by GitHub Actions. They must be run on the target Redmi 13C (or equivalent Android device) before release.
-- Next: verify CI on the newest branch head; add deterministic tests for transactional filter-cache rollback; correct any failing tests/build issues; then implement the theme toggle without changing the agreed layout direction.
+- Next: verify CI on the newest branch head; add deterministic tests for transactional filter-cache rollback; correct any failing tests/build issues; then continue accessibility and physical-device validation.
 
 
 ## Theme implementation follow-up — 2026-12-28
@@ -389,3 +389,8 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - The matching push workflow run 52271993118 for the same branch-head commit later completed successfully, including both debug APK assembly and JVM unit tests. This confirms the PR failure was transient dependency throttling, not proof of a source-code compile failure.
 - Updated `.github/workflows/android-ci.yml`: CI now runs on pushes to main/feature branches and manual dispatch, rather than also launching a duplicate pull-request build for the same push. Superseded builds on the same ref are cancelled. APK build and unit-test commands each have up to three bounded attempts with short cooldowns for transient dependency-service failures.
 - Workflow hardening commit: d4d4d3cc9b2be720653560ffcd5ec147d002a733. The next CI run must validate this workflow change and the latest browser code; do not use the earlier successful run as proof for later commits.
+
+
+## Final documentation alignment — 2026-12-28
+- README and architecture notes now agree that the user-selectable Light theme is implemented and that Android System WebView is the deliberate Chromium-based engine choice for the low-memory-first release.
+- A separately bundled Chromium fork is documented as intentionally out of scope, not an unresolved blocker. Private browsing with isolated cookies/storage remains unavailable; session persistence exclusion alone is not incognito mode.
