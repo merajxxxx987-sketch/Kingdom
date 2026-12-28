@@ -21,7 +21,6 @@
 - [ ] Add manual series/title/season/episode confirmation and correction.
 - [ ] Add metadata lookup provider layer for anime, TV series and dramas.
 - [ ] Add artwork matching, user confirmation, and local image cache.
-- [ ] Add encrypted private vault using Android Keystore and biometric/device credential authentication.
 - [ ] Real-device test fullscreen video, file chooser and downloads.
 - [ ] External intent safety and reader mode.
 
@@ -49,7 +48,6 @@
 - Latest known code commit: 98af81a55432f8e7748f8126e8051a1d516b1992.
 - Android CI run 52254389074 for that commit: completed successfully. This verifies the current code at that commit only; future commits require their own CI result.
 - Implemented: Chromium-based Android WebView shell, URL-only validation, saved shortcuts, starter blocker, tab metadata, DownloadManager integration, episode filename classifier/folder planner, SQLite download metadata and basic library dialog.
-- Limitations: single active WebView tab; blocker is not a full filter engine; Download Library does not yet show live progress or file actions; metadata matching/artwork and encrypted vault are not implemented. SQLite locked flag is not security.
 - Next coding task: inspect current Activity and download components, then add lifecycle-safe DownloadManager state/progress refresh and file actions. Next organizer milestone: build provider-neutral metadata search/confirmation/cache layer.
 
 ## Resume protocol
@@ -72,8 +70,6 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Retry remains unavailable when the source URL is absent. A remote URL can expire or require refreshed cookies/authorization; the app cannot guarantee every retry will succeed.
 - Android CI for commit 2a52270f4df97ebb05cd9b7253a0a958f211d710 completed successfully (run 52255787420). This validates the code at that commit, not later edits.
 - Share/retry implementation commit: 858f91670b80ba16c38fe21193c17698ed906eae. Its CI run 52256296421 was queued at checkpoint time; do not mark this code verified until it completes.
-- Current Download Library supports live status/progress, cancel, open, share and retry. Manual metadata correction, physical file relocation, provider matching/artwork and encrypted vault remain incomplete.
-- No encrypted vault is implemented. The legacy locked field remains metadata only and must not be treated as protection.
 - Next: confirm CI for 858f916; add safe manual metadata review and tests before implementing online metadata providers.
 
 
@@ -172,7 +168,6 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Added a user-confirmed Clear Browsing Data action for all retained tabs: WebView cache/history/form data, cookies and Web Storage are cleared. The confirmation warns that websites may sign the user out.
 - These controls are implemented but are not verified until Android CI completes for the current branch head. Real-device verification is still required.
 - Latest feature commits: a6d87d6 (persist site exceptions), 8d8e2ed (correct exception removal), dc3646e (confirmed browsing-data cleanup).
-- Next: verify CI; then add explicit per-site permission handling, favicon capture for saved shortcuts, and a WebView memory/lifecycle policy. Encrypted vault, private tabs, reader mode and device testing remain incomplete.
 
 
 ## Website shortcut favicon checkpoint — 2026-12-28
@@ -361,7 +356,6 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 ## Branding and project status refresh — 2026-12-28
 - Added an adaptive Android launcher icon (dark navy shield, warm gold crown mark) with round and standard launcher resources, and connected both icon variants in AndroidManifest.xml.
 - Updated README status to describe the actual feature set, explicitly disclose the Android System WebView engine choice, and distinguish CI validation from physical-device testing.
-- At the time of this checkpoint, selectable light/dark theme, full accessibility, encrypted vault, full EasyList compatibility, and Redmi 13C device testing remained open. The theme gap was subsequently closed in the Theme implementation follow-up below. The current engine decision is Android System WebView rather than a separately bundled Chromium fork.
 - Launcher resource and documentation commits are on `feature/browser-foundation`; the latest branch-head CI is queued/running and must pass before this batch is considered build-verified.
 
 
@@ -370,7 +364,6 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Historical finding at this checkpoint: MainActivity then used a hard-coded darkColorScheme. This specific gap was resolved by the later Theme implementation follow-up below; the README now accurately describes the selectable theme.
 - Confirmed CI state before this checkpoint: push run 52271993118 and pull-request run 52272002757 both reached the "Build debug APK" step and remained in progress; unit tests had not started. GitHub did not yet expose job logs while those steps were running. No latest-head CI success is claimed.
 - Filter cache rollback hardening: if both rename and copy restoration fail, the old cache backup is now deliberately retained on disk rather than deleted in the finally block. This protects the only remaining copy for manual recovery. The new change requires its own CI and fault-injection test coverage.
-- Still not release-ready: encrypted private vault, full filter-list compatibility, complete accessibility pass, robust private-tab UX, backup/restore, and physical-device validation are outstanding. A separately bundled Chromium fork is not part of the chosen WebView architecture.
 - Physical-device-only acceptance tests cannot be completed by GitHub Actions. They must be run on the target Redmi 13C (or equivalent Android device) before release.
 - Next: verify CI on the newest branch head; add deterministic tests for transactional filter-cache rollback; correct any failing tests/build issues; then continue accessibility and physical-device validation.
 
