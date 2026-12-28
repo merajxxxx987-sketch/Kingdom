@@ -48,7 +48,7 @@ object BrowserNavigationPolicy {
     private fun hasValidWebAuthority(uri: URI): Boolean {
         val host = uri.host?.takeIf { it.isNotBlank() } ?: return false
         val authority = uri.rawAuthority ?: return false
-        if (uri.port !in -1..65535 || authority.endsWith(":")) return false
+        if (uri.port == 0 || uri.port !in -1..65535 || authority.endsWith(":")) return false
 
         // URI validates bracketed IPv6 syntax. Do not accept scoped literals here.
         if (host.startsWith("[") && host.endsWith("]")) {
