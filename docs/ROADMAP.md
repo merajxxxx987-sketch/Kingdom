@@ -328,3 +328,10 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - DNS host validation uses the platform IDN ASCII rules without performing DNS/network lookups; bracketed IPv6 literals remain supported.
 - Added regression tests for valid IPv6/standard ports and malformed authorities/ports, plus whitespace and download-port rejection.
 - This remains a URL syntax/authority check, not a full browser security audit. Latest branch-head CI and physical-device navigation tests are required before validation.
+
+
+## Fullscreen video window-state cleanup — 2026-12-28
+- Fullscreen video now records and restores the decor view's previous system-UI visibility flags instead of always forcing system bars visible on exit.
+- The Activity preserves any pre-existing keep-screen-on setting and temporarily keeps the display awake only while a custom fullscreen video view is active.
+- Fullscreen state is cleared before notifying WebView's custom-view callback to make callback re-entry harmless; missing decor containers reject the fullscreen request cleanly.
+- Build/test verification and physical orientation, Back, app-backgrounding and repeated enter/exit tests remain pending.
