@@ -45,3 +45,7 @@ No full Chromium fork, Chrome extensions, VPN, DRM/paywall bypass, forced news f
 
 ### Download Library status checkpoint
 The current library displays Android DownloadManager state and available byte progress while open. It supports cancelling active/pending downloads and opening completed downloads through Android's content URI. Status polling stops when the dialog is closed. Share, retry and manual metadata correction are still planned; this is not yet a complete download manager.
+
+
+## Current metadata organizer behavior
+The manual media editor can query AniList (with Jikan/Kitsu fallback) for anime or TVmaze for series. It displays ranked candidates with provider and confidence labels. The user must select a candidate and press Save before provider metadata is stored. Search sends only a title string, never the downloaded file. Provider artwork URLs are stored as references but are not yet cached or displayed. Metadata lookup requires an internet connection; existing download organization remains local/offline.
