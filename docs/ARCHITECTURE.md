@@ -71,3 +71,7 @@ The browser serializes a versioned snapshot of non-private tab metadata (stable 
 This is intentionally a lightweight subset, not a full EasyList engine. Cosmetic rules/scriptlets and unsupported options (including domain-scoped rules) are ignored. The parser must not claim compatibility beyond the covered syntax. Filter lists are external data and should be treated as untrusted input; matching uses bounded line length and compiled regular expressions.
 
 Rule memory is capped at 30,000 compiled rules; individual rule lines over 2,000 characters are rejected. Updates build an immutable rule snapshot so WebView interception reads remain low-contention.
+
+
+## Privacy controls
+Per-site ad-block exceptions are stored in app-private preferences and reloaded into the request filter on startup. The current-site Privacy Shield action toggles the exception and persists the updated set. Clear Browsing Data is destructive and requires confirmation; it clears WebView cache/history/form data for retained tabs, cookies and Web Storage. It may sign users out of websites. This does not clear DownloadManager files or the Download Library database.
