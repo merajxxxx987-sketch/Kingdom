@@ -34,8 +34,7 @@ This is CI verification only. It does not prove installation, runtime behavior, 
 
 ## Important limitations — not release-ready
 
-- **Private Vault is not implemented.** The legacy `locked` database field is metadata only; it does not encrypt or protect files.
-- **True Incognito is not implemented.** Excluding a private tab from saved session metadata is not isolated cookies, cache or web storage.
+- **Incognito implementation is awaiting CI and device validation.** It uses a dedicated Android process and WebView data-directory suffix on Android 9+; private cookies, cache, history and Web Storage are cleared when the window closes. It does not hide traffic from websites or network providers.
 - Backup/restore v1 is implemented for bookmarks, theme, blocker enabled state, custom rules and site allowlist. It excludes cookies, passwords, browsing history, tabs, downloads and downloaded file contents. Import validates the complete file before changing app preferences.
 - The blocker supports a useful subset of network rules, not complete EasyList/EasyPrivacy compatibility; cosmetic and scriptlet rules are not supported.
 - TMDb is not integrated. Artwork attribution UI and provider-term review remain open.
@@ -60,7 +59,7 @@ On the Redmi 13C, verify:
 1. Review remaining DownloadManager calls and UI coroutine cancellation behavior; confirm no database access remains on the main thread.
 2. Add focused lifecycle/stress tests around tab/WebView registration, trimming and disposal.
 3. Fix any issues found in code review, then run CI on the exact branch head.
-4. Design Vault and Incognito as separate security features before implementation; do not reuse the current metadata-only lock or session exclusion as a substitute.
+4. Verify Incognito process/profile isolation, close-time cleanup and repeated launch behavior on Android 9+ devices.
 5. Complete device testing before release or signing.
 
 ## Repository safety
