@@ -49,3 +49,8 @@ The current library displays Android DownloadManager state and available byte pr
 
 ## Current metadata organizer behavior
 The manual media editor can query AniList (with Jikan/Kitsu fallback) for anime or TVmaze for series. It displays ranked candidates with provider and confidence labels. The user must select a candidate and press Save before provider metadata is stored. Search sends only a title string, never the downloaded file. Provider artwork URLs are stored as references but are not yet cached or displayed. Metadata lookup requires an internet connection; existing download organization remains local/offline.
+
+
+## Artwork and tab behavior
+Confirmed provider artwork URLs may be cached locally and shown as thumbnails in Download Library. Cache files are temporary and can be removed by Android; the app can fetch them again when online. Artwork downloads are HTTPS-only, size-bounded, and limited to common raster image formats.
+The browser now supports up to eight in-memory tabs with new, switch, and close controls. Each tab retains its WebView page state while the app process remains alive. Tab sessions are not yet restored after process death. Private browsing is not yet implemented even though the tab metadata model has a private flag.
