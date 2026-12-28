@@ -93,8 +93,9 @@ private fun KingdomApp(){
  var pageProgress by remember{mutableIntStateOf(0)}
  var blockedCount by remember{mutableIntStateOf(0)}
  var showShield by remember{mutableStateOf(false)}
+ var blockerEnabled by remember{mutableStateOf(true)}
  var webView by remember{mutableStateOf<WebView?>(null)}
- val blocker=remember{BasicBlocker()}
+ val blocker=remember{BasicBlocker()}.also{it.enabled=blockerEnabled}
  MaterialTheme(colorScheme=darkColorScheme(primary=Amber,onPrimary=Color.Black,background=Ink,surface=Panel,onSurface=Color.White,secondary=Amber)){
   Surface(Modifier.fillMaxSize(),color=Ink){
    Column(Modifier.fillMaxSize()){
@@ -162,7 +163,23 @@ private fun KingdomApp(){
    }
   }
  }
- if(showShield)AlertDialog(onDismissRequest={showShield=false},title={Text("Privacy Shield")},text={Text("এই সেশনে $blockedCount টি matching request ব্লক হয়েছে। এটি প্রাথমিক domain filter; পূর্ণ filter-list engine এখনো তৈরি হয়নি।")},confirmButton={TextButton(onClick={showShield=false}){Text("ঠিক আছে")}})
+ if(showShield)AlertDialog(
+  onDismissRequest={showShield=false},
+  title={Text("Privacy Shield")},
+  text={
+   Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
+    Text("এই সেশনে $blockedCount টি matching request ব্লক হয়েছে। এটি প্রাথমিক domain filter; পূর্ণ filter-list engine এখনো তৈরি হয়নি।")
+    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween,modifier=Modifier.fillMaxWidth()){
+     Text("Ad blocking")
+     Switch(checked=blockerEnabled,onCheckedChange={blockerEnabled=it;blocker.enabled=it})
+    }
+    TextButton(onClick={
+     currentUrl?.let{url->runCatching{java.net.URI(url).host}.getOrNull()?.let{host->blocker.allowSite(host);Toast.makeText(context,"এই সাইটের জন্য blocker bypass করা হয়েছে",Toast.LENGTH_SHORT).show()}}
+    }){Text("এই ওয়েবসাইটে Blocker বন্ধ করুন")}
+   }
+  },
+  confirmButton={TextButton(onClick={showShield=false}){Text("বন্ধ করুন")}}
+ )
 }
 
 private fun openAddress(context:Context,value:String,view:WebView?){
