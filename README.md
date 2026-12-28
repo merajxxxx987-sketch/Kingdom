@@ -6,7 +6,7 @@ A Chromium-based Android browser focused on clean media browsing, privacy, downl
 
 ## Product direction
 
-- Chromium-based browsing through Android System WebView (the initial engine).
+- Browsing through Android System WebView, which is Chromium-based; the app does not bundle an independent Chromium engine.
 - Built-in, configurable content blocker using network request filtering and maintained filter lists.
 - URL-only address entry by default: typed search phrases are not submitted to a search engine.
 - Website Library with saved site icons, titles, URLs, and quick launch.
@@ -40,14 +40,16 @@ Android System WebView is Chromium-based but is not the full desktop Chrome brow
 - `docs/ROADMAP.md` — staged implementation and acceptance criteria.
 - `app/` — Android application (to be scaffolded in the implementation phase).
 
-## Status
+## Status (2026-12-28)
 
-- Product specification, architecture, and roadmap are documented.
-- Android Compose project scaffold and an initial WebView browser shell have been committed to `feature/browser-foundation`.
-- Initial DownloadManager, fullscreen video callback, web file chooser, blocker enable/disable and in-memory per-site allowlist are implemented as early features.
-- JVM tests cover URL validation, starter blocker matching/allowlist, and tab metadata state.
-- URL-only entry, local website shortcuts, a starter domain blocker, and a basic DownloadManager hook are present as early implementation work.
-- GitHub Actions workflow is defined, but no run is currently visible; build success is not verified.
-- True multi-tab management, robust filter lists, persistent per-site settings, full permissions UX, private browsing, and several advanced features remain incomplete. Fullscreen and file chooser code still need device validation.
+- Active implementation branch: `feature/browser-foundation`; work is kept separate from `main`.
+- The browser shell includes URL-only navigation, saved-site shortcuts, up to eight UI tabs, private-tab session exclusion, light/dark presentation, a basic reader view, request filtering, DownloadManager integration, media metadata suggestions, and fullscreen video handling.
+- Navigation and download URLs use a shared strict HTTP(S) policy. Restored sessions now apply the same validation before reloading saved URLs.
+- Filter subscriptions are cached privately and refreshed as a staged update with rollback protection. The blocker is intentionally a lightweight subset, not a complete EasyList-compatible engine.
+- Download retry validates the stored URL and reuses the current user-agent and available cookies; expiring or POST-only URLs may still fail.
+- An adaptive Kingdom Browser launcher icon is included.
+- JVM tests and Android CI are active. CI results must be checked against the latest branch-head commit; earlier successful runs do not certify later changes.
+- The app currently uses the Android System WebView provider (Chromium-based), not a separately bundled Chromium engine. Full Chromium embedding remains an architectural decision and is not implemented.
+- Physical-device validation on low-memory phones, including rapid tab switching, background memory trimming, download edge cases, fullscreen/orientation, and UI responsiveness, remains required.
 
-This is an early development build, not a release-ready browser or APK.
+This repository is still an engineering build, not a release-ready APK. Do not treat CI success as a substitute for testing on the target phone.
