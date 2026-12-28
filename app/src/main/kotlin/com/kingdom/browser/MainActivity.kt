@@ -136,7 +136,7 @@ class MainActivity:ComponentActivity(){
  }
  override fun onTrimMemory(level:Int){
   super.onTrimMemory(level)
-  if(level>=ComponentActivity.TRIM_MEMORY_RUNNING_LOW) BrowserWebViewMemoryManager.trimBackgroundTabs()
+  if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) BrowserWebViewMemoryManager.trimBackgroundTabs()
  }
  override fun onLowMemory(){super.onLowMemory();BrowserWebViewMemoryManager.trimBackgroundTabs()}
  override fun onDestroy(){
@@ -217,7 +217,6 @@ private fun KingdomApp(){
  }
  DisposableEffect(Unit) {
   onDispose {
-   BrowserWebViewMemoryManager.views.clear()
    tabWebViews.values.toList().forEach { view ->
     runCatching { view.stopLoading(); view.webChromeClient=null; view.webViewClient=null; view.destroy() }
    }
