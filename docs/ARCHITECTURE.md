@@ -37,11 +37,8 @@ The filename parser is the first source of evidence, not the final authority. Ex
 
 API keys must not be hard-coded or committed. AniList/Jikan/Kitsu are candidate anime metadata sources; API terms and rate limits must be respected. TVmaze/TMDb usage and attribution/licensing must be reviewed before release.
 
-## Locked Vault
-A metadata flag or hidden folder is not protection. Use authenticated encryption with random per-file keys wrapped by Android Keystore; unlock through Android biometric/device credential. Define recovery and uninstall behavior before shipping.
-
 ## Data and testing
-Keep browsing and the download library useful offline. Unit-test filename parsing, title normalization, candidate ranking, season/episode sorting, migration and path sanitization. Instrument-test DownloadManager lifecycle, file actions, artwork cache and biometric vault. Avoid network calls on the UI thread.
+Keep browsing and the download library useful offline. Unit-test filename parsing, title normalization, candidate ranking, season/episode sorting, migration and path sanitization. Instrument-test DownloadManager lifecycle, file actions and artwork cache. Avoid network calls on the UI thread.
 
 ## CI and release
 GitHub Actions builds debug APK and runs JVM tests. Never commit signing keys, API keys or local.properties.
@@ -105,4 +102,4 @@ Top-level navigation remains restricted to valid HTTP(S) URLs. Only explicit `te
 - Tab metadata persistence and strict URL restore validation are implemented. Full WebView history/form/session restoration is not. Private-tab persistence exclusion exists, but a user-facing private mode with isolated cookies/storage is not implemented and must not be advertised as incognito.
 - Light/dark theme selection is implemented and persisted. Accessibility/contrast testing and physical-device checks remain open.
 - The filter engine remains a tested syntax subset, not full EasyList compatibility. Transactional update rollback now preserves the backup file if restoration itself fails.
-- Encrypted vault, file relocation/secure storage, backup/restore, full accessibility and target-device release testing remain outstanding.
+- File relocation, backup/restore, full accessibility and target-device release testing remain outstanding.
