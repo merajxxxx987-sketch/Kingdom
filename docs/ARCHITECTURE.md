@@ -49,3 +49,8 @@ GitHub Actions builds debug APK and runs JVM tests. Never commit signing keys, A
 
 ## Download Library status and actions checkpoint
 The Compose Download Library polls Android DownloadManager only while its dialog is visible. Queries run on Dispatchers.IO and map platform states to Waiting/Downloading/Paused/Completed/Failed/Unknown with a percentage when total bytes are known. Active downloads can be cancelled with DownloadManager.remove; completed downloads open through getUriForDownloadedFile and an ACTION_VIEW intent with read permission. The UI does not assume every MIME type has a handler. Share/retry and manual metadata correction are still planned.
+
+
+## Live metadata provider adapters
+`MediaMetadataRepository` performs title-only HTTP lookups on Dispatchers.IO. Anime search uses AniList GraphQL first and queries Jikan then Kitsu only when the preceding provider has no candidates. TV-series search uses TVmaze. Requests use finite connect/read timeouts, JSON headers and a descriptive User-Agent; cancellation is rethrown rather than converted into a provider warning. No downloaded media bytes are uploaded.
+Provider results are converted into the provider-neutral candidate model, ranked locally, and displayed for explicit user selection. The app persists provider ID, canonical title, year and artwork URL reference only after the user selects a candidate and saves the editor. Schema v2 migration adds nullable columns without dropping existing downloads. Artwork fetching/caching and TMDb integration remain future work.
