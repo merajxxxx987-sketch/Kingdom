@@ -411,12 +411,15 @@ private fun KingdomApp(){
          // leaving the callback so background encoding never races WebView reuse.
          val scale=minOf(1f,128f/maxOf(source.width,source.height).coerceAtLeast(1))
          val iconCopy=runCatching{
-          android.graphics.Bitmap.createScaledBitmap(
+          val scaled=android.graphics.Bitmap.createScaledBitmap(
            source,
            (source.width*scale).toInt().coerceAtLeast(1),
            (source.height*scale).toInt().coerceAtLeast(1),
            true
           )
+          val copy=scaled.copy(android.graphics.Bitmap.Config.ARGB_8888,false)
+          if(scaled!==source && scaled!==copy && !scaled.isRecycled)scaled.recycle()
+          copy
          }.getOrNull()?:return
          faviconScope.launch(Dispatchers.IO){
           try{
@@ -429,9 +432,12 @@ private fun KingdomApp(){
            prefs.edit().putString("favicon_$hash",file.name).apply()
            dir.listFiles()?.sortedByDescending{it.lastModified()}?.drop(64)?.forEach{it.delete()}
            val decoded=android.graphics.BitmapFactory.decodeFile(file.absolutePath)
-           if(decoded!=null && savedSites.contains(pageUrl)){
-            withContext(Dispatchers.Main){siteIcons[pageUrl]=decoded}
-           }else decoded?.recycle()
+           if(decoded!=null){
+            withContext(Dispatchers.Main){
+             if(savedSites.contains(pageUrl))siteIcons[pageUrl]=decoded
+             else decoded.recycle()
+            }
+           }
           }catch(_:Exception){
            // A favicon is optional; a failed cache write must never affect navigation.
           }finally{
