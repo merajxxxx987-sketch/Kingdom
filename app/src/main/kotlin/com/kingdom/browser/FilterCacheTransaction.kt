@@ -54,3 +54,21 @@ internal object FilterCacheTransaction {
         }
     }
 }
+
+
+internal fun validateFilterPayload(bytes: ByteArray) {
+    require(bytes.isNotEmpty()) { "Filter subscription is empty" }
+    val text = bytes.toString(Charsets.UTF_8)
+    require('\u0000' !in text) { "Filter subscription contains binary data" }
+    val trimmed = text.trimStart()
+    require(
+        !trimmed.startsWith("<!doctype html", ignoreCase = true) &&
+            !trimmed.startsWith("<html", ignoreCase = true)
+    ) { "Filter server returned an HTML page instead of a subscription" }
+    val hasUsableRule = text.lineSequence().any { raw ->
+        val line = raw.trim()
+        line.startsWith("||") || line.startsWith("@@||") || line.startsWith("|") ||
+            line.startsWith("0.0.0.0 ") || line.startsWith("127.0.0.1 ")
+    }
+    require(hasUsableRule) { "Filter subscription contains no recognizable network rules" }
+}
