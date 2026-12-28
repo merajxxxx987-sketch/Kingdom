@@ -55,6 +55,6 @@ Android System WebView is Chromium-based but is not the full desktop Chrome brow
 
 ## Release status
 
-This repository is still an engineering build, not a release-ready APK. True isolated Incognito, encrypted Vault, backup/restore, full EasyList compatibility, physical download relocation and complete accessibility validation remain unfinished. The Download Library `locked` field is metadata only and provides no file protection.
+This repository is still an engineering build, not a release-ready APK. True isolated Incognito, backup/restore, full EasyList compatibility, physical download relocation and complete accessibility validation remain unfinished. Download Library metadata does not encrypt or protect files.
 
 Do not treat CI success as a substitute for testing on the target phone. See [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md) for the exact acceptance checklist and remaining risks.
