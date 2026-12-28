@@ -361,7 +361,12 @@ private fun KingdomApp(){
      HomeScreen(address,{address=it},savedSites,siteIcons,{raw->
       val url=UrlValidator.normalize(raw)
       if(url==null)Toast.makeText(context,"সার্চ নয়, সম্পূর্ণ Website URL দিন",Toast.LENGTH_SHORT).show()
-      else{tabStore.update(activeTabId,url,url);tabList=tabStore.tabs;currentUrl=url;address=url}
+      else{
+       tabStore.update(activeTabId,url,url);tabList=tabStore.tabs
+       val retained=tabWebViews[activeTabId]
+       if(retained!=null){webView=retained;retained.loadUrl(url)}
+       currentUrl=url;address=url
+      }
      })
     }
     Row(Modifier.fillMaxWidth().background(Panel).navigationBarsPadding().padding(7.dp),horizontalArrangement=Arrangement.SpaceAround,verticalAlignment=Alignment.CenterVertically){
