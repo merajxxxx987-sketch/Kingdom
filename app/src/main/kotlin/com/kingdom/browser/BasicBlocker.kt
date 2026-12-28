@@ -109,8 +109,8 @@ class BasicBlocker {
     private fun parseRule(raw: String): Rule? {
         var line = raw.trim()
         if (line.isEmpty() || line.startsWith("!") || line.startsWith("[") ||
-            line.startsWith("@@") && line.length < 4 || line.startsWith("##") ||
-            line.startsWith("#@#") || line.startsWith("#?#") || line.startsWith("##+js")) return null
+            line.startsWith("@@") && line.length < 4 || line.contains("##") ||
+            line.contains("#@#") || line.contains("#?#") || line.contains("#$#") || line.startsWith("##+js")) return null
 
         // Hosts-file format: 0.0.0.0 ads.example or 127.0.0.1 ads.example
         val hostEntry = line.split(Regex("\\s+")).let { parts ->
