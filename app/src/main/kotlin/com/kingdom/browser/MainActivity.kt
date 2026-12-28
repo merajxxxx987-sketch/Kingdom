@@ -361,7 +361,9 @@ private fun KingdomApp(){
           }
          }
         }
-        override fun onProgressChanged(view:WebView?,newProgress:Int){pageProgress=newProgress}
+        override fun onProgressChanged(view:WebView?,newProgress:Int){
+         if(activeTabId==selectedTabId && view===webView){pageProgress=newProgress}
+        }
         override fun onShowFileChooser(view:WebView?,filePathCallback:ValueCallback<Array<Uri>>?,fileChooserParams:FileChooserParams?):Boolean{
          if(filePathCallback==null || fileChooserParams==null)return false
          val activity=context.findMainActivity()
@@ -388,7 +390,7 @@ private fun KingdomApp(){
          val relativePath=plan.relativeFolder+"/"+plan.fileName
          val req=DownloadManager.Request(uri).setMimeType(mimeType).addRequestHeader("User-Agent",userAgent)
          CookieManager.getInstance().getCookie(url)?.takeIf{it.isNotBlank()}?.let{req.addRequestHeader("Cookie",it)}
-          .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+         req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
           .setTitle(plan.fileName).setDescription(if(plan.episode!=null) "Series: "+(plan.seriesName?:"Unsorted Series") else "Kingdom file")
           .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,relativePath)
          val dmId=(ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
@@ -518,7 +520,14 @@ private fun KingdomApp(){
        TextButton(onClick={
         val removed=tabStore.close(tab.id)
         if(removed!=null) {BrowserWebViewMemoryManager.unregister(tab.id);tabWebViews.remove(tab.id)?.let { view ->
-         runCatching { view.stopLoading();view.webChromeClient=null;view.webViewClient=WebViewClient();view.destroy() }
+         runCatching {
+          view.stopLoading()
+          view.webChromeClient=null
+          view.webViewClient=WebViewClient()
+          view.removeAllViews()
+          (view.parent as? ViewGroup)?.removeView(view)
+          view.destroy()
+         }
         }}
         tabList=tabStore.tabs
         selectedTabId=tabStore.selected.id
