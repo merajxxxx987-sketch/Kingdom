@@ -252,3 +252,7 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Optimized ad-block request matching to iterate an immutable rule snapshot without allocating a temporary filtered list for every subresource request. Exception rules still override matching block rules.
 - Commits: 1dd3908 (initial Back handler), 53ebd72 (back policy), 478803d (back policy tests), 75acdca (request-path allocation reduction).
 - Verification pending: newest Android CI build and JVM tests must pass. Physical Android Back, gesture navigation, video fullscreen, tab-switch and low-memory behavior still require device testing.
+
+- Follow-up history fix: WebViewClient.doUpdateVisitedHistory increments a Compose-observed navigation revision and updates the active tab URL. This makes same-URL pushState/hash/history changes refresh the Android Back decision instead of incorrectly falling through to Home.
+- Download cancellation now removes its Download Library metadata row after asking DownloadManager to remove the active task; previously the stale row could remain with no matching DownloadManager status.
+- Follow-up commits: cd9fb3d (history revision), 9ef71c7 (cancelled-download cleanup). Latest CI remains pending.
