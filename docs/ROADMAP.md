@@ -262,3 +262,11 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Added DownloadOrganizer.safeFileName: strips path components, replaces separators/control characters, trims unsafe leading/trailing dots and caps the filename length. Both the first DownloadManager destination and SQLite metadata now use the sanitized name, so Retry uses the same safe value.
 - Added a regression test for traversal-like slash/backslash filenames. Commits: 1452e7a (sanitizer), c121881 (persist safe name), 2fc4602 (Kotlin escape correction), 7aca59f (regression test).
 - Android CI for the latest branch head is pending; no build/test success is claimed yet.
+
+## WebView crash recovery and download-origin hardening — 2026-12-28
+- Added WebViewClient.onRenderProcessGone handling. A dead renderer's WebView is removed from the tab registry, detached and destroyed; the active tab recreates a fresh WebView instead of retaining an unusable instance.
+- Activity lookup for website file picker and video fullscreen now unwraps ContextWrapper layers rather than assuming LocalContext is directly MainActivity.
+- DownloadManager requests now accept only validated credential-free HTTP(S) URLs; custom, file, javascript and other schemes are rejected before enqueue.
+- Corrected an over-escaped filename sanitization regex so it removes control characters and path separators, and added a control-character regression assertion.
+- Commits: 58c61df (renderer recovery and Activity lookup), 2c711d2 (regex correction), 2253102 (control-character regression test), 627c2e8 (safe download URL policy), 61eabfa (download URL tests), 32e0b32 (download listener enforcement).
+- Current CI runs are queued/in progress; verify latest branch-head debug APK build and JVM tests before considering this batch validated. Renderer crash, fullscreen, file picker and low-memory behavior still require physical-device testing.
