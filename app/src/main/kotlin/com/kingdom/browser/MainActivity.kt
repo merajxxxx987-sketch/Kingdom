@@ -129,7 +129,20 @@ private fun KingdomApp(){
  val context= LocalContext.current
  val prefs=remember{context.getSharedPreferences("kingdom_sites",Context.MODE_PRIVATE)}
  val savedSites=remember{mutableStateListOf<String>().apply{addAll(prefs.getStringSet("sites",emptySet()).orEmpty().toList().sorted())}}
+ val siteIcons=remember{mutableStateMapOf<String,android.graphics.Bitmap>()}
+ val faviconScope=rememberCoroutineScope()
  val restoredSession=remember{BrowserSessionCodec.decode(prefs.getString("session_v1",null))}
+ LaunchedEffect(Unit){
+  withContext(Dispatchers.IO){
+   savedSites.forEach{site->
+    val key="favicon_"+java.security.MessageDigest.getInstance("SHA-256").digest(site.toByteArray()).joinToString(""){"%02x".format(it)}
+    val name=prefs.getString(key,null)
+    val file=name?.let{java.io.File(java.io.File(context.filesDir,"favicons"),it)}
+    val bitmap=file?.takeIf{it.isFile}?.let{android.graphics.BitmapFactory.decodeFile(it.absolutePath)}
+    if(bitmap!=null) withContext(Dispatchers.Main){siteIcons[site]=bitmap}
+   }
+  }
+ }
  var address by remember{mutableStateOf("")}
  var currentUrl by remember{mutableStateOf<String?>(null)}
  var pageProgress by remember{mutableIntStateOf(0)}
@@ -237,6 +250,21 @@ private fun KingdomApp(){
         }
        }
        webChromeClient=object:WebChromeClient(){
+        override fun onReceivedIcon(view:WebView?,icon:android.graphics.Bitmap?){
+         val pageUrl=view?.url?:return
+         val bitmap=icon?:return
+         faviconScope.launch(Dispatchers.IO){
+          runCatching{
+           val dir=java.io.File(context.filesDir,"favicons").apply{mkdirs()}
+           val hash=java.security.MessageDigest.getInstance("SHA-256").digest(pageUrl.toByteArray()).joinToString(""){"%02x".format(it)}
+           val file=java.io.File(dir,"$hash.png")
+           java.io.FileOutputStream(file).use{stream->bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,stream)}
+           prefs.edit().putString("favicon_$hash",file.name).apply()
+           val decoded=android.graphics.BitmapFactory.decodeFile(file.absolutePath)
+           if(decoded!=null)withContext(Dispatchers.Main){siteIcons[pageUrl]=decoded}
+          }
+         }
+        }
         override fun onProgressChanged(view:WebView?,newProgress:Int){pageProgress=newProgress}
         override fun onShowFileChooser(view:WebView?,filePathCallback:ValueCallback<Array<Uri>>?,fileChooserParams:FileChooserParams?):Boolean{
          if(filePathCallback==null || fileChooserParams==null)return false
@@ -271,7 +299,7 @@ private fun KingdomApp(){
      },update={if(webView!==it)webView=it})
      }
     }else{
-     HomeScreen(address,{address=it},savedSites,{raw->
+     HomeScreen(address,{address=it},savedSites,siteIcons,{raw->
       val url=UrlValidator.normalize(raw)
       if(url==null)Toast.makeText(context,"সার্চ নয়, সম্পূর্ণ Website URL দিন",Toast.LENGTH_SHORT).show()
       else{tabStore.update(activeTabId,url,url);tabList=tabStore.tabs;currentUrl=url;address=url}
@@ -618,7 +646,7 @@ private fun ArtworkThumbnail(
 
 
 @Composable
-private fun HomeScreen(address:String,onAddressChange:(String)->Unit,savedSites:List<String>,onOpen:(String)->Unit){
+private fun HomeScreen(address:String,onAddressChange:(String)->Unit,savedSites:List<String>,siteIcons:Map<String,android.graphics.Bitmap>,onOpen:(String)->Unit){
  Column(Modifier.fillMaxSize().padding(horizontal=18.dp)){
   Spacer(Modifier.height(34.dp))
   Text("KINGDOM",style=MaterialTheme.typography.headlineMedium,color=Amber)
@@ -630,7 +658,7 @@ private fun HomeScreen(address:String,onAddressChange:(String)->Unit,savedSites:
   Spacer(Modifier.height(12.dp))
   if(savedSites.isEmpty())Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text("এখনো কোনো Website সেভ করা হয়নি।\nলিংক খুলে Bookmark চাপুন।",color=Muted)}
   else LazyVerticalGrid(columns=GridCells.Fixed(2),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-   items(savedSites){site->Card(Modifier.fillMaxWidth().clickable{onOpen(site)},colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.padding(16.dp)){Text(site.removePrefix("https://").removePrefix("http://").take(25),color=Amber,maxLines=1);Text("Open website",color=Muted,style=MaterialTheme.typography.labelSmall)}}}
+   items(savedSites){site->Card(Modifier.fillMaxWidth().clickable{onOpen(site)},colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)){siteIcons[site]?.let{Image(bitmap=it.asImageBitmap(),contentDescription=null,modifier=Modifier.size(34.dp),contentScale=ContentScale.Fit)}?:Icon(Icons.Default.Language,contentDescription=null,tint=Amber,modifier=Modifier.size(30.dp));Column{Text(site.removePrefix("https://").removePrefix("http://").take(25),color=Amber,maxLines=1);Text("Open website",color=Muted,style=MaterialTheme.typography.labelSmall)}}}}
   }
  }
 }
