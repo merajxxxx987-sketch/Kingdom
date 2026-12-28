@@ -41,3 +41,7 @@ Local-first, no account and no analytics by default. Metadata requests occur onl
 
 ## Non-goals
 No full Chromium fork, Chrome extensions, VPN, DRM/paywall bypass, forced news feed, or guaranteed removal of every advertisement.
+
+
+### Download Library status checkpoint
+The current library displays Android DownloadManager state and available byte progress while open. It supports cancelling active/pending downloads and opening completed downloads through Android's content URI. Status polling stops when the dialog is closed. Share, retry and manual metadata correction are still planned; this is not yet a complete download manager.
