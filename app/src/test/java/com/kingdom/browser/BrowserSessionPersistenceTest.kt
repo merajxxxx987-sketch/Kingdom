@@ -1,0 +1,56 @@
+package com.kingdom.browser
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class BrowserSessionPersistenceTest {
+    @Test fun roundTripsMultipleTabsAndSelection() {
+        val first = BrowserTab(id = "one", url = "https://example.com/a?x=1", title = "Example | One")
+        val second = BrowserTab(id = "two", url = "http://example.org", title = "Second")
+        val encoded = BrowserSessionCodec.encode(BrowserSessionSnapshot(listOf(first, second), "two"))
+        val restored = BrowserSessionCodec.decode(encoded)!!
+
+        assertEquals(listOf(first, second), restored.tabs)
+        assertEquals("two", restored.selectedTabId)
+    }
+
+    @Test fun rejectsUnsafeAndMalformedUrlsButKeepsBlankTab() {
+        val snapshot = BrowserSessionSnapshot(
+            listOf(
+                BrowserTab(id = "bad", url = "javascript:alert(1)", title = "Unsafe"),
+                BrowserTab(id = "blank", url = null, title = "New tab")
+            ),
+            "bad"
+        )
+        val restored = BrowserSessionCodec.decode(BrowserSessionCodec.encode(snapshot))!!
+
+        assertEquals(2, restored.tabs.size)
+        assertNull(restored.tabs.first { it.id == "bad" }.url)
+        assertEquals("blank", restored.selectedTabId)
+    }
+
+    @Test fun ignoresUnknownVersionAndCorruptPayload() {
+        assertNull(BrowserSessionCodec.decode("OTHER_VERSION\\nabc"))
+        assertNull(BrowserSessionCodec.decode("KINGDOM_SESSION_1\\n%%%"))
+    }
+
+    @Test fun doesNotPersistPrivateTabs() {
+        val regular = BrowserTab(id = "regular", url = "https://example.com", title = "Regular")
+        val privateTab = BrowserTab(id = "private", url = "https://secret.example", title = "Private", isPrivate = true)
+        val encoded = BrowserSessionCodec.encode(BrowserSessionSnapshot(listOf(regular, privateTab), "private"))
+        val restored = BrowserSessionCodec.decode(encoded)!!
+
+        assertEquals(listOf(regular), restored.tabs)
+        assertEquals("regular", restored.selectedTabId)
+    }
+
+    @Test fun storeRestoresSelectedTabAndEnforcesLimit() {
+        val tabs = listOf(
+            BrowserTab(id = "a", url = "https://a.example", title = "A"),
+            BrowserTab(id = "b", url = "https://b.example", title = "B")
+        )
+        val store = BrowserTabStore(maxTabs = 2, initialTabs = tabs, initialSelectedId = "b")
+        assertEquals("b", store.selected.id)
+        assertNull(store.create())
+    }
+}
