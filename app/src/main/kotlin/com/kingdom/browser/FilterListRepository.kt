@@ -37,8 +37,8 @@ class FilterListRepository(context: Context) {
             payloads.forEach { (name, bytes) ->
                 val target = File(directory, "$name.txt")
                 val temp = File.createTempFile("$name-", ".stage", directory)
-                temp.writeBytes(bytes)
                 staged[target] = temp
+                temp.writeBytes(bytes)
             }
             FilterCacheTransaction.install(staged)
         } finally {
