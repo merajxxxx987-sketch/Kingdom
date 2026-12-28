@@ -890,12 +890,7 @@ private fun KingdomApp(){
       else com.kingdom.browser.downloads.DownloadOrganizer.seriesFolder(series,season)
      metadataScope.launch {
       val updated=withContext(Dispatchers.IO) {
-       val changed=downloadStore.updateMediaMetadata(item.id,series,season,episode,folder)
-       if(changed>0) {
-        downloadStore.clearConfirmedMetadata(item.id)
-        selectedMetadataCandidate?.let { downloadStore.confirmMetadataCandidate(item.id,it) }
-       }
-       changed
+       downloadStore.updateMediaMetadata(item.id,series,season,episode,folder,selectedMetadataCandidate)
       }
       if(updated>0) {
        downloadItems=withContext(Dispatchers.IO){downloadStore.all()}
