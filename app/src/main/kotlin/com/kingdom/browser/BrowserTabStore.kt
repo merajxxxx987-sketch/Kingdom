@@ -34,8 +34,12 @@ class BrowserTabStore(
     val tabs: List<BrowserTab> get() = mutableTabs.toList()
     val selected: BrowserTab get() = mutableTabs.first { it.id == selectedId }
 
-    fun snapshot(): BrowserSessionSnapshot =
-        BrowserSessionSnapshot(mutableTabs.filterNot { it.isPrivate }.toList(), selectedId)
+    fun snapshot(): BrowserSessionSnapshot {
+        val persistentTabs = mutableTabs.filterNot { it.isPrivate }.toList()
+        val persistentSelection = selectedId.takeIf { id -> persistentTabs.any { it.id == id } }
+            ?: persistentTabs.firstOrNull()?.id
+        return BrowserSessionSnapshot(persistentTabs, persistentSelection)
+    }
 
     fun create(isPrivate: Boolean = false): BrowserTab? {
         if (mutableTabs.size >= maxTabs) return null
