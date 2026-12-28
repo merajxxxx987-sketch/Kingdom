@@ -201,3 +201,12 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Commit: 7a8b613af8f8df0daa98a2c61b1533ef3eceb824.
 - CI for the current head must complete before this correction is considered verified.
 - Next: inspect the latest Android CI run, then continue lifecycle and external-navigation safety review. PR #1 remains Draft and unmerged.
+
+
+## Safe navigation policy — 2026-12-28
+- Added a strict navigation classifier: valid HTTP(S) URLs remain in WebView; only explicit `tel:`, `mailto:` and `sms:` links may open Android's chooser; unknown schemes, `intent:`, `file:`, `content:`, `data:`, `javascript:`, malformed URLs and URLs with embedded credentials are blocked.
+- External contact handlers are opened only for main-frame navigations. Subframe custom-scheme navigations are denied.
+- Added JVM tests for allowed schemes, malformed/oversized URLs, credentials and dangerous/unsupported schemes.
+- This is navigation hardening, not a full browser security audit. Website permission requests still need explicit deny/consent handling before camera/microphone/geolocation features are exposed.
+- Commits: 61c24d96133cfc414520a82642fb7f39056e3702 (policy), fe4918f8e26e88ad27bdb7a0f6e1b0923c130e09 (tests), af0f80f401314951b57e9596cfcfd67970fe45dc (WebView integration).
+- Current head CI must pass before this work is considered verified. PR #1 remains Open/Draft/Unmerged.
