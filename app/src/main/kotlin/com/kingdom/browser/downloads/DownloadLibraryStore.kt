@@ -105,6 +105,23 @@ class DownloadLibraryStore(context: Context) :
             arrayOf(id.toString())
         )
 
+    /** Updates organizer metadata only. It does not move or rename the physical download. */
+    fun updateMediaMetadata(
+        id: Long,
+        seriesName: String?,
+        season: Int?,
+        episode: Int?,
+        relativeFolder: String
+    ): Int {
+        val values = ContentValues().apply {
+            if (seriesName.isNullOrBlank()) putNull("series_name") else put("series_name", seriesName.trim())
+            if (season == null) putNull("season") else put("season", season)
+            if (episode == null) putNull("episode") else put("episode", episode)
+            put("relative_folder", relativeFolder)
+        }
+        return writableDatabase.update("downloads", values, "id = ?", arrayOf(id.toString()))
+    }
+
     fun setLocked(id: Long, locked: Boolean): Int =
         writableDatabase.update("downloads", ContentValues().apply { put("locked", if (locked) 1 else 0) }, "id = ?", arrayOf(id.toString()))
 }
