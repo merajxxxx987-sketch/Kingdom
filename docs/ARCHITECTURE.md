@@ -99,3 +99,9 @@ The initial blocker supports enable/disable and an in-memory host allowlist. It 
 The first implementation adds a pure Kotlin classifier and folder planner. Ordinary files are routed to `Kingdom/Files`; common episode filename patterns are grouped under a sanitized series/season path. A stable numeric episode comparator prevents completion time from changing episode order.
 
 This initial integration uses Android DownloadManager and preserves the suggested original filename. It does not yet provide a persistent Room-backed download catalog, editable metadata, artwork/logo display, or a locked vault. Those are separate milestones. The future locked vault must use authenticated encryption with per-file keys protected by Android Keystore and Android biometric/device-credential authentication; a boolean lock flag or hidden directory is not secure file locking.
+
+
+## Persistent Download Library implementation
+A local SQLite helper stores DownloadManager ID, filename, MIME type, source URL, series/season/episode metadata, destination folder and creation timestamp. The browser inserts a row only after Android DownloadManager returns an accepted ID. The in-app library currently renders these persisted metadata rows.
+
+The current library does not yet query live DownloadManager progress/state, open or delete files, cancel downloads, edit series metadata, or show artwork. The `locked` column is reserved metadata only; it does not encrypt or protect the file. Do not expose it as a security feature until the encrypted vault is implemented.
