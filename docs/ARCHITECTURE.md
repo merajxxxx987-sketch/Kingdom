@@ -83,3 +83,7 @@ WebChromeClient page icons are cached as PNG files under app-private `files/favi
 
 ## WebView memory pressure
 A process-wide in-app registry tracks retained tab WebViews and the active tab ID. On Android `TRIM_MEMORY_RUNNING_LOW` and `onLowMemory`, all inactive WebViews are stopped, detached and destroyed; their URL/title records remain in the browser session store so they can be recreated on demand. This bounds retained page memory on low-RAM devices, at the cost of losing background WebView history, form state and in-page state. The selected WebView is not destroyed by this policy.
+
+
+## Reader mode
+Reader mode asks the active WebView for the document title and `document.body.innerText`, caps extracted text at 30,000 characters, and displays it in a scrollable native dialog. It is a basic text-only extraction rather than a full readability algorithm; page clutter may remain and layout/images are not preserved. The source webpage is not rewritten.
