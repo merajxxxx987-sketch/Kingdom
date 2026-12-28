@@ -39,7 +39,7 @@
 - [ ] Privacy dashboard, update controls and false-positive diagnostics.
 
 ## Phase 5 — Browser quality and release
-- [ ] Private tabs, permissions, clear browsing data, backup/restore, tab memory safeguards and accessibility.
+- [x] Process-isolated Incognito window (Android 9+; CI and physical-device validation pending).\n- [x] Default-deny permissions, clear browsing data, settings/bookmark backup/restore and tab memory safeguards.\n- [ ] Full accessibility review and target-device acceptance.
 - [ ] Security review, device compatibility, APK install tests, signing and release notes.
 
 ## Current checkpoint — 2026-12-28
@@ -386,7 +386,7 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 
 ## Final documentation alignment — 2026-12-28
 - README and architecture notes now agree that the user-selectable Light theme is implemented and that Android System WebView is the deliberate Chromium-based engine choice for the low-memory-first release.
-- A separately bundled Chromium fork is documented as intentionally out of scope, not an unresolved blocker. Private browsing with isolated cookies/storage remains unavailable; session persistence exclusion alone is not incognito mode.
+- A separately bundled Chromium fork is documented as intentionally out of scope, not an unresolved blocker. Correction (2026-12-28): an isolated Incognito Activity was added in a dedicated Android process and WebView data-directory suffix. The earlier statement above is historical and superseded; the current implementation clears cookies/Web Storage before and after sessions, disables private downloads, excludes the window from recents, and blocks screenshots. CI/device validation remains pending.
 
 
 ## Accessibility semantics follow-up — 2026-12-28
