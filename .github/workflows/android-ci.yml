@@ -2,8 +2,6 @@ name: Android CI
 on:
   push:
     branches: [main, feature/**]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,8 +9,8 @@ permissions:
 # A push and its pull-request synchronize event can target the same commit.
 # Serialize them so Gradle does not fetch the full dependency graph twice at once.
 concurrency:
-  group: android-ci-${{ github.event.pull_request.head.sha || github.sha }}
-  cancel-in-progress: false
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
