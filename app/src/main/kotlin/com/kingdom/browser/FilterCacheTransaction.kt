@@ -52,6 +52,8 @@ internal object FilterCacheTransaction {
             }
             throw failure
         }
+        // Only discard rollback copies after every target has been installed.
+        backups.values.forEach { it.delete() }
     }
 }
 
