@@ -108,7 +108,8 @@ class ArtworkCache(
         runCatching { BitmapFactory.Options().run {
             inJustDecodeBounds = true
             BitmapFactory.decodeFile(file.absolutePath, this)
-            outWidth > 0 && outHeight > 0
+            outWidth in 1..8_192 && outHeight in 1..8_192 &&
+                outWidth.toLong() * outHeight.toLong() <= 40_000_000L
         } }.getOrDefault(false)
 
     private fun trimCache(keep: File) {
