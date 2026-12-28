@@ -1,0 +1,63 @@
+# Current Engineering Status — Kingdom Browser
+
+Last updated: 2026-12-28
+Branch: `feature/browser-foundation`
+Latest verified code commit: `adc45eeacc675bc81438e911d0b3d280a7169bab`
+Pull request: #1 (Open, Draft, Unmerged)
+Target device: Redmi 13C / Android 15
+
+## Verification
+
+GitHub Actions run `52275480776` for commit `adc45eeacc675bc81438e911d0b3d280a7169bab` completed successfully:
+- Debug APK assembly: success
+- JVM unit tests: success
+- Workflow artifact upload: success
+
+This is CI verification only. It does not prove installation, runtime behavior, video playback, DownloadManager behavior, memory stability, or UI responsiveness on a physical phone.
+
+## Implemented in the current branch
+
+- Kotlin, Jetpack Compose and Android System WebView (Chromium-based; no separately bundled Chromium engine).
+- URL-only navigation with strict HTTP(S) authority validation and safe handling of external intents.
+- Saved website shortcuts, favicon capture, light/dark theme, reader text view and adaptive launcher icon.
+- Up to eight browser tabs with retained WebViews, session URL/title persistence, stale-callback isolation and background-tab trimming on memory pressure.
+- Default-deny web permissions, Safe Browsing, disabled file/content URL access, blocked mixed content and disabled third-party cookies.
+- DownloadManager integration with organized destination planning, live status/progress, open/share/cancel/retry actions and SQLite Download Library metadata.
+- Filename-based episode hints, manual metadata correction, AniList/Jikan/Kitsu/TVmaze candidate lookup, explicit candidate confirmation and bounded HTTPS artwork cache.
+- Starter request blocker, EasyList/EasyPrivacy cache refresh with staged install/rollback, supported ABP-like network rules and persisted enable/disable preference.
+- Regression tests for URL policy, session restore, tab store, filename parsing, metadata matching, download progress, blocker parsing and filter-cache rollback.
+
+## Important limitations — not release-ready
+
+- **Private Vault is not implemented.** The legacy `locked` database field is metadata only; it does not encrypt or protect files.
+- **True Incognito is not implemented.** Excluding a private tab from saved session metadata is not isolated cookies, cache or web storage.
+- **Backup/restore is not implemented.**
+- The blocker supports a useful subset of network rules, not complete EasyList/EasyPrivacy compatibility; cosmetic and scriptlet rules are not supported.
+- TMDb is not integrated. Artwork attribution UI and provider-term review remain open.
+- Editing organizer metadata changes SQLite labels/folder planning only; it does not physically move or rename DownloadManager files.
+- WebView session restoration does not restore full history, form state or authenticated page state. Memory-trimmed tabs reload their last URL.
+- Retry cannot guarantee replay of expired signed URLs, POST bodies or custom request headers.
+- Accessibility review (TalkBack, contrast, large text/font scaling) is incomplete.
+- Favicon cache may retain duplicate entries for URL variants; cache lifecycle and bitmap memory behavior need further review.
+
+## Required physical-device acceptance
+
+On the Redmi 13C, verify:
+1. Rapidly switch, open and close tabs; background a tab and return after memory pressure.
+2. Scroll the home page, settings and Download Library at normal and enlarged font sizes.
+3. Download, pause/fail, retry, cancel, open and share ordinary files and media.
+4. Play video, enter/exit fullscreen, rotate, press Back and background/restore the app.
+5. Confirm permission prompts are denied by default and clear-data warnings are accurate.
+6. Check light/dark contrast and TalkBack labels.
+
+## Next engineering priorities
+
+1. Audit Download Library database work for main-thread blocking and move expensive queries off the UI thread.
+2. Add focused lifecycle/stress tests around tab/WebView registration, trimming and disposal.
+3. Fix any issues found in code review, then run CI on the exact branch head.
+4. Design Vault and Incognito as separate security features before implementation; do not reuse the current metadata-only lock or session exclusion as a substitute.
+5. Complete device testing before release or signing.
+
+## Repository safety
+
+Keep changes on `feature/browser-foundation`. Do not merge PR #1, modify `main`, or change repository visibility without explicit user approval.
