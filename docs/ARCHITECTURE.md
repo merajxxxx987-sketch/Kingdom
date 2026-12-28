@@ -59,7 +59,7 @@ The Compose browser host now keeps a WebView map keyed by stable BrowserTab IDs.
 
 
 ## Browser session persistence
-The browser serializes a versioned snapshot of non-private tab metadata (stable ID, HTTP(S) URL, title and selected tab) into app-private SharedPreferences. Restore rejects non-HTTP(S), hostless and user-info-bearing URLs. Malformed/unknown-version snapshots are ignored and a blank tab is created. This does not serialize WebView navigation history, page form state or authenticated sessions; Android WebView owns cookies and page state. Private tabs are excluded from persistence. The session codec is pure Kotlin and covered by JVM tests.
+The browser serializes regular-tab metadata (stable ID, HTTP(S) URL, title and selected tab) into app-private SharedPreferences. Incognito is a separate Activity process and is never represented in the regular tab store or session snapshot. Restore rejects unsafe URLs; malformed/unknown-version snapshots are ignored and a blank tab is created. Full WebView history, page form state and authenticated sessions are not restored.
 
 
 ## Network filter engine and subscriptions
