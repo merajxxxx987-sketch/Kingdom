@@ -292,3 +292,11 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - This prevents callbacks from a closed tab, a WebView destroyed under memory pressure, or a replaced renderer instance from overwriting current browser UI state.
 - Commit: 2f1cb7c4f05c90aba57167d792c343ff8604cff9.
 - Requires branch-head CI and physical-device stress testing; callback races are reduced by identity checks but cannot be fully validated without rapid tab switching and low-memory tests on Android.
+
+
+## Foreground loading-state consistency — 2026-12-28
+- Switching tabs now clears the previous tab's loading indicator before attaching the selected tab's retained WebView.
+- Starting a foreground navigation resets progress to zero while updating the URL/address; stale and background WebView callbacks remain excluded by the registered-instance checks above.
+- This avoids a completed/old tab's progress state lingering while the selected page is idle or loading independently.
+- Commit: 6f0235da11149dcd3ba4c11ddd3fba7540b0e489.
+- Latest branch-head CI and Redmi 13C tab-switch stress testing remain required.
