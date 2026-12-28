@@ -72,4 +72,22 @@ class BasicBlockerTest {
         assertFalse(blocker.addRule("example.com#@#.ad-banner"))
         assertFalse(blocker.addRule("||example.com^\$domain=example.org"))
     }
+    @Test fun supportsNegatedResourceTypeOptions() {
+        val blocker = BasicBlocker()
+        assertTrue(blocker.addRule("||tracker.sample.test^$~image"))
+        assertTrue(blocker.shouldBlock(
+            "https://tracker.sample.test/pixel", "https://news.example.org/", false, "application/javascript"
+        ))
+        assertFalse(blocker.shouldBlock(
+            "https://tracker.sample.test/pixel.png", "https://news.example.org/", false, "image/png"
+        ))
+        assertTrue(blocker.addRule("||tracker.sample.test/only-image^$image,~third-party"))
+        assertTrue(blocker.shouldBlock(
+            "https://tracker.sample.test/only-image", "https://tracker.sample.test/", false, "image/png"
+        ))
+        assertFalse(blocker.shouldBlock(
+            "https://tracker.sample.test/only-image", "https://news.example.org/", false, "image/png"
+        ))
+    }
+
 }
