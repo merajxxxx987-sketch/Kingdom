@@ -135,11 +135,19 @@ private fun KingdomApp(){
         }
         override fun onHideCustomView(){(context as? MainActivity)?.hideVideoFullscreen()}
        }
-       setDownloadListener{url,userAgent,_,mimeType,_->
+       setDownloadListener{url,userAgent,contentDisposition,mimeType,_->
         runCatching{
-         val req=DownloadManager.Request(Uri.parse(url)).setMimeType(mimeType).addRequestHeader("User-Agent",userAgent).setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED).setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,"Kingdom-"+System.currentTimeMillis())
+         val uri=Uri.parse(url)
+         val suggested=URLUtil.guessFileName(url,contentDisposition,mimeType).substringAfterLast('/').ifBlank{"download"}
+         val plan=com.kingdom.browser.downloads.DownloadOrganizer.plan(suggested)
+         val relativePath=plan.relativeFolder+"/"+plan.fileName
+         val req=DownloadManager.Request(uri).setMimeType(mimeType).addRequestHeader("User-Agent",userAgent)
+          .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+          .setTitle(plan.fileName).setDescription(if(plan.episode!=null) "Series: "+(plan.seriesName?:"Unsorted Series") else "Kingdom file")
+          .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,relativePath)
          (ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
-         Toast.makeText(ctx,"ডাউনলোড শুরু হয়েছে",Toast.LENGTH_SHORT).show()
+         val folderMessage=if(plan.episode!=null) "Series folder: "+plan.relativeFolder else "সাধারণ ফাইল: "+plan.relativeFolder
+         Toast.makeText(ctx,"ডাউনলোড শুরু হয়েছে • "+folderMessage,Toast.LENGTH_LONG).show()
         }.onFailure{Toast.makeText(ctx,"ডাউনলোড শুরু করা যায়নি",Toast.LENGTH_SHORT).show()}
        }
        loadUrl(currentUrl?:"https://example.com")
