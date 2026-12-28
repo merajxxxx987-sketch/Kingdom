@@ -83,7 +83,7 @@ class DownloadLibraryStore(context: Context) :
             put("relative_folder", relativeFolder)
             put("created_at", createdAt)
         }
-        return writableDatabase.insertWithOnConflict("downloads", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+        return writableDatabase.insertWithOnConflict("downloads", null, values, SQLiteDatabase.CONFLICT_ABORT)
     }
 
     fun all(): List<StoredDownload> {
@@ -134,15 +134,42 @@ class DownloadLibraryStore(context: Context) :
         seriesName: String?,
         season: Int?,
         episode: Int?,
-        relativeFolder: String
+        relativeFolder: String,
+        candidate: MediaMetadataCandidate? = null
     ): Int {
-        val values = ContentValues().apply {
-            if (seriesName.isNullOrBlank()) putNull("series_name") else put("series_name", seriesName.trim())
-            if (season == null) putNull("season") else put("season", season)
-            if (episode == null) putNull("episode") else put("episode", episode)
-            put("relative_folder", relativeFolder)
+        if (id <= 0L || season?.let { it < 1 } == true || episode?.let { it < 1 } == true) return 0
+        val confirmedTitle = candidate?.canonicalTitle?.trim()?.takeIf { it.isNotBlank() }
+        val finalSeries = confirmedTitle ?: seriesName?.trim()?.takeIf { it.isNotBlank() }
+        val finalFolder = if (finalSeries == null) relativeFolder
+            else DownloadOrganizer.seriesFolder(finalSeries, season)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val values = ContentValues().apply {
+                if (finalSeries == null) putNull("series_name") else put("series_name", finalSeries)
+                if (season == null) putNull("season") else put("season", season)
+                if (episode == null) putNull("episode") else put("episode", episode)
+                put("relative_folder", finalFolder)
+                if (candidate == null) {
+                    putNull("metadata_provider")
+                    putNull("metadata_provider_id")
+                    putNull("canonical_title")
+                    putNull("artwork_url")
+                    putNull("metadata_year")
+                } else {
+                    put("metadata_provider", candidate.provider.name)
+                    put("metadata_provider_id", candidate.providerId)
+                    put("canonical_title", candidate.canonicalTitle)
+                    if (candidate.artworkUrl.isNullOrBlank()) putNull("artwork_url") else put("artwork_url", candidate.artworkUrl)
+                    if (candidate.year == null) putNull("metadata_year") else put("metadata_year", candidate.year)
+                }
+            }
+            val updated = db.update("downloads", values, "id = ?", arrayOf(id.toString()))
+            if (updated > 0) db.setTransactionSuccessful()
+            return updated
+        } finally {
+            db.endTransaction()
         }
-        return writableDatabase.update("downloads", values, "id = ?", arrayOf(id.toString()))
     }
 
     /** Persists only a candidate explicitly selected by the user and keeps its folder in sync. */
