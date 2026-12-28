@@ -18,6 +18,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -172,6 +173,10 @@ private fun KingdomApp(){
  var blockedCount by remember{mutableIntStateOf(0)}
  var showShield by remember{mutableStateOf(false)}
  var showClearDataConfirm by remember{mutableStateOf(false)}
+ var showReader by remember{mutableStateOf(false)}
+ var readerTitle by remember{mutableStateOf("")}
+ var readerText by remember{mutableStateOf("")}
+ var readerStatus by remember{mutableStateOf("")}
  var showDownloads by remember{mutableStateOf(false)}
  var downloadSearch by remember{mutableStateOf("")}
  var editingDownload by remember{mutableStateOf<com.kingdom.browser.downloads.StoredDownload?>(null)}
@@ -339,6 +344,22 @@ private fun KingdomApp(){
      NavAction("Back",Icons.Default.ArrowBack){if(webView?.canGoBack()==true)webView?.goBack()}
      NavAction("Next",Icons.Default.ArrowForward){if(webView?.canGoForward()==true)webView?.goForward()}
      NavAction("Save",Icons.Default.Bookmark){currentUrl?.let{savedSites.add(it);prefs.edit().putStringSet("sites",savedSites.toSet()).apply();Toast.makeText(context,"সেভ হয়েছে",Toast.LENGTH_SHORT).show()}}
+     NavAction("Reader",Icons.Default.MenuBook){
+      val page=webView
+      if(page==null) Toast.makeText(context,"আগে একটি ওয়েবপেজ খুলুন",Toast.LENGTH_SHORT).show()
+      else {
+       readerStatus="পৃষ্ঠার লেখা সংগ্রহ হচ্ছে…";readerText="";readerTitle="";showReader=true
+       page.evaluateJavascript("(function(){var t=document.title||location.hostname;var b=document.body?document.body.innerText:\"\";return JSON.stringify({title:t,text:b.slice(0,30000)});})()") { raw ->
+        runCatching {
+         val decoded=org.json.JSONTokener(raw).nextValue() as? String ?: error("No page text")
+         val data=org.json.JSONObject(decoded)
+         readerTitle=data.optString("title","Reader")
+         readerText=data.optString("text","").trim()
+         readerStatus=if(readerText.isBlank())"এই পৃষ্ঠায় পড়ার মতো লেখা পাওয়া যায়নি।" else ""
+        }.onFailure{readerStatus="পৃষ্ঠার লেখা পড়া যায়নি।"}
+       }
+      }
+     }
      NavAction("Shield",Icons.Default.Shield){showShield=true}
      NavAction("Downloads",Icons.Default.Download){downloadItems=downloadStore.all();showDownloads=true}
      NavAction("Tabs",Icons.Default.Tab){showTabSwitcher=true}
@@ -438,6 +459,18 @@ private fun KingdomApp(){
    }
   },
   confirmButton={TextButton(onClick={showShield=false}){Text("বন্ধ করুন")}}
+ )
+
+ if(showReader) AlertDialog(
+  onDismissRequest={showReader=false},
+  title={Text(if(readerTitle.isBlank())"Reader Mode" else readerTitle,maxLines=2)},
+  text={
+   Column(Modifier.heightIn(max=480.dp).verticalScroll(rememberScrollState())){
+    if(readerStatus.isNotBlank()) Text(readerStatus,color=Muted)
+    else Text(readerText,color=Color.White,style=MaterialTheme.typography.bodyLarge)
+   }
+  },
+  confirmButton={TextButton(onClick={showReader=false}){Text("বন্ধ করুন")}}
  )
 
  if(showClearDataConfirm) AlertDialog(
