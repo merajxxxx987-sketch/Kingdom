@@ -335,3 +335,9 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - The Activity preserves any pre-existing keep-screen-on setting and temporarily keeps the display awake only while a custom fullscreen video view is active.
 - Fullscreen state is cleared before notifying WebView's custom-view callback to make callback re-entry harmless; missing decor containers reject the fullscreen request cleanly.
 - Build/test verification and physical orientation, Back, app-backgrounding and repeated enter/exit tests remain pending.
+
+
+## Exact large-file progress arithmetic — 2026-12-28
+- CI confirmed the APK compiled, but the JVM suite exposed a precision defect: Double rounded the ratio of (Long.MAX_VALUE - 1) to Long.MAX_VALUE to 100%, causing the expected 99% test to fail.
+- Replaced floating-point percentage conversion with exact BigInteger integer arithmetic. This avoids multiplication overflow and preserves the final-byte distinction for very large downloads.
+- The existing regression test already covers this boundary. Re-run the latest branch-head APK build and all JVM tests; the earlier CI failure is not considered fixed until a new run passes.
