@@ -42,4 +42,10 @@ Android System WebView is Chromium-based but is not the full desktop Chrome brow
 
 ## Status
 
-Project foundation and technical decisions are being documented. No production-ready browser or APK is claimed yet.
+- Product specification, architecture, and roadmap are documented.
+- Android Compose project scaffold and an initial WebView browser shell have been committed to `feature/browser-foundation`.
+- URL-only entry, local website shortcuts, a starter domain blocker, and a basic DownloadManager hook are present as early implementation work.
+- GitHub Actions workflow is defined, but no run is currently visible; build success is not verified.
+- Multi-tab management, robust filter lists, fullscreen video, permissions, private browsing, and other advanced features remain incomplete.
+
+This is an early development build, not a release-ready browser or APK.
