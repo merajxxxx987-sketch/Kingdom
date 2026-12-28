@@ -161,3 +161,7 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - A previous CI run exposed a duplicated malformed tail in MediaMetadataRepository.kt (introduced in the prior metadata query fix); duplicate tail removed at commit 9b64248731149a25eb02c083bf63c665c782ab7c.
 - Latest feature commits include 3a4a33f (rule parser), 265f3f2 (subscription downloader), 14cedca (UI), 47558ef (allowlist), f30b902 (tests).
 - Current branch-head CI is queued/running; do not call verified until the latest head has successful debug APK build and unit tests.
+
+
+- Follow-up hardening: immutable rule snapshots, 30,000-rule cap, 2,000-character line cap, and cosmetic-exception syntax rejection.
+- Corrected same-site third-party test to match the implemented request-context semantics.
