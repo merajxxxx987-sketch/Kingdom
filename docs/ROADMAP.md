@@ -193,3 +193,11 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Added a text-only Reader view for the active page, extracting the document title and visible body text through WebView JavaScript and presenting it in a scrollable Compose dialog.
 - Extracted text is capped at 30,000 characters. This is a basic text extraction, not a full readability parser; navigation, repeated page text and other clutter may remain. It does not modify the source page.
 - Latest code commits: 2df36c5 (reader extraction/UI), eb35a11 (scroll state import). CI is pending; feature not verified until latest branch-head build/tests pass.
+
+
+## Retained-tab reload correction — 2026-12-28
+- Fixed a tab-switch regression: selecting an already-retained WebView no longer calls `loadUrl` again, so its current page and in-memory back/forward history are preserved.
+- A newly created WebView, including one recreated after low-memory trimming, still loads the tab's saved URL once.
+- Commit: 7a8b613af8f8df0daa98a2c61b1533ef3eceb824.
+- CI for the current head must complete before this correction is considered verified.
+- Next: inspect the latest Android CI run, then continue lifecycle and external-navigation safety review. PR #1 remains Draft and unmerged.
