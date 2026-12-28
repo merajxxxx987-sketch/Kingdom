@@ -24,7 +24,8 @@ class BrowserTabStore(
     initialSelectedId: String? = null
 ) {
     private val mutableTabs = mutableListOf<BrowserTab>().apply {
-        addAll(initialTabs.filterNot { it.isPrivate }.take(maxTabs))
+        require(maxTabs >= 1) { "A browser must allow at least one tab" }
+        addAll(initialTabs.filterNot { it.isPrivate }.distinctBy { it.id }.take(maxTabs))
         if (isEmpty()) add(BrowserTab())
     }
     private var selectedId: String = mutableTabs.firstOrNull { it.id == initialSelectedId }?.id
