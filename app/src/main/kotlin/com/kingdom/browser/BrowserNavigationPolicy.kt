@@ -28,7 +28,8 @@ object BrowserNavigationPolicy {
             }
             "tel", "mailto", "sms" -> {
                 val target = uri.rawSchemeSpecificPart.orEmpty()
-                if (target.isNotBlank() && !target.contains('\n') && !target.contains('\r')) {
+                val encodedLineBreak = Regex("(?i)%0[ad]").containsMatchIn(target)
+                if (target.isNotBlank() && !target.contains('\n') && !target.contains('\r') && !encodedLineBreak) {
                     NavigationDecision.EXTERNAL_HANDLER
                 } else {
                     NavigationDecision.BLOCK
