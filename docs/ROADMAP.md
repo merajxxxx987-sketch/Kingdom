@@ -243,3 +243,12 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Added session-codec regression coverage for actual newline characters, Bangla/Unicode titles, delimiters and URL query content.
 - Fix commits: 52433f2 (session newline escapes), 2be551d (unsupported WebSettings property), 7850fc4 (retained WebView Home navigation), 23ca9e0 (session round-trip test), e7b2636 (encoded line-break rejection), 58449e1 (policy regression test), 571995f (tab-store invariants).
 - The newest head still requires a completed successful Android debug APK build and JVM unit-test run. Do not treat this audit batch as verified until CI passes; physical-device testing is also outstanding.
+
+## Back navigation and request-path performance audit — 2026-12-28
+- Replaced inline Android Back branching with a pure BrowserBackPolicy that resolves the topmost UI state first: fullscreen video, media editor, clear-data confirmation, privacy shield, reader, downloads, tab switcher, WebView history, then browser Home. At the blank Home screen it returns NONE, leaving Android's normal Activity back behavior intact.
+- Added JVM tests for modal priority, WebView history versus Home, and blank Home behavior.
+- Activity lookup now unwraps ContextWrapper layers before checking fullscreen state; this avoids relying on LocalContext being a direct MainActivity instance.
+- The visible toolbar Back action now returns to Home when WebView has no previous history instead of appearing unresponsive.
+- Optimized ad-block request matching to iterate an immutable rule snapshot without allocating a temporary filtered list for every subresource request. Exception rules still override matching block rules.
+- Commits: 1dd3908 (initial Back handler), 53ebd72 (back policy), 478803d (back policy tests), 75acdca (request-path allocation reduction).
+- Verification pending: newest Android CI build and JVM tests must pass. Physical Android Back, gesture navigation, video fullscreen, tab-switch and low-memory behavior still require device testing.
