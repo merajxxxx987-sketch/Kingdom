@@ -328,6 +328,7 @@ private fun KingdomApp(){
    }.onSuccess{backup->
     savedSites.clear();savedSites.addAll(backup.savedSites.distinct())
     savedBlockRules.clear();savedBlockRules.addAll(backup.customRules.distinct())
+    allowedSites.forEach{blocker.disallowSite(it)}
     allowedSites.clear();allowedSites.addAll(backup.allowedSites.distinct())
     lightTheme=backup.lightTheme
     blockerEnabled=backup.blockerEnabled
