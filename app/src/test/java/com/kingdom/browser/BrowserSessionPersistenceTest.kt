@@ -67,4 +67,22 @@ class BrowserSessionPersistenceTest {
         assertEquals("b", store.selected.id)
         assertNull(store.create())
     }
+    @Test fun rejectsInvalidPortsAndCredentialUrlsDuringRestore() {
+        val tabs = listOf(
+            BrowserTab(id = "port", url = "https://example.com:70000/", title = "Bad port"),
+            BrowserTab(id = "empty-port", url = "https://example.com:/", title = "Empty port"),
+            BrowserTab(id = "credentials", url = "https://user:pass@example.com/", title = "Credentials"),
+            BrowserTab(id = "valid", url = "https://example.com/safe", title = "Valid")
+        )
+        val restored = BrowserSessionCodec.decode(
+            BrowserSessionCodec.encode(BrowserSessionSnapshot(tabs, "port"))
+        )!!
+
+        assertNull(restored.tabs.first { it.id == "port" }.url)
+        assertNull(restored.tabs.first { it.id == "empty-port" }.url)
+        assertNull(restored.tabs.first { it.id == "credentials" }.url)
+        assertEquals("https://example.com/safe", restored.tabs.first { it.id == "valid" }.url)
+        assertEquals("valid", restored.selectedTabId)
+    }
+
 }
