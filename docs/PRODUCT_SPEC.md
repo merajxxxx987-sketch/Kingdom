@@ -30,11 +30,8 @@ User enters a complete HTTP/HTTPS URL. Plain text is not silently sent to a sear
 ### Download controls
 The library should show active/completed/failed status and progress, and support safe open/share/cancel/retry actions where Android DownloadManager permits. Manual title/season/episode correction must update grouping without changing file bytes. Moving/renaming requires user confirmation.
 
-### Locked private vault
-Private files must be encrypted using authenticated encryption and per-file keys protected by Android Keystore, with biometric/device credential unlock. A boolean flag or hidden folder is not a vault. Explain recovery/uninstall implications.
-
 ## Screens
-Home, Browser, Tabs, Downloads, Website Library, Privacy Dashboard, Reader and Settings. Bottom navigation should remain reachable with one hand. Dark-first with optional light theme.
+Home, Browser, Tabs, Incognito window, Downloads, Website Library, Privacy Dashboard, Reader and Settings. Bottom navigation should remain reachable with one hand. Dark-first with optional light theme.
 
 ## Privacy and performance
 Local-first, no account and no analytics by default. Metadata requests occur only when needed for organizing, are cached, and must not block browsing. Do not send downloaded file contents to metadata providers; only send normalized title queries. Provide offline fallback and a clear way to disable online metadata lookup.
@@ -53,4 +50,4 @@ The manual media editor can query AniList (with Jikan/Kitsu fallback) for anime 
 
 ## Artwork and tab behavior
 Confirmed provider artwork URLs may be cached locally and shown as thumbnails in Download Library. Cache files are temporary and can be removed by Android; the app can fetch them again when online. Artwork downloads are HTTPS-only, size-bounded, and limited to common raster image formats.
-The browser now supports up to eight in-memory tabs with new, switch, and close controls. Each tab retains its WebView page state while the app process remains alive. Tab sessions are not yet restored after process death. Private browsing is not yet implemented even though the tab metadata model has a private flag.
+The browser supports up to eight regular in-memory tabs. Incognito runs in a dedicated Android process using a separate WebView data-directory suffix (Android 9+); its session is not persisted and its cookies, cache, history and Web Storage are cleared on close. It does not provide VPN or network anonymity. Incognito still requires CI and physical-device validation.
