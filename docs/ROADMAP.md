@@ -22,6 +22,12 @@ Acceptance: installable debug APK; open HTTPS sites; save/reopen sites; navigate
 
 ## Phase 2 — Downloads and media experience
 - [x] Initial DownloadManager integration (download history UI still pending).
+- [x] Route ordinary files to a dedicated Kingdom/Files folder.
+- [x] Detect common SxxExx, NxNN, Episode NN and Ep NN filename patterns and route likely episodes into per-series/season folders.
+- [x] Add deterministic episode-number sorting and filename/folder sanitization helpers with JVM tests.
+- [ ] Add manual series naming/confirmation UI for ambiguous filenames and persist a download library index.
+- [ ] Add series artwork/favicon metadata and artwork cache; never scrape/assume a logo if the source has none.
+- [ ] Add locked private vault using Android Keystore-backed encryption and biometric/device credential unlock.
 - [x] WebChromeClient fullscreen custom-view handling (device validation pending).
 - [x] Web file chooser support for upload inputs (device validation pending).
 - [ ] External link and intent safety rules.
@@ -87,3 +93,12 @@ When work pauses, update this file with the last completed phase, current branch
 - [ ] Private tabs with isolated/cleared session data.
 - [ ] Background download queue, pause/resume where supported, checksum display.
 - [ ] Custom start-page widgets, optional only; no forced news feed.
+
+
+## Download library checkpoint — 2026-12-28
+- Ordinary downloads are routed under Downloads/Kingdom/Files.
+- Recognized episode filenames are routed under Downloads/Kingdom/Anime & Series/<Series>/Season NN (or directly under the series folder if no season is present).
+- Filename detection currently supports S01E02, 1x02, Episode 02, and Ep 02 patterns.
+- Episode ordering is based on season/episode number in a pure Kotlin model, not the order files finish downloading.
+- Ambiguous or unusual filenames may be misclassified; manual series correction and a persistent library database are not yet implemented.
+- Artwork/logo association, download list UI, resume/retry controls, and encrypted locked vault are planned, not implemented.
