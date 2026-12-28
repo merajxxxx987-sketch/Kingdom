@@ -9,18 +9,57 @@ class BasicBlockerTest {
         assertTrue(blocker.shouldBlock("https://pagead2.googlesyndication.com/pagead/js"))
         assertTrue(blocker.shouldBlock("https://doubleclick.net/ad"))
     }
+
     @Test fun doesNotBlockLookalikeDomain() {
         assertFalse(BasicBlocker().shouldBlock("https://notdoubleclick.net/ad"))
     }
+
     @Test fun canDisableBlocking() {
         val blocker = BasicBlocker()
         blocker.enabled = false
         assertFalse(blocker.shouldBlock("https://doubleclick.net/ad"))
     }
+
     @Test fun siteAllowlistBypassesMatchingDomainAndSubdomains() {
         val blocker = BasicBlocker()
         blocker.allowSite("example.com")
         assertFalse(blocker.shouldBlock("https://ads.example.com/slot"))
         assertTrue(blocker.shouldBlock("https://doubleclick.net/ad"))
+    }
+
+    @Test fun parsesHostsFileAndWildcardRules() {
+        val blocker = BasicBlocker()
+        assertTrue(blocker.addRule("0.0.0.0 tracker.sample.test"))
+        assertTrue(blocker.shouldBlock("https://tracker.sample.test/pixel"))
+        assertTrue(blocker.addRule("||cdn.sample.test/banner*"))
+        assertTrue(blocker.shouldBlock("https://cdn.sample.test/banner-728x90.js"))
+    }
+
+    @Test fun exceptionRuleOverridesBlockRule() {
+        val blocker = BasicBlocker()
+        blocker.addRules(listOf("||ads.sample.test^", "@@||ads.sample.test/allowed^"))
+        assertFalse(blocker.shouldBlock("https://ads.sample.test/allowed"))
+        assertTrue(blocker.shouldBlock("https://ads.sample.test/slot"))
+    }
+
+    @Test fun thirdPartyAndResourceTypeOptionsAreApplied() {
+        val blocker = BasicBlocker()
+        blocker.addRule("||tracker.sample.test^$third-party,script")
+        assertTrue(blocker.shouldBlock("https://tracker.sample.test/t.js", "https://news.example.org/", false, "application/javascript"))
+        assertFalse(blocker.shouldBlock("https://tracker.sample.test/t.js", "https://tracker.sample.test/", false, "application/javascript"))
+        assertFalse(blocker.shouldBlock("https://tracker.sample.test/pixel", "https://news.example.org/", false, "image/png"))
+    }
+
+    @Test fun neverBlocksMainFrameAndSupportsSameSiteException() {
+        val blocker = BasicBlocker()
+        blocker.addRule("||cdn.sample.test^")
+        assertFalse(blocker.shouldBlock("https://cdn.sample.test/script.js", "https://example.org", true, "application/javascript"))
+        assertFalse(blocker.shouldBlock("https://cdn.sample.test/script.js", "https://sub.cdn.sample.test", false, "application/javascript"))
+    }
+
+    @Test fun unsupportedCosmeticAndOptionsAreIgnored() {
+        val blocker = BasicBlocker()
+        assertFalse(blocker.addRule("example.com##.ad-banner"))
+        assertFalse(blocker.addRule("||example.com^$domain=example.org"))
     }
 }
