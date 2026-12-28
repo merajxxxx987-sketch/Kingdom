@@ -307,3 +307,9 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Download status parsing checks required cursor columns before reading, avoiding a crash on vendor DownloadManager implementations that omit required fields.
 - Added JVM tests for unknown totals, negative/completed values and near-`Long.MAX_VALUE` byte counts.
 - Awaiting branch-head CI; Android vendor behavior and real-device downloads still require physical testing.
+
+
+## Download Library consistency (2026-12-28)
+- Initial downloads now roll back the queued DownloadManager task if its library row cannot be inserted, preventing an untracked download from being reported as successfully registered.
+- Retry now verifies that the existing library row was updated to the new DownloadManager ID; if linking fails, the newly queued retry is removed instead of leaving a detached task.
+- These failure paths are guarded in the UI flow; CI and device-level DownloadManager behavior remain to be verified.
