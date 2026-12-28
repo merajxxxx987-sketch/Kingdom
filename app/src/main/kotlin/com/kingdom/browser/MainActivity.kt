@@ -806,7 +806,7 @@ private fun KingdomApp(){
     }
    }
   },
-  confirmButton={TextButton(onClick={downloadScope.launch{downloadItems=withContext(Dispatchers.IO){downloadStore.all()}}){Text("Refresh")}},
+  confirmButton={TextButton(onClick={downloadScope.launch{downloadItems=withContext(Dispatchers.IO){downloadStore.all()}}}){Text("Refresh")}},
   dismissButton={TextButton(onClick={showDownloads=false}){Text("Close")}}
  )
 
