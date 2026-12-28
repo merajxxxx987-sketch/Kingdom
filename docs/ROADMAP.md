@@ -117,3 +117,13 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Code commits in this batch: 8881b9bb9982f84a1d889d798e13eab7f231380f (provider adapters), aa6e24758688208c0d88c6905bbc02bee20452d (search/confirmation UI), 24d443271d6e1298d1d0cc35d831a8eb80340a73 (network/parser hardening), 69d47ecf487103517fbf510659cd6ce4357a9e04 (SQLite migration), c6cad2c0bdbea5f2489eecf5717c6cd1c8fa0a06 (persist confirmed metadata).
 - Latest verified baseline before this batch: commit 8128bac8f162556420134410d10c5a92e0c8f930 passed Android CI run 52257963861 (debug APK + JVM unit tests). This batch needs its own head-commit CI.
 - Next: run CI for the latest branch head; fix any build/test errors. Then add artwork cache/thumbnail display and retained multi-WebView tab switching, followed by device testing.
+
+
+## Artwork cache and retained tab checkpoint — 2026-12-28
+- Added a bounded 30 MB artwork disk cache in app cache storage. Only HTTPS URLs are accepted; redirects must remain HTTPS; raster image MIME types are allow-listed; each image is capped at 5 MB; connect/read timeouts and cancellation checks are enabled.
+- Cached images are decoded at a reduced sample size and shown in Download Library. The provider artwork URL remains in SQLite; cache files are disposable and can be recreated online.
+- Connected the existing BrowserTabStore to the browser UI with an 8-tab limit, tab list, new-tab action, switch and close actions.
+- WebView instances are retained in memory by tab ID when switching away and destroyed when a tab is closed or the browser composable is disposed. Tab page URL/title metadata updates as navigation completes.
+- Tab sessions are currently memory-only and do not survive process death. Private-tab mode, full lifecycle suspension/memory pressure policy, and persisted session restore are not implemented.
+- Latest code checkpoint: f9f3fa301aeb1626f96445a0cffdc511853a7236 added GraphQL query construction fix, HTTPS artwork cache and thumbnail UI; ee060ec4234d0cc07779666e4e41928df93cec13 connected tab switching.
+- CI for the latest tab integration commit is queued/running; verify the branch-head run before treating this checkpoint as build-verified.
