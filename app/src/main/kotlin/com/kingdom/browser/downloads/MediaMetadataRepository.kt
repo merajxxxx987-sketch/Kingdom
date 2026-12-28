@@ -184,7 +184,7 @@ class MediaMetadataRepository(
                 if (code in 300..399) {
                     val location = connection.getHeaderField("Location")
                         ?: throw IllegalStateException("Metadata redirect missing destination")
-                    current = ArtworkUrlPolicy.normalize(URL(current, location).toString())
+                    current = ArtworkUrlPolicy.normalize(URL(URL(current), location).toString())
                         ?: throw IllegalStateException("Metadata redirect was rejected")
                     if (redirectCount == 3) throw IllegalStateException("Too many metadata redirects")
                 } else {
