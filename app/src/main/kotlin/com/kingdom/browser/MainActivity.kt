@@ -235,7 +235,9 @@ private fun KingdomApp(){
  val metadataScope=rememberCoroutineScope()
  val downloadStore=remember{com.kingdom.browser.downloads.DownloadLibraryStore(context)}
  val artworkCache=remember{com.kingdom.browser.downloads.ArtworkCache(context)}
- var downloadItems by remember{mutableStateOf(downloadStore.all())}
+ var downloadItems by remember{mutableStateOf(emptyList<com.kingdom.browser.downloads.StoredDownload>())}
+ val downloadScope=rememberCoroutineScope()
+ LaunchedEffect(Unit){downloadItems=withContext(Dispatchers.IO){downloadStore.all()}}
  val downloadStatuses=remember{mutableStateMapOf<Long,DownloadUiStatus>()}
  var blockerEnabled by remember{mutableStateOf(prefs.getBoolean("blocker_enabled",true))}
  var customRuleInput by remember{mutableStateOf("")}
@@ -459,7 +461,7 @@ private fun KingdomApp(){
           manager.remove(dmId)
           throw IllegalStateException("Download could not be added to the library")
          }
-         downloadItems=downloadStore.all()
+         downloadScope.launch{downloadItems=withContext(Dispatchers.IO){downloadStore.all()}}
          val folderMessage=if(plan.episode!=null) "Series folder: "+plan.relativeFolder else "সাধারণ ফাইল: "+plan.relativeFolder
          Toast.makeText(ctx,"ডাউনলোড শুরু হয়েছে • "+folderMessage,Toast.LENGTH_LONG).show()
         }.onFailure{Toast.makeText(ctx,"ডাউনলোড শুরু করা যায়নি",Toast.LENGTH_SHORT).show()}
@@ -549,7 +551,7 @@ private fun KingdomApp(){
       }
      }
      NavAction("Shield",Icons.Default.Shield){showShield=true}
-     NavAction("Downloads",Icons.Default.Download){downloadItems=downloadStore.all();showDownloads=true}
+     NavAction("Downloads",Icons.Default.Download){downloadScope.launch{downloadItems=withContext(Dispatchers.IO){downloadStore.all()};showDownloads=true}}
      NavAction("Tabs",Icons.Default.Tab){showTabSwitcher=true}
     }
    }
