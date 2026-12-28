@@ -1,0 +1,143 @@
+package com.kingdom.browser
+
+import android.app.DownloadManager
+import android.content.Context
+import android.net.Uri
+import android.os.Bundle
+import android.os.Environment
+import android.webkit.*
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+
+private val Ink=Color(0xFF101114)
+private val Panel=Color(0xFF1B1D22)
+private val Amber=Color(0xFFFFB21A)
+private val Muted=Color(0xFF9B9DA5)
+
+class MainActivity:ComponentActivity(){
+ override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent{KingdomApp()}}
+}
+
+@Composable
+private fun KingdomApp(){
+ val context= LocalContext.current
+ val prefs=remember{context.getSharedPreferences("kingdom_sites",Context.MODE_PRIVATE)}
+ val savedSites=remember{mutableStateListOf<String>().apply{addAll(prefs.getStringSet("sites",emptySet()).orEmpty().toList().sorted())}}
+ var address by remember{mutableStateOf("")}
+ var currentUrl by remember{mutableStateOf<String?>(null)}
+ var pageProgress by remember{mutableIntStateOf(0)}
+ var blockedCount by remember{mutableIntStateOf(0)}
+ var showShield by remember{mutableStateOf(false)}
+ var webView by remember{mutableStateOf<WebView?>(null)}
+ val blocker=remember{BasicBlocker()}
+ MaterialTheme(colorScheme=darkColorScheme(primary=Amber,onPrimary=Color.Black,background=Ink,surface=Panel,onSurface=Color.White,secondary=Amber)){
+  Surface(Modifier.fillMaxSize(),color=Ink){
+   Column(Modifier.fillMaxSize()){
+    if(currentUrl!=null){
+     OutlinedTextField(value=address,onValueChange={address=it},modifier=Modifier.fillMaxWidth().padding(10.dp),singleLine=true,label={Text("Website URL")},trailingIcon={IconButton(onClick={openAddress(context,address,webView)}){Icon(Icons.Default.OpenInBrowser,"Open")}},keyboardOptions=KeyboardOptions(imeAction=ImeAction.Go),keyboardActions=KeyboardActions(onGo={openAddress(context,address,webView)}))
+     if(pageProgress in 1..99) LinearProgressIndicator(progress={pageProgress/100f},modifier=Modifier.fillMaxWidth())
+     AndroidView(modifier=Modifier.weight(1f).fillMaxWidth(),factory={ctx->
+      WebView(ctx).apply{
+       webView=this
+       settings.javaScriptEnabled=true
+       settings.domStorageEnabled=true
+       settings.loadsImagesAutomatically=true
+       settings.javaScriptCanOpenWindowsAutomatically=false
+       settings.setSupportMultipleWindows(false)
+       settings.allowFileAccess=false
+       settings.allowContentAccess=true
+       settings.mixedContentMode=WebSettings.MIXED_CONTENT_NEVER_ALLOW
+       settings.safeBrowsingEnabled=true
+       CookieManager.getInstance().setAcceptCookie(true)
+       webViewClient=object:WebViewClient(){
+        override fun shouldInterceptRequest(view:WebView?,request:WebResourceRequest?):WebResourceResponse?{
+         val url=request?.url?.toString()?:return null
+         return if(blocker.shouldBlock(url)) WebResourceResponse("text/plain","UTF-8",204,"Blocked",emptyMap(),java.io.ByteArrayInputStream(ByteArray(0))) else null
+        }
+        override fun onPageStarted(view:WebView?,url:String?,favicon:android.graphics.Bitmap?){currentUrl=url;address=url.orEmpty()}
+        override fun onPageFinished(view:WebView?,url:String?){currentUrl=url;address=url.orEmpty();blockedCount=blocker.blockedCount()}
+       }
+       webChromeClient=object:WebChromeClient(){override fun onProgressChanged(view:WebView?,newProgress:Int){pageProgress=newProgress}}
+       setDownloadListener{url,userAgent,_,mimeType,_->
+        runCatching{
+         val req=DownloadManager.Request(Uri.parse(url)).setMimeType(mimeType).addRequestHeader("User-Agent",userAgent).setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED).setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,"Kingdom-"+System.currentTimeMillis())
+         (ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
+         Toast.makeText(ctx,"ডাউনলোড শুরু হয়েছে",Toast.LENGTH_SHORT).show()
+        }.onFailure{Toast.makeText(ctx,"ডাউনলোড শুরু করা যায়নি",Toast.LENGTH_SHORT).show()}
+       }
+       loadUrl(currentUrl?:"https://example.com")
+      }
+     },update={if(webView!==it)webView=it})
+    }else{
+     HomeScreen(address,{address=it},savedSites,{raw->
+      val url=UrlValidator.normalize(raw)
+      if(url==null)Toast.makeText(context,"সার্চ নয়, সম্পূর্ণ Website URL দিন",Toast.LENGTH_SHORT).show()
+      else{currentUrl=url;address=url}
+     })
+    }
+    Row(Modifier.fillMaxWidth().background(Panel).navigationBarsPadding().padding(7.dp),horizontalArrangement=Arrangement.SpaceAround,verticalAlignment=Alignment.CenterVertically){
+     NavAction("Home",Icons.Default.Home){currentUrl=null;webView?.stopLoading()}
+     NavAction("Back",Icons.Default.ArrowBack){if(webView?.canGoBack()==true)webView?.goBack()}
+     NavAction("Next",Icons.Default.ArrowForward){if(webView?.canGoForward()==true)webView?.goForward()}
+     NavAction("Save",Icons.Default.Bookmark){currentUrl?.let{savedSites.add(it);prefs.edit().putStringSet("sites",savedSites.toSet()).apply();Toast.makeText(context,"সেভ হয়েছে",Toast.LENGTH_SHORT).show()}}
+     NavAction("Shield",Icons.Default.Shield){showShield=true}
+     NavAction("Tabs",Icons.Default.Tab){Toast.makeText(context,"Multi-tab পরবর্তী ধাপে যুক্ত হবে",Toast.LENGTH_SHORT).show()}
+    }
+   }
+  }
+ }
+ if(showShield)AlertDialog(onDismissRequest={showShield=false},title={Text("Privacy Shield")},text={Text("এই সেশনে $blockedCount টি matching request ব্লক হয়েছে। এটি প্রাথমিক domain filter; পূর্ণ filter-list engine এখনো তৈরি হয়নি।")},confirmButton={TextButton(onClick={showShield=false}){Text("ঠিক আছে")}})
+}
+
+private fun openAddress(context:Context,value:String,view:WebView?){
+ val url=UrlValidator.normalize(value)
+ if(url==null)Toast.makeText(context,"সার্চ সাপোর্ট নেই—সম্পূর্ণ URL দিন",Toast.LENGTH_SHORT).show() else view?.loadUrl(url)
+}
+
+@Composable
+private fun HomeScreen(address:String,onAddressChange:(String)->Unit,savedSites:List<String>,onOpen:(String)->Unit){
+ Column(Modifier.fillMaxSize().padding(horizontal=18.dp)){
+  Spacer(Modifier.height(34.dp))
+  Text("KINGDOM",style=MaterialTheme.typography.headlineMedium,color=Amber)
+  Text("Browse freely. Stay in control.",color=Muted)
+  Spacer(Modifier.height(22.dp))
+  OutlinedTextField(value=address,onValueChange=onAddressChange,modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Paste website link")},trailingIcon={IconButton(onClick={onOpen(address)}){Icon(Icons.Default.OpenInBrowser,"Open")}},keyboardOptions=KeyboardOptions(imeAction=ImeAction.Go),keyboardActions=KeyboardActions(onGo={onOpen(address)}))
+  Spacer(Modifier.height(22.dp))
+  Text("YOUR WEBSITES",color=Color.White,style=MaterialTheme.typography.titleMedium)
+  Spacer(Modifier.height(12.dp))
+  if(savedSites.isEmpty())Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text("এখনো কোনো Website সেভ করা হয়নি।\nলিংক খুলে Bookmark চাপুন।",color=Muted)}
+  else LazyVerticalGrid(columns=GridCells.Fixed(2),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+   items(savedSites){site->Card(Modifier.fillMaxWidth().clickable{onOpen(site)},colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.padding(16.dp)){Text(site.removePrefix("https://").removePrefix("http://").take(25),color=Amber,maxLines=1);Text("Open website",color=Muted,style=MaterialTheme.typography.labelSmall)}}}
+  }
+ }
+}
+
+@Composable
+private fun NavAction(label:String,icon:ImageVector,onClick:()->Unit){
+ Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.clickable(onClick=onClick).padding(horizontal=5.dp,vertical=4.dp)){
+  Icon(icon,contentDescription=label,tint=Amber)
+  Text(label,color=Muted,style=MaterialTheme.typography.labelSmall)
+ }
+}
