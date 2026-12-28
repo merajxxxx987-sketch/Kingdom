@@ -217,3 +217,11 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Corrected the Clear Browsing Data confirmation dialog's missing Compose lambda brace.
 - These were compiler errors in the previous head; verify the newest branch-head Android CI build and JVM tests before calling the branch healthy.
 - Fix commit: 9af966900f5d05e786cc20b861c89d6fddbbb6b6.
+
+
+## Website device-permission default deny — 2026-12-28
+- Explicitly deny WebView camera/microphone permission requests and geolocation prompts; geolocation is also disabled in WebSettings.
+- No Android runtime permission is requested or silently granted. A future consent flow must show the requesting origin and separately request Android runtime permissions before granting.
+- This keeps sites from accessing device sensors through the current browser shell; file chooser and media playback behavior remain separate features.
+- Commits: e02cbc501f4d8a439b1271d23be3987bbc28e58e and 1cd87650f1aed7d203e3d9f73635575dec00f903.
+- Verify current branch-head CI before treating the permission policy as build-verified.
