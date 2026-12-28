@@ -270,3 +270,10 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Corrected an over-escaped filename sanitization regex so it removes control characters and path separators, and added a control-character regression assertion.
 - Commits: 58c61df (renderer recovery and Activity lookup), 2c711d2 (regex correction), 2253102 (control-character regression test), 627c2e8 (safe download URL policy), 61eabfa (download URL tests), 32e0b32 (download listener enforcement).
 - Current CI runs are queued/in progress; verify latest branch-head debug APK build and JVM tests before considering this batch validated. Renderer crash, fullscreen, file picker and low-memory behavior still require physical-device testing.
+
+## Download and WebChrome callback resilience — 2026-12-28
+- Website download requests now attach the current WebView cookie header when available, alongside the user-agent, improving downloads from sites that require an active signed-in session. This does not guarantee success for expiring signed URLs, POST-only downloads, or sites with additional custom headers.
+- File-picker callbacks now receive an explicit cancellation result if the owning Activity cannot be resolved, avoiding a page-side file chooser callback being left pending.
+- Fullscreen video requests are explicitly declined through the WebView callback if the owning Activity is unavailable.
+- Commit: 168b760.
+- Latest CI for branch head 168b760 is queued/in progress. No CI pass is claimed; device tests are still needed for authenticated downloads, file picker cancellation, fullscreen transitions, and renderer recovery.
