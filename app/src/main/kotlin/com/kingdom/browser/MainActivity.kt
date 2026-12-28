@@ -261,14 +261,41 @@ private fun KingdomApp(){
         runCatching{(context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).remove(item.downloadManagerId)}
         downloadItems=downloadStore.all()
        }){Text("Cancel")}
-       if(status?.successful==true) TextButton(onClick={
+       if(status?.successful==true) {
+        Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+         TextButton(onClick={
+          runCatching{
+           val uri=(context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).getUriForDownloadedFile(item.downloadManagerId)
+            ?: throw IllegalStateException("File URI unavailable")
+           val intent=Intent(Intent.ACTION_VIEW).setDataAndType(uri,item.mimeType?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+           context.startActivity(intent)
+          }.onFailure{Toast.makeText(context,"ফাইলটি খোলা যাচ্ছে না",Toast.LENGTH_SHORT).show()}
+         }){Text("Open")}
+         TextButton(onClick={
+          runCatching{
+           val uri=(context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).getUriForDownloadedFile(item.downloadManagerId)
+            ?: throw IllegalStateException("File URI unavailable")
+           val intent=Intent(Intent.ACTION_SEND).setType(item.mimeType?: "*/*").putExtra(Intent.EXTRA_STREAM,uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+           context.startActivity(Intent.createChooser(intent,"Share download"))
+          }.onFailure{Toast.makeText(context,"শেয়ার করা যাচ্ছে না",Toast.LENGTH_SHORT).show()}
+         }){Text("Share")}
+        }
+       }
+       if(status?.label=="Failed" && !item.sourceUrl.isNullOrBlank()) TextButton(onClick={
         runCatching{
-         val uri=(context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).getUriForDownloadedFile(item.downloadManagerId)
-          ?: throw IllegalStateException("File URI unavailable")
-         val intent=Intent(Intent.ACTION_VIEW).setDataAndType(uri,item.mimeType?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-         context.startActivity(intent)
-        }.onFailure{Toast.makeText(context,"ফাইলটি খোলা যাচ্ছে না",Toast.LENGTH_SHORT).show()}
-       }){Text("Open")}
+         val request=DownloadManager.Request(Uri.parse(item.sourceUrl))
+          .setMimeType(item.mimeType)
+          .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+          .setTitle(item.fileName)
+          .setDescription("Kingdom download retry")
+          .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,item.relativeFolder+"/"+item.fileName)
+         val newId=(context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
+         downloadStore.replaceDownloadManagerId(item.id,newId)
+         downloadItems=downloadStore.all()
+         Toast.makeText(context,"আবার ডাউনলোড শুরু হয়েছে",Toast.LENGTH_SHORT).show()
+        }.onFailure{Toast.makeText(context,"আবার ডাউনলোড শুরু করা যায়নি",Toast.LENGTH_SHORT).show()}
+       }){Text("Retry")}
       }
      }
     }
