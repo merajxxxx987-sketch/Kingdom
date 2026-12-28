@@ -2,14 +2,14 @@
 
 Last updated: 2026-12-28
 Branch: `feature/browser-foundation`
-Latest verified baseline commit: `adc45eeacc675bc81438e911d0b3d280a7169bab`
-Latest reliability batch code commit: `45e05a7804f00d89a6b530d6432e8fd61dc0a58c` (CI pending)
+Latest verified branch-head commit: `2a958237168ace1aff196eae047318b718cfa3af`
+Latest verified batch: `2a958237168ace1aff196eae047318b718cfa3af` (CI successful)
 Pull request: #1 (Open, Draft, Unmerged)
 Target device: Redmi 13C / Android 15
 
 ## Verification
 
-GitHub Actions run `52275480776` for commit `adc45eeacc675bc81438e911d0b3d280a7169bab` completed successfully:
+GitHub Actions run `52297899644` for commit `2a958237168ace1aff196eae047318b718cfa3af` completed successfully:
 - Debug APK assembly: success
 - JVM unit tests: success
 - Workflow artifact upload: success
@@ -36,7 +36,7 @@ This is CI verification only. It does not prove installation, runtime behavior, 
 
 - **Private Vault is not implemented.** The legacy `locked` database field is metadata only; it does not encrypt or protect files.
 - **True Incognito is not implemented.** Excluding a private tab from saved session metadata is not isolated cookies, cache or web storage.
-- **Backup/restore is not implemented.**
+- Backup/restore v1 is implemented for bookmarks, theme, blocker enabled state, custom rules and site allowlist. It excludes cookies, passwords, browsing history, tabs, downloads and downloaded file contents. Import validates the complete file before changing app preferences.
 - The blocker supports a useful subset of network rules, not complete EasyList/EasyPrivacy compatibility; cosmetic and scriptlet rules are not supported.
 - TMDb is not integrated. Artwork attribution UI and provider-term review remain open.
 - Editing organizer metadata changes SQLite labels/folder planning only; it does not physically move or rename DownloadManager files.
@@ -66,3 +66,4 @@ On the Redmi 13C, verify:
 ## Repository safety
 
 Keep changes on `feature/browser-foundation`. Do not merge PR #1, modify `main`, or change repository visibility without explicit user approval.
+\n\n## Backup/Restore v1 and hardening — 2026-12-28\n- Added SAF-based JSON export/import for bookmarks, theme, blocker preference, custom filter rules and per-site allowlist. Import is size-bounded and validates the full payload before applying it.\n- Backup files intentionally exclude cookies, saved passwords, browsing history, open tabs, downloads and downloaded file contents; this is a settings/bookmarks backup, not a full device migration.\n- Hardened codec parsing: malformed JSON and missing fields return a controlled validation error; the version must be a numeric exact match; bookmarks reject credential-bearing, unsupported-scheme and port-zero URLs; allowed-site hosts reject whitespace and trailing-dot ambiguity.\n- Added regression tests for malformed JSON, missing fields, string versions, invalid ports and malformed hosts.\n- CI run 52297899644 for commit 2a958237168ace1aff196eae047318b718cfa3af passed Debug APK assembly, JVM unit tests and artifact upload. The hardening edits in this section require a new CI run.\n- Device-level SAF import/export, storage-provider cancellation and restore-state behavior remain unverified on Redmi 13C.\n
