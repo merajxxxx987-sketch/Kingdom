@@ -356,3 +356,10 @@ Before pausing, update this file with branch, latest commit SHA, CI status, know
 - Added session regression coverage for out-of-range/empty ports, embedded credentials, safe URL retention, and selecting a safe restored tab when the saved selection is unsafe.
 - Filter subscription refresh now downloads every configured list before changing the active cache, stages both files, and uses rollback copies if installation fails. This prevents a network failure on the later subscription from leaving the browser with a mixed-age filter cache.
 - Latest Android CI is queued/running for the current branch head. Device-level WebView lifecycle, low-memory behavior, video orientation/fullscreen, and Redmi 13C responsiveness still require physical testing. The browser remains based on Android System WebView rather than a bundled Chromium engine.
+
+
+## Branding and project status refresh — 2026-12-28
+- Added an adaptive Android launcher icon (dark navy shield, warm gold crown mark) with round and standard launcher resources, and connected both icon variants in AndroidManifest.xml.
+- Updated README status to describe the actual feature set, explicitly disclose the Android System WebView engine choice, and distinguish CI validation from physical-device testing.
+- Light/dark palette behavior, a full accessibility pass, complete Chromium embedding, encrypted vault, full EasyList compatibility, and Redmi 13C device testing remain open work. The current UI still uses a dark palette rather than a fully implemented user-selectable light/dark theme.
+- Launcher resource and documentation commits are on `feature/browser-foundation`; the latest branch-head CI is queued/running and must pass before this batch is considered build-verified.
