@@ -15,6 +15,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -37,6 +38,8 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
@@ -144,6 +147,7 @@ private fun KingdomApp(){
  val metadataRepository=remember{com.kingdom.browser.downloads.MediaMetadataRepository()}
  val metadataScope=rememberCoroutineScope()
  val downloadStore=remember{com.kingdom.browser.downloads.DownloadLibraryStore(context)}
+ val artworkCache=remember{com.kingdom.browser.downloads.ArtworkCache(context)}
  var downloadItems by remember{mutableStateOf(downloadStore.all())}
  val downloadStatuses=remember{mutableStateMapOf<Long,DownloadUiStatus>()}
  var blockerEnabled by remember{mutableStateOf(true)}
@@ -278,6 +282,7 @@ private fun KingdomApp(){
     items(visibleDownloads, key={it.id}){item->
      Card(colors=CardDefaults.cardColors(containerColor=Panel)){
       Column(Modifier.fillMaxWidth().padding(10.dp)){
+       if (!item.artworkUrl.isNullOrBlank()) ArtworkThumbnail(item.artworkUrl,artworkCache)
        Text(item.fileName,color=Color.White,maxLines=2)
        Text(item.seriesName?.let{series->"$series • "+(item.season?.let{"Season $it • "}?: "")+(item.episode?.let{"Episode $it"}?:"")} ?: "সাধারণ ফাইল",color=Amber,style=MaterialTheme.typography.labelSmall)
        Text(item.relativeFolder,color=Muted,style=MaterialTheme.typography.labelSmall)
@@ -440,6 +445,34 @@ private fun openAddress(context:Context,value:String,view:WebView?){
  val url=UrlValidator.normalize(value)
  if(url==null)Toast.makeText(context,"সার্চ সাপোর্ট নেই—সম্পূর্ণ URL দিন",Toast.LENGTH_SHORT).show() else view?.loadUrl(url)
 }
+
+
+@Composable
+private fun ArtworkThumbnail(
+ url:String?,
+ cache:com.kingdom.browser.downloads.ArtworkCache
+) {
+ var bitmap by remember(url) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+ LaunchedEffect(url) {
+  bitmap=withContext(Dispatchers.IO) {
+   val file=cache.get(url) ?: return@withContext null
+   runCatching {
+    val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
+    BitmapFactory.decodeFile(file.absolutePath,bounds)
+    val maxSide=maxOf(bounds.outWidth,bounds.outHeight)
+    val sample=if(maxSide>720) (maxSide/720).coerceAtLeast(1) else 1
+    BitmapFactory.decodeFile(file.absolutePath,BitmapFactory.Options().apply{inSampleSize=sample})
+     ?.asImageBitmap()
+   }.getOrNull()
+  }
+ }
+ if(bitmap!=null) {
+  Image(bitmap=bitmap!!,contentDescription="Series artwork",
+   modifier=Modifier.fillMaxWidth().heightIn(max=180.dp),
+   contentScale=ContentScale.Crop)
+ }
+}
+
 
 @Composable
 private fun HomeScreen(address:String,onAddressChange:(String)->Unit,savedSites:List<String>,onOpen:(String)->Unit){
