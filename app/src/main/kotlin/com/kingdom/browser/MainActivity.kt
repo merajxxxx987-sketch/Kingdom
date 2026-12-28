@@ -51,6 +51,23 @@ private val Panel=Color(0xFF1B1D22)
 private val Amber=Color(0xFFFFB21A)
 private val Muted=Color(0xFF9B9DA5)
 
+private object BrowserWebViewMemoryManager {
+ val views=mutableMapOf<String,WebView>()
+ var activeTabId:String?=null
+ var onTrimmed:((Set<String>)->Unit)?=null
+ fun register(id:String,view:WebView){views[id]=view}
+ fun unregister(id:String){views.remove(id)}
+ fun setActive(id:String){activeTabId=id}
+ fun trimBackgroundTabs():Set<String>{
+  val removed=views.keys.filter{it!=activeTabId}.toSet()
+  removed.forEach{id->views.remove(id)?.let{view->
+   runCatching{view.stopLoading();view.webChromeClient=null;view.webViewClient=null;view.removeAllViews();(view.parent as? ViewGroup)?.removeView(view);view.destroy()}
+  }}
+  if(removed.isNotEmpty())onTrimmed?.invoke(removed)
+  return removed
+ }
+}
+ 
 private data class DownloadUiStatus(val label:String, val percent:Int?, val successful:Boolean, val active:Boolean)
 
 private fun readDownloadStatuses(context:Context, ids:LongArray):Map<Long,DownloadUiStatus>{
@@ -117,6 +134,11 @@ class MainActivity:ComponentActivity(){
   fullscreenCallback?.onCustomViewHidden()
   fullscreenCallback=null
  }
+ override fun onTrimMemory(level:Int){
+  super.onTrimMemory(level)
+  if(level>=ComponentActivity.TRIM_MEMORY_RUNNING_LOW) BrowserWebViewMemoryManager.trimBackgroundTabs()
+ }
+ override fun onLowMemory(){super.onLowMemory();BrowserWebViewMemoryManager.trimBackgroundTabs()}
  override fun onDestroy(){
   pendingFileCallback?.onReceiveValue(null);pendingFileCallback=null
   if(fullscreenView!=null)hideVideoFullscreen()
@@ -178,9 +200,11 @@ private fun KingdomApp(){
  val tabStore=remember{BrowserTabStore(maxTabs=8,initialTabs=restoredSession?.tabs.orEmpty(),initialSelectedId=restoredSession?.selectedTabId)}
  var tabList by remember{mutableStateOf(tabStore.tabs)}
  var selectedTabId by remember{mutableStateOf(tabStore.selected.id)}
- val tabWebViews=remember{mutableMapOf<String,WebView>()}
+ val tabWebViews=BrowserWebViewMemoryManager.views
+ DisposableEffect(Unit){BrowserWebViewMemoryManager.onTrimmed={ids->ids.forEach{tabWebViews.remove(it)}};onDispose{BrowserWebViewMemoryManager.onTrimmed=null}}
  var showTabSwitcher by remember{mutableStateOf(false)}
  val activeTabId=selectedTabId
+ SideEffect{BrowserWebViewMemoryManager.setActive(activeTabId)}
  LaunchedEffect(tabList,selectedTabId) {
   val snapshot=tabStore.snapshot()
   prefs.edit().putString("session_v1",BrowserSessionCodec.encode(snapshot)).apply()
@@ -193,6 +217,7 @@ private fun KingdomApp(){
  }
  DisposableEffect(Unit) {
   onDispose {
+   BrowserWebViewMemoryManager.views.clear()
    tabWebViews.values.toList().forEach { view ->
     runCatching { view.stopLoading(); view.webChromeClient=null; view.webViewClient=null; view.destroy() }
    }
@@ -222,7 +247,7 @@ private fun KingdomApp(){
      if(pageProgress in 1..99) LinearProgressIndicator(progress={pageProgress/100f},modifier=Modifier.fillMaxWidth())
      key(activeTabId) {
      AndroidView(modifier=Modifier.weight(1f).fillMaxWidth(),factory={ctx->
-      (tabWebViews[activeTabId] ?: WebView(ctx).also { tabWebViews[activeTabId]=it }).apply{
+      (tabWebViews[activeTabId] ?: WebView(ctx).also { tabWebViews[activeTabId]=it;BrowserWebViewMemoryManager.register(activeTabId,it) }).apply{
        webView=this
        settings.javaScriptEnabled=true
        settings.domStorageEnabled=true
@@ -350,9 +375,9 @@ private fun KingdomApp(){
        }
        TextButton(onClick={
         val removed=tabStore.close(tab.id)
-        if(removed!=null) tabWebViews.remove(tab.id)?.let { view ->
+        if(removed!=null) {BrowserWebViewMemoryManager.unregister(tab.id);tabWebViews.remove(tab.id)?.let { view ->
          runCatching { view.stopLoading();view.webChromeClient=null;view.webViewClient=null;view.destroy() }
-        }
+        }}
         tabList=tabStore.tabs
         selectedTabId=tabStore.selected.id
         currentUrl=tabStore.selected.url
