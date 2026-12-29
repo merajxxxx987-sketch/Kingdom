@@ -1345,7 +1345,7 @@ private fun HomeScreen(
  onRetryFailedPage:()->Unit,
  onOpen:(String)->Unit
 ){
- Column(Modifier.fillMaxSize().background(Ink).padding(horizontal=20.dp)){
+ Column(Modifier.fillMaxSize().background(Ink).padding(horizontal=20.dp).imePadding()){
   Spacer(Modifier.height(34.dp))
   Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
    Icon(Icons.Default.Language,contentDescription=null,tint=Amber,modifier=Modifier.size(34.dp))
@@ -1369,7 +1369,7 @@ private fun HomeScreen(
   Spacer(Modifier.height(10.dp))
   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){Text("Quick access",color=TextPrimary,style=MaterialTheme.typography.titleMedium);Text("${savedSites.size}",color=Muted,style=MaterialTheme.typography.labelMedium)}
   Spacer(Modifier.height(12.dp))
-  if(savedSites.isEmpty())Box(Modifier.fillMaxSize(),contentAlignment=Alignment.TopCenter){Text("Your saved websites will appear here.",color=Muted)}
+  if(savedSites.isEmpty())Box(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.TopCenter){Text("Your saved websites will appear here.",color=Muted)}
   else LazyVerticalGrid(columns=GridCells.Fixed(2),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
    items(savedSites){site->Card(Modifier.fillMaxWidth().clickable(role=Role.Button){onOpen(site)},colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(14.dp)){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){siteIcons[site]?.let{Image(bitmap=it.asImageBitmap(),contentDescription=null,modifier=Modifier.size(30.dp),contentScale=ContentScale.Fit)}?:Icon(Icons.Default.Language,contentDescription=null,tint=Amber,modifier=Modifier.size(28.dp));Column{Text(site.removePrefix("https://").removePrefix("http://").take(22),color=TextPrimary,maxLines=1);Text("Open",color=Muted,style=MaterialTheme.typography.labelSmall)}}}}
   }
