@@ -43,18 +43,15 @@ Android System WebView is Chromium-based but is not the full desktop Chrome brow
 
 ## Status (2026-12-29)
 
-- Active implementation branch: `feature/browser-foundation`; work remains separate from `main`.
-- The browser shell includes URL-only navigation, saved-site shortcuts, up to eight UI tabs, selectable light/dark theme, a basic reader view, request filtering, DownloadManager integration, media metadata suggestions and fullscreen video handling.
-- Navigation and download URLs use a shared strict HTTP(S) policy. Restored sessions apply the same validation before reloading saved URLs.
-- Filter subscriptions are cached privately and refreshed as a staged update with rollback protection. The blocker is a lightweight supported subset, not a complete EasyList-compatible engine.
+- Active implementation branch: `feature/browser-foundation`; all work remains separate from `main`.
+- Browser shell includes URL-only navigation, saved-site shortcuts, up to eight tabs, light/dark theme, basic Reader Mode, request filtering, DownloadManager integration, media metadata suggestions and fullscreen video.
+- Incognito uses a dedicated Android process and WebView data-directory suffix on Android 9+; profile cleanup, isolation and lifecycle still need Redmi 13C verification.
+- Navigation and download URLs use a shared strict HTTP(S) policy. Session restore applies the same validation before reloading saved URLs.
+- Filter subscriptions use staged updates with rollback protection. The blocker is a supported subset, not a full EasyList-compatible engine.
 - Download retry validates the stored URL and reuses the current user-agent and available cookies; expiring or POST-only URLs may still fail.
-- An adaptive Kingdom Browser launcher icon is included.
-- Latest CI/workflow change: `f2947afd44b057d43da8f7bdf6cf718fd8d46651` fixes Push/PR concurrency grouping. Its Android CI run is pending; the previous verified app-source baseline `3101354042371b416995477f48692714a86ef8d6` passed Debug APK assembly, JVM unit tests and Android Lint. Physical-device acceptance on Redmi 13C remains outstanding.
-- The app uses the Android System WebView provider (Chromium-based), not a separately bundled Chromium engine. This is the deliberate low-memory-first architecture.
-- A full accessibility review and physical-device validation on low-memory phones remain required.
+- Settings/bookmark backup and restore v1 is implemented. It does not include passwords, cookies, history, tabs, downloads or downloaded file contents.
+- The most recent completed PR CI run passed build, JVM tests and Lint for the prior PR merge commit; the push run for the current branch head was cancelled. A fresh branch-head CI run is required. See [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md).
 
 ## Release status
 
-This repository is still an engineering build, not a release-ready APK. Full EasyList compatibility, physical download relocation and complete accessibility validation remain unfinished. Settings/bookmark backup/restore is implemented. Incognito isolation passed CI and awaits physical-device validation; private-window downloads are intentionally disabled. Download Library metadata does not encrypt or protect files.
-
-Do not treat CI success as a substitute for testing on the target phone. See [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md) for the exact acceptance checklist and remaining risks.
+This remains an engineering build, not a release-ready APK. Physical-device acceptance on Redmi 13C, final code audit and accessibility/performance checks remain required. The debug APK uploaded by CI is not a signed release APK. Do not merge PR #1, modify `main`, publish a release or create a Final APK without explicit user approval.

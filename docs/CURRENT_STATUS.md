@@ -1,102 +1,56 @@
-# Current engineering status — 2026-12-29
-
-<details>
-<summary>Latest checkpoint</summary>
-
-- Active branch: `feature/browser-foundation`; `main` remains untouched and PR #1 remains Draft/unmerged.
-- Latest code/CI workflow change: `f2947afd44b057d43da8f7bdf6cf718fd8d46651` (serialize repeated Push Actions runs by source branch).
-- CI run: [52469962127](https://github.com/merajxxxx987-sketch/Kingdom/actions/runs/52469962127) was in progress at the last check. Do not mark this commit verified until Debug APK assembly, JVM unit tests and Android Lint all pass.
-- Previous verified app-source baseline: `3101354042371b416995477f48692714a86ef8d6` passed Debug APK assembly, JVM unit tests and Android Lint.
-- Remaining release blockers: Redmi 13C runtime tests, Incognito repeated-launch/profile cleanup and isolation, DownloadManager real-world lifecycle, process-death/restart, fullscreen/orientation, TalkBack/contrast/large-font review, and final code audit.
-- Final APK/release is not authorized. Do not merge PR #1, modify `main`, or publish a release without explicit user approval.
-
-</details>
-
-# Current Engineering Status — Kingdom Browser
+# Kingdom Browser — Current Engineering Status
 
 Last updated: 2026-12-29
-Branch: `feature/browser-foundation`
-Latest verified app-source commit: `3101354042371b416995477f48692714a86ef8d6`
+Active branch: `feature/browser-foundation`
+Current branch head before this status refresh: `f7a3e5e7d430bf482c8da4dc1de80ee9a411d914`
 Pull request: #1 (Open, Draft, Unmerged)
 Target device: Redmi 13C / Android 15
 
-## Verification
+## Verification state
 
-GitHub Actions run `52307740887` for commit `afff5cb27af88bd28f641b50f9903199807fd706` completed successfully:
-- Debug APK assembly: success
-- JVM unit tests: success
-- Workflow artifact upload: success
+- PR workflow run [52470092691](https://github.com/merajxxxx987-sketch/Kingdom/actions/runs/52470092691) completed successfully, including Debug APK assembly, JVM unit tests, Android Lint, and artifact uploads. Its run commit was `144d9401506682c3f3bde1b0ae9896a4e803ab0b`; it predates branch head `f7a3e5e`.
+- Push workflow run `52470117323` for `f7a3e5e` was cancelled. Therefore the current branch head still needs a fresh, successful CI run before it is marked verified.
+- The successful run uploaded a debug APK artifact (about 17.9 MB) and an Android Lint report. This is a CI debug artifact, not a signed release APK.
+- CI does not verify Android runtime behavior on the Redmi 13C.
 
-This is CI verification only. It does not prove installation, runtime behavior, video playback, DownloadManager behavior, memory stability, or UI responsiveness on a physical phone.
+## Implemented scope
 
-## Implemented in the current branch
+- Kotlin, Jetpack Compose and Android System WebView (Chromium-based); no separately bundled Chromium engine.
+- URL-only HTTP(S) navigation with strict URL/authority validation, saved-site shortcuts, favicons, light/dark theme, basic text Reader Mode and adaptive launcher icon.
+- Up to eight regular tabs, URL/title session metadata persistence, stale WebView callback isolation, renderer-process recovery and background-tab trimming under memory pressure.
+- Process-isolated Incognito on Android 9+ using a dedicated WebView data-directory suffix; startup/close profile cleanup, screenshot/autofill protection, default-deny web permissions and private downloads disabled.
+- DownloadManager integration with progress/status, cancel/open/share/retry, SQLite Download Library metadata, filename-based episode hints and manual metadata correction.
+- AniList/Jikan/Kitsu and TVmaze metadata candidates with explicit user confirmation; bounded HTTPS artwork cache.
+- Starter network blocker with supported ABP-like rule subset, EasyList/EasyPrivacy cache refresh, staged installation and rollback.
+- Settings/bookmark JSON backup and restore with validation; excludes passwords, cookies, history, tabs, downloads and downloaded file contents.
+- JVM regression coverage for navigation, sessions/tabs, download progress/filenames, metadata matching, blocker rules, filter-cache rollback and artwork URL safety.
 
-- Kotlin, Jetpack Compose and Android System WebView (Chromium-based; no separately bundled Chromium engine).
-- URL-only navigation with strict HTTP(S) authority validation and safe handling of external intents.
-- Saved website shortcuts, favicon capture, light/dark theme, reader text view and adaptive launcher icon.
-- Up to eight browser tabs with retained WebViews, session URL/title persistence, stale-callback isolation and background-tab trimming on memory pressure.
-- Default-deny web permissions, Safe Browsing, disabled file/content URL access, blocked mixed content and disabled third-party cookies.
-- DownloadManager integration with organized destination planning, live status/progress, open/share/cancel/retry actions and SQLite Download Library metadata.
-- Filename-based episode hints, manual metadata correction, AniList/Jikan/Kitsu/TVmaze candidate lookup, explicit candidate confirmation and bounded HTTPS artwork cache.
-- Starter request blocker, EasyList/EasyPrivacy cache refresh with staged install/rollback, supported ABP-like network rules and persisted enable/disable preference.
-- Regression tests for URL policy, session restore, tab store, filename parsing, metadata matching, download progress, blocker parsing, filter-cache rollback and artwork URL safety.
-- Download Library database reads and mutations from browser UI flows run on IO dispatchers rather than blocking Compose's main thread.
-- Media metadata edits now persist the user's selected provider candidate and organizer fields in one SQLite transaction; duplicate DownloadManager IDs are ignored without replacing existing library rows.
-- Artwork requests validate HTTPS destinations and every redirect, reject local/private network destinations, and cap decoded image dimensions.
-- Metadata catalogue responses are capped at 2 MiB and redirects are manually validated as safe HTTPS destinations.
+## Known limitations (not hidden release blockers)
 
-## Important limitations — not release-ready
-
-- **Incognito implementation passed CI; physical-device validation remains outstanding.** It uses a dedicated Android process and WebView data-directory suffix on Android 9+; clears the private profile before a new session and after close; blocks screenshots, disables autofill/view-state saving and private downloads; excludes its task from recents. It does not hide traffic from websites or network providers.
-- Backup/restore v1 is implemented for bookmarks, theme, blocker enabled state, custom rules and site allowlist. It excludes cookies, passwords, browsing history, tabs, downloads and downloaded file contents. Import validates the complete file before changing app preferences.
-- The blocker supports a useful subset of network rules, not complete EasyList/EasyPrivacy compatibility; cosmetic and scriptlet rules are not supported.
-- TMDb is not integrated. Artwork attribution UI and provider-term review remain open.
-- Editing organizer metadata changes SQLite labels/folder planning only; it does not physically move or rename DownloadManager files.
-- WebView session restoration does not restore full history, form state or authenticated page state. Memory-trimmed tabs reload their last URL.
+- The blocker is a supported network-rule subset, not full EasyList/EasyPrivacy compatibility; cosmetic filters and scriptlets are not supported.
+- TMDb is not integrated; artwork attribution/provider-term review remains open.
+- Download organizer folder/name metadata does not physically move or rename DownloadManager files. The Download Library `locked` field is metadata only, not encryption or file protection; no active Vault feature is included.
 - Retry cannot guarantee replay of expired signed URLs, POST bodies or custom request headers.
-- Accessibility review (TalkBack, contrast, large text/font scaling) is incomplete.
-- Favicon cache may retain duplicate entries for URL variants; cache lifecycle and bitmap memory behavior need further review.
+- WebView process restoration does not restore full history, form state or authenticated page state; trimmed background tabs reload their last URL.
+- Incognito does not hide browsing from websites, ISP, DNS provider or network administrator. Its cleanup/isolation still requires Android-device verification.
+- Accessibility review (TalkBack, contrast and large font scale) and favicon cache lifecycle/memory review remain incomplete.
 
-## Required physical-device acceptance
+## Remaining acceptance work
 
-On the Redmi 13C, verify:
-1. Rapidly switch, open and close tabs; background a tab and return after memory pressure.
-2. Scroll the home page, settings and Download Library at normal and enlarged font sizes.
-3. Download, pause/fail, retry, cancel, open and share ordinary files and media.
-4. Play video, enter/exit fullscreen, rotate, press Back and background/restore the app.
-5. Confirm permission prompts are denied by default and clear-data warnings are accurate.
-6. Check light/dark contrast and TalkBack labels.
+### CI / repository
+1. Run Debug APK assembly, JVM unit tests and Android Lint against the latest branch head; fix any failures and repeat.
+2. Review the final source diff and update this status with the exact verified commit and run.
 
-## Latest verified changes
+### Redmi 13C / Android 15 — required physical tests
+1. Install and cold-launch; repeat app background/foreground, force-stop/restart and process-death recovery.
+2. Rapidly open, switch, close and restore tabs; trigger memory pressure and check for blank tabs, stale callbacks, crashes and UI lag.
+3. Launch/close Incognito repeatedly; verify profile isolation and cleanup, Recents exclusion, screenshot blocking, permission denial and safe failure if cleanup times out.
+4. Test real downloads: pending/running/paused/failed/completed states, cancel, retry, open and share; check stale DownloadManager records and storage permissions.
+5. Test video fullscreen enter/exit, rotation, Back, app background/restore and file-picker cancellation.
+6. Review light/dark contrast, TalkBack labels, touch targets, clipping/overlap and enlarged font sizes.
 
-- Incognito uses a separate Android process and WebView data-directory suffix on Android 9+; Android 8.x safely disables the unsupported feature. It denies web permissions/geolocation, disables autofill and private downloads, blocks screenshots, excludes its task from Recents, and clears cookies/storage/cache on startup and close. This passed CI but still needs device-level verification.
-- Navigation validation explicitly rejects port zero; regression tests cover the edge case.
-- CI workflow concurrency was adjusted so feature-branch push checks are not cancelled by PR checks.
+## Release gate and repository safety
 
-## Next engineering priorities
-
-1. Complete Redmi 13C acceptance: install APK, verify cold start, tab switching/trim/recreate, memory use and scrolling.
-2. Test Incognito repeated launch, profile isolation, close cleanup, screenshots, permissions and Recents behavior on Android 9+.
-3. Verify DownloadManager lifecycle, cancellation/retry/share, fullscreen video and orientation on-device.
-4. Finish TalkBack, contrast and large-font review; address any device bugs before release.
-
-## Repository safety
-
-Keep changes on `feature/browser-foundation`. Do not merge PR #1, modify `main`, or change repository visibility without explicit user approval.
-
-
-## Backup/Restore v1 and hardening — 2026-12-28
-- Added SAF-based JSON export/import for bookmarks, theme, blocker preference, custom filter rules and per-site allowlist. Import is size-bounded and validates the full payload before applying it.
-- Backup files intentionally exclude cookies, saved passwords, browsing history, open tabs, downloads and downloaded file contents; this is a settings/bookmarks backup, not a full device migration.
-- Hardened codec parsing: malformed JSON and missing fields return a controlled validation error; the version must be a numeric exact match; bookmarks reject credential-bearing, unsupported-scheme and port-zero URLs; allowed-site hosts reject whitespace and trailing-dot ambiguity.
-- Added regression tests for malformed JSON, missing fields, string versions, invalid ports and malformed hosts.
-- CI run 52297899644 for commit 2a958237168ace1aff196eae047318b718cfa3af passed Debug APK assembly, JVM unit tests and artifact upload. The hardening edits in this section require a new CI run.
-- Device-level SAF import/export, storage-provider cancellation and restore-state behavior remain unverified on Redmi 13C.
-
-
-## Reliability checkpoint — 2026-12-29
-- Current feature branch head: `3101354042371b416995477f48692714a86ef8d6` (`Avoid incognito cleanup race during configuration changes`).
-- The immediately preceding commits keep the Downloads metadata editor open after a failed save and fit history/download/reader dialogs to short screens.
-- GitHub Actions Android CI for `3101354042371b416995477f48692714a86ef8d6` completed successfully: Debug APK assembly, JVM unit tests and Android Lint passed (see workflow run associated with this commit).
-- This CI result verifies the source state on the feature branch; it does not replace Redmi 13C runtime acceptance. Incognito repeated-launch/profile-cleanup, DownloadManager lifecycle, process-death recovery, fullscreen/orientation, accessibility and memory-pressure behavior remain device-only checks.
-- Release remains blocked pending full code audit, final acceptance testing and explicit user approval. Do not merge PR #1 or modify `main`.
+- A successful CI run is necessary but not sufficient for release.
+- Do not merge PR #1, modify `main`, publish a release or create a Final APK until the final audit and device acceptance are complete and the user explicitly approves the Final APK step.
+- Keep all implementation work on `feature/browser-foundation`. Do not add deferred features (advanced privacy protection, Bangla page translator, smart tab groups, offline pages, find-in-page or backup extras) during this reliability phase.
