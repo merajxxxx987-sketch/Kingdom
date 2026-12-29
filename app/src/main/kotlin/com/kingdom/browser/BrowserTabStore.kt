@@ -56,7 +56,17 @@ class BrowserTabStore(
 
     fun update(id: String, url: String?, title: String) {
         val index = mutableTabs.indexOfFirst { it.id == id }
-        if (index >= 0) mutableTabs[index] = mutableTabs[index].copy(url = url, title = title.ifBlank { url ?: "New tab" })
+        if (index >= 0) {
+            // Keep untrusted page metadata bounded before it reaches session
+            // preferences. Only ordinary HTTP(S) URLs are persisted.
+            val safeUrl = url?.takeIf {
+                it.length <= BrowserSessionCodec.MAX_URL_LENGTH &&
+                    BrowserNavigationPolicy.classify(it) == NavigationDecision.INTERNAL_WEB
+            }
+            val safeTitle = title.take(BrowserSessionCodec.MAX_TITLE_LENGTH)
+                .ifBlank { safeUrl ?: "New tab" }
+            mutableTabs[index] = mutableTabs[index].copy(url = safeUrl, title = safeTitle)
+        }
     }
 
     fun close(id: String): BrowserTab? {
@@ -81,6 +91,9 @@ class BrowserTabStore(
  */
 object BrowserSessionCodec {
     private const val VERSION = "KINGDOM_SESSION_1"
+    const val MAX_URL_LENGTH = 4096
+    const val MAX_TITLE_LENGTH = 300
+    private const val MAX_SESSION_CHARS = 64 * 1024
 
     fun encode(snapshot: BrowserSessionSnapshot): String {
         val tabs = snapshot.tabs
@@ -98,7 +111,7 @@ object BrowserSessionCodec {
     }
 
     fun decode(raw: String?): BrowserSessionSnapshot? {
-        if (raw.isNullOrBlank()) return null
+        if (raw.isNullOrBlank() || raw.length > MAX_SESSION_CHARS) return null
         return runCatching {
             val lines = raw.lineSequence().toList()
             require(lines.firstOrNull() == VERSION)
@@ -111,7 +124,7 @@ object BrowserSessionCodec {
                 val rawUrl = decodeValue(fields[1])
                 val safeUrl = rawUrl.isNotBlank() && isSafeWebUrl(rawUrl)
                 val url = rawUrl.takeIf { safeUrl }
-                val title = decodeValue(fields[2]).ifBlank { url ?: "New tab" }.take(300)
+                val title = decodeValue(fields[2]).ifBlank { url ?: "New tab" }.take(MAX_TITLE_LENGTH)
                 BrowserTab(id = id, url = url, title = title) to (rawUrl.isBlank() || safeUrl)
             }.distinctBy { it.first.id }.take(8)
             val tabs = parsedTabs.map { it.first }
