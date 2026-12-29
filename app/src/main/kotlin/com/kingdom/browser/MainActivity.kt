@@ -1186,7 +1186,7 @@ private fun KingdomApp(){
    text={
     Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
      Text("Original file: "+item.fileName,color=Muted,style=MaterialTheme.typography.labelSmall)
-     OutlinedTextField(value=editSeries,onValueChange={editSeries=it;selectedMetadataCandidate=null},label={Text("Series / Anime title")},singleLine=true)
+     OutlinedTextField(value=editSeries,onValueChange={editSeries=it.take(100);selectedMetadataCandidate=null},label={Text("Series / Anime title")},singleLine=true)
      OutlinedTextField(value=editSeason,onValueChange={editSeason=it.filter(Char::isDigit).take(2)},label={Text("Season (optional)")},singleLine=true)
      OutlinedTextField(value=editEpisode,onValueChange={editEpisode=it.filter(Char::isDigit).take(3)},label={Text("Episode (optional)")},singleLine=true)
      Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
