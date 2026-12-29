@@ -4,7 +4,7 @@
 <summary>Latest checkpoint</summary>
 
 - Active branch: `feature/browser-foundation`; `main` remains untouched and PR #1 remains Draft/unmerged.
-- Latest code/CI workflow change: `f2947afd44b057d43da8f7bdf6cf718fd8d46651` (serialize Push and Pull Request Actions runs by source branch).
+- Latest code/CI workflow change: `f2947afd44b057d43da8f7bdf6cf718fd8d46651` (serialize repeated Push Actions runs by source branch).
 - CI run: [52469962127](https://github.com/merajxxxx987-sketch/Kingdom/actions/runs/52469962127) was in progress at the last check. Do not mark this commit verified until Debug APK assembly, JVM unit tests and Android Lint all pass.
 - Previous verified app-source baseline: `3101354042371b416995477f48692714a86ef8d6` passed Debug APK assembly, JVM unit tests and Android Lint.
 - Remaining release blockers: Redmi 13C runtime tests, Incognito repeated-launch/profile cleanup and isolation, DownloadManager real-world lifecycle, process-death/restart, fullscreen/orientation, TalkBack/contrast/large-font review, and final code audit.
