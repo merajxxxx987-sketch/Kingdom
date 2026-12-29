@@ -2,8 +2,8 @@
 
 Last updated: 2026-12-29
 Branch: `feature/browser-foundation`
-Latest verified commit: `3101354042371b416995477f48692714a86ef8d6`
-Current branch head: `3101354042371b416995477f48692714a86ef8d6`
+Latest verified app-source commit: `3101354042371b416995477f48692714a86ef8d6`
+Current branch head: `eb438e2272f20215dbfe82483a3570614cb8c142` (documentation-only commits after the latest verified app source)
 Pull request: #1 (Open, Draft, Unmerged)
 Target device: Redmi 13C / Android 15
 
