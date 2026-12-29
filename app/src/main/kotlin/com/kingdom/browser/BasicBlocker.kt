@@ -3,7 +3,6 @@ package com.kingdom.browser
 import java.net.URI
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.regex.Pattern
 
 /**
  * Lightweight Adblock Plus-style network filter.
@@ -17,13 +16,20 @@ class BasicBlocker {
         val source: String,
         val exception: Boolean,
         val regex: Regex,
+        val hostSuffix: String?,
         val thirdParty: Boolean?,
         val resourceTypes: Set<String>,
         val excludedResourceTypes: Set<String>
     )
 
+    private data class RuleIndex(
+        val all: List<Rule>,
+        val byHostSuffix: Map<String, List<Rule>>,
+        val generic: List<Rule>
+    )
+
     private val blocked = AtomicInteger(0)
-    @Volatile private var rules: List<Rule> = emptyList()
+    @Volatile private var index = RuleIndex(emptyList(), emptyMap(), emptyList())
     private val allowedSites = ConcurrentHashMap.newKeySet<String>()
     @Volatile var enabled: Boolean = true
 
@@ -33,7 +39,7 @@ class BasicBlocker {
 
     @Synchronized
     fun addRules(lines: Iterable<String>): Int {
-        val updated = rules.toMutableList()
+        val updated = index.all.toMutableList()
         val known = updated.mapTo(HashSet()) { it.source }
         var added = 0
         for (line in lines) {
@@ -44,7 +50,7 @@ class BasicBlocker {
                 added++
             }
         }
-        rules = updated
+        if (added > 0) index = buildIndex(updated)
         return added
     }
 
@@ -52,19 +58,21 @@ class BasicBlocker {
 
     @Synchronized
     fun replaceCustomRules(lines: Iterable<String>) {
-        rules = rules.filter { it.source in DEFAULT_RULES }
+        val defaults = index.all.filter { it.source in DEFAULT_RULES }
+        index = buildIndex(defaults)
         addRules(lines)
     }
 
     @Synchronized
     fun removeRule(line: String): Boolean {
         val normalized = line.trim()
-        if (rules.none { it.source == normalized }) return false
-        rules = rules.filterNot { it.source == normalized }
+        val snapshot = index
+        if (snapshot.all.none { it.source == normalized }) return false
+        index = buildIndex(snapshot.all.filterNot { it.source == normalized })
         return true
     }
 
-    fun customRules(): List<String> = rules.map { it.source }.filterNot { it in DEFAULT_RULES }
+    fun customRules(): List<String> = index.all.map { it.source }.filterNot { it in DEFAULT_RULES }
 
     fun allowSite(host: String) {
         normalizeHost(host)?.let { allowedSites.add(it) }
@@ -90,24 +98,59 @@ class BasicBlocker {
         if (!enabled || isMainFrame) return false
         val uri = runCatching { URI(url) }.getOrNull() ?: return false
         val host = normalizeHost(uri.host ?: return false) ?: return false
-        val firstHost = runCatching { URI(firstPartyUrl.orEmpty()).host }.getOrNull()
+        val firstHost = firstPartyUrl?.let { value ->
+            runCatching { URI(value).host }.getOrNull()?.let(::normalizeHost)
+        }
         if (isSiteAllowed(firstHost ?: host)) return false
-        val thirdParty = firstHost.isNullOrBlank() || !isSameSite(host, firstHost)
+        val thirdParty = firstHost == null || !isSameSite(host, firstHost)
         val resource = resourceType(acceptHeader, uri.path.orEmpty())
-        // Read one immutable snapshot and avoid allocating a temporary list for every
-        // subresource request. A matching exception always overrides block rules.
-        val snapshot = rules
+        val snapshot = index
+
+        // Most subscription rules are domain-anchored. Only test rules indexed
+        // for this host and its parent domains instead of scanning all 30k rules
+        // for every image, script, font and media request.
         var blockedMatch = false
-        for (rule in snapshot) {
-            if (!rule.regex.containsMatchIn(url)) continue
-            if (rule.thirdParty != null && rule.thirdParty != thirdParty) continue
-            if (rule.resourceTypes.isNotEmpty() && resource !in rule.resourceTypes) continue
-            if (resource in rule.excludedResourceTypes) continue
-            if (rule.exception) return false
-            blockedMatch = true
+        for (rule in snapshot.generic) {
+            if (matches(rule, url, thirdParty, resource)) {
+                if (rule.exception) return false
+                blockedMatch = true
+            }
+        }
+        var suffixStart = 0
+        while (suffixStart < host.length) {
+            val candidates = snapshot.byHostSuffix[host.substring(suffixStart)]
+            if (candidates != null) {
+                for (rule in candidates) {
+                    if (matches(rule, url, thirdParty, resource)) {
+                        if (rule.exception) return false
+                        blockedMatch = true
+                    }
+                }
+            }
+            val dot = host.indexOf('.', suffixStart)
+            if (dot < 0) break
+            suffixStart = dot + 1
         }
         if (blockedMatch) blocked.incrementAndGet()
         return blockedMatch
+    }
+
+    private fun matches(rule: Rule, url: String, thirdParty: Boolean, resource: String): Boolean {
+        if (!rule.regex.containsMatchIn(url)) return false
+        if (rule.thirdParty != null && rule.thirdParty != thirdParty) return false
+        if (rule.resourceTypes.isNotEmpty() && resource !in rule.resourceTypes) return false
+        return resource !in rule.excludedResourceTypes
+    }
+
+    private fun buildIndex(rules: List<Rule>): RuleIndex {
+        val indexed = HashMap<String, MutableList<Rule>>()
+        val generic = ArrayList<Rule>()
+        for (rule in rules) {
+            val suffix = rule.hostSuffix
+            if (suffix == null) generic.add(rule)
+            else indexed.getOrPut(suffix) { ArrayList() }.add(rule)
+        }
+        return RuleIndex(rules.toList(), indexed.mapValues { it.value.toList() }, generic.toList())
     }
 
     fun blockedCount(): Int = blocked.get()
@@ -151,7 +194,16 @@ class BasicBlocker {
         }
 
         val regex = compilePattern(pattern) ?: return null
-        return Rule(raw.trim(), exception, regex, thirdParty, types, excludedTypes)
+        val hostSuffix = extractHostSuffix(pattern)
+        return Rule(raw.trim(), exception, regex, hostSuffix, thirdParty, types, excludedTypes)
+    }
+
+    private fun extractHostSuffix(pattern: String): String? {
+        if (!pattern.startsWith("||")) return null
+        val host = pattern.substring(2).takeWhile { it !in "^/*|$" }.lowercase().trimEnd('.')
+        if (host.isBlank() || host.any { !(it.isLetterOrDigit() || it == '.' || it == '-') }) return null
+        if (host.startsWith(".") || host.endsWith(".") || ".." in host) return null
+        return host
     }
 
     private fun compilePattern(pattern: String): Regex? = runCatching {
@@ -192,17 +244,20 @@ class BasicBlocker {
 
     private fun resourceType(accept: String, path: String): String {
         val value = accept.lowercase()
+        val lowerPath = path.lowercase()
         return when {
-            "image/" in value || path.matches(Regex("(?i).*\\.(png|jpe?g|gif|webp|svg|ico)$")) -> "image"
+            "image/" in value || lowerPath.endsWithAny(".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico") -> "image"
             "text/css" in value -> "stylesheet"
             "javascript" in value || "ecmascript" in value -> "script"
-            "font/" in value || "application/font" in value || path.matches(Regex("(?i).*\\.(woff2?|ttf|otf)$")) -> "font"
-            "audio/" in value || "video/" in value || path.matches(Regex("(?i).*\\.(mp4|webm|mp3|m4a)$")) -> "media"
+            "font/" in value || "application/font" in value || lowerPath.endsWithAny(".woff", ".woff2", ".ttf", ".otf") -> "font"
+            "audio/" in value || "video/" in value || lowerPath.endsWithAny(".mp4", ".webm", ".mp3", ".m4a") -> "media"
             "text/html" in value -> "subdocument"
             "application/json" in value || "xmlhttprequest" in value -> "xmlhttprequest"
             else -> "other"
         }
     }
+
+    private fun String.endsWithAny(vararg suffixes: String): Boolean = suffixes.any { endsWith(it) }
 
     companion object {
         private const val MAX_RULES = 30_000
