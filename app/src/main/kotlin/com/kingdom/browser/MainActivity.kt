@@ -62,7 +62,7 @@ private data class KingdomPalette(
  val text: Color
 )
 private val LocalKingdomPalette=staticCompositionLocalOf {
- KingdomPalette(Color(0xFF101114),Color(0xFF1B1D22),Color(0xFFFFB21A),Color(0xFF9B9DA5),Color.White)
+ KingdomPalette(Color(0xFF0B1220),Color(0xFF111B2B),Color(0xFF4D9DFF),Color(0xFF91A0B4),Color.White)
 }
 private val Ink: Color @Composable get() = LocalKingdomPalette.current.background
 private val Panel: Color @Composable get() = LocalKingdomPalette.current.panel
@@ -330,11 +330,11 @@ private fun KingdomApp(){
   }
  }
  val palette=if(lightTheme) KingdomPalette(
-  background=Color(0xFFF4F5F7),panel=Color.White,accent=Color(0xFF805400),
-  muted=Color(0xFF62666D),text=Color(0xFF17191D)
+  background=Color(0xFFF5F7FA),panel=Color.White,accent=Color(0xFF245FC4),
+  muted=Color(0xFF64748B),text=Color(0xFF172033)
  ) else KingdomPalette(
-  background=Color(0xFF101114),panel=Color(0xFF1B1D22),accent=Color(0xFFFFB21A),
-  muted=Color(0xFF9B9DA5),text=Color.White
+  background=Color(0xFF0B1220),panel=Color(0xFF111B2B),accent=Color(0xFF4D9DFF),
+  muted=Color(0xFF91A0B4),text=Color.White
  )
  CompositionLocalProvider(LocalKingdomPalette provides palette) {
  MaterialTheme(colorScheme=if(lightTheme) lightColorScheme(
