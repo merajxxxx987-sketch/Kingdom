@@ -420,9 +420,14 @@ private fun KingdomApp(){
   }
  }
  LaunchedEffect(Unit){
-  blocker.addRules(savedBlockRules)
+  // Subscription lists can contain tens of thousands of rules. Fetch and
+  // compile them away from the UI thread so startup and first navigation
+  // remain responsive on low-memory phones.
+  val cachedRules=withContext(Dispatchers.IO){filterRepository.cachedRules()}
+  withContext(Dispatchers.Default){
+   blocker.addRules(savedBlockRules+cachedRules)
+  }
   allowedSites.forEach { blocker.allowSite(it) }
-  blocker.addRules(withContext(Dispatchers.IO){filterRepository.cachedRules()})
  }
  LaunchedEffect(showDownloads,downloadItems){
   while(showDownloads){
