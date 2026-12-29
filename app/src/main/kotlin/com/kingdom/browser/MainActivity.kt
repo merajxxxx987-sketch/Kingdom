@@ -139,6 +139,12 @@ private object BrowserWebViewMemoryManager {
   if(removed.isNotEmpty())onTrimmed?.invoke(removed)
  }
  fun unregister(id:String){views.remove(id)}
+ fun destroyAll(){
+  val retained=views.values.toList()
+  views.clear()
+  activeTabId=null
+  retained.forEach(::destroy)
+ }
  fun pauseAll(){views.values.toList().forEach{view->runCatching{view.onPause()}}}
  fun resumeAll(){views.values.toList().forEach{view->runCatching{view.onResume()}}}
  fun setActive(id:String){
@@ -381,10 +387,9 @@ private fun KingdomApp(){
  }
  DisposableEffect(Unit) {
   onDispose {
-   tabWebViews.values.toList().forEach { view ->
-    runCatching { view.stopLoading(); view.webChromeClient=null; view.webViewClient=WebViewClient(); view.destroy() }
-   }
-   tabWebViews.clear()
+   BrowserWebViewMemoryManager.onTrimmed=null
+   // Detach and release retained WebViews through one lifecycle-safe path.
+   BrowserWebViewMemoryManager.destroyAll()
   }
  }
  val blocker=remember{BasicBlocker()}.also{it.enabled=blockerEnabled}
