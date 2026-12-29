@@ -1235,8 +1235,10 @@ private fun KingdomApp(){
      val folder=if(series==null) com.kingdom.browser.downloads.DownloadOrganizer.ordinaryFolder()
       else com.kingdom.browser.downloads.DownloadOrganizer.seriesFolder(series,season)
      metadataScope.launch {
-      val updated=withContext(Dispatchers.IO) {
-       downloadStore.updateMediaMetadata(item.id,series,season,episode,folder,selectedMetadataCandidate)
+      val updated=runDownloadOperation(context,"downloads_library_metadata_update_failed",0) {
+       withContext(Dispatchers.IO) {
+        downloadStore.updateMediaMetadata(item.id,series,season,episode,folder,selectedMetadataCandidate)
+       }
       }
       if(updated>0) {
        downloadItems=runDownloadOperation(context,"downloads_library_read_failed",emptyList()){withContext(Dispatchers.IO){downloadStore.all()}}
