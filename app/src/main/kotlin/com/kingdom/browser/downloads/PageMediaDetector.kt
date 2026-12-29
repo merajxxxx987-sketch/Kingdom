@@ -15,7 +15,7 @@ data class DetectedPageMedia(
     val isDirectDownload: Boolean
         get() = mimeType?.lowercase(Locale.ROOT)?.let {
             it.startsWith("video/") || it.startsWith("audio/")
-        } == true || DIRECT_EXTENSIONS.any { extension ->
+        } == true || PageMediaDetector.DIRECT_EXTENSIONS.any { extension ->
             runCatching { URI(url).path.orEmpty().lowercase(Locale.ROOT).endsWith(extension) }.getOrDefault(false)
         }
 }
@@ -84,7 +84,7 @@ object PageMediaDetector {
             !uri.host.isNullOrBlank() && uri.rawUserInfo == null && raw.length <= 4096
     }.getOrDefault(false)
 
-    private val DIRECT_EXTENSIONS = listOf(
+    internal val DIRECT_EXTENSIONS = listOf(
         ".mp4", ".webm", ".m4v", ".mov", ".mkv", ".mp3", ".m4a",
         ".aac", ".ogg", ".opus", ".wav", ".flac", ".3gp"
     )
