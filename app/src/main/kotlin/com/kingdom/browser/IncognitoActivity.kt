@@ -217,18 +217,24 @@ class IncognitoActivity : Activity() {
             }
             if (!completed.compareAndSet(false, true)) return
             timeout?.let(handler::removeCallbacks)
-            runCatching { cookies?.flush() }
-            // Never initialize a private session after a failed or timed-out wipe.
-            // A late OEM callback is ignored by the atomic completion guard.
-            if (!isFinishing && !isDestroyed) runCatching {
-                val cacheView = privateWebView ?: WebView(this)
-                cacheView.clearCache(true)
-                cacheView.clearHistory()
-                cacheView.clearFormData()
-                if (cacheView !== privateWebView) cacheView.destroy()
+            var cleanupSucceeded = success
+            if (runCatching { cookies?.flush() }.isFailure) cleanupSucceeded = false
+            // Never initialize a private session after any failed or timed-out
+            // wipe. A late OEM callback is ignored by the atomic completion guard.
+            if (!isFinishing && !isDestroyed) {
+                val cacheView = privateWebView
+                if (cacheView != null) {
+                    if (runCatching {
+                        cacheView.clearCache(true)
+                        cacheView.clearHistory()
+                        cacheView.clearFormData()
+                    }.isFailure) cleanupSucceeded = false
+                }
             }
-            runCatching { WebStorage.getInstance().deleteAllData() }
-            if (success) onComplete?.invoke() else onFailure?.invoke()
+            if (runCatching { WebStorage.getInstance().deleteAllData() }.isFailure) {
+                cleanupSucceeded = false
+            }
+            if (cleanupSucceeded) onComplete?.invoke() else onFailure?.invoke()
         }
         timeout = Runnable { finishCleanup(success = false) }
 
