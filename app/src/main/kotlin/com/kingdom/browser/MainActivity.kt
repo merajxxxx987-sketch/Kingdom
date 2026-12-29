@@ -632,7 +632,31 @@ private fun KingdomApp(){
      Box{
       IconButton(onClick={showBrowserMenu=true}){Icon(Icons.Default.MoreVert,contentDescription="More options",tint=TextPrimary)}
       DropdownMenu(expanded=showBrowserMenu,onDismissRequest={showBrowserMenu=false}){
-       DropdownMenuItem(text={Text("Reader mode")},leadingIcon={Icon(Icons.Default.MenuBook,null)},onClick={showBrowserMenu=false;val page=webView;if(page==null)Toast.makeText(context,"আগে একটি ওয়েবপেজ খুলুন",Toast.LENGTH_SHORT).show() else {readerStatus="পৃষ্ঠার লেখা সংগ্রহ হচ্ছে…";readerText="";readerTitle="";showReader=true;page.evaluateJavascript("(function(){var t=document.title||location.hostname;var b=document.body?document.body.innerText:\\"\\";return JSON.stringify({title:t,text:b.slice(0,30000)});})()"){raw->runCatching{val decoded=org.json.JSONTokener(raw).nextValue() as? String?:error("No page text");val data=org.json.JSONObject(decoded);readerTitle=data.optString("title","Reader");readerText=data.optString("text","").trim();readerStatus=if(readerText.isBlank())"এই পৃষ্ঠায় পড়ার মতো লেখা পাওয়া যায়নি।" else ""}.onFailure{readerStatus="পৃষ্ঠার লেখা পড়া যায়নি।"}}}})
+       DropdownMenuItem(
+        text={Text("Reader mode")},
+        leadingIcon={Icon(Icons.Default.MenuBook,null)},
+        onClick={
+         showBrowserMenu=false
+         val page=webView
+         if(page==null){
+          Toast.makeText(context,"আগে একটি ওয়েবপেজ খুলুন",Toast.LENGTH_SHORT).show()
+         }else{
+          readerStatus="পৃষ্ঠার লেখা সংগ্রহ হচ্ছে…"
+          readerText=""
+          readerTitle=""
+          showReader=true
+          page.evaluateJavascript("(function(){var t=document.title||location.hostname;var b=document.body?document.body.innerText:'';return JSON.stringify({title:t,text:b.slice(0,30000)});})()"){raw->
+           runCatching{
+            val decoded=org.json.JSONTokener(raw).nextValue() as? String ?: error("No page text")
+            val data=org.json.JSONObject(decoded)
+            readerTitle=data.optString("title","Reader")
+            readerText=data.optString("text","").trim()
+            readerStatus=if(readerText.isBlank()) "এই পৃষ্ঠায় পড়ার মতো লেখা পাওয়া যায়নি।" else ""
+           }.onFailure{readerStatus="পৃষ্ঠার লেখা পড়া যায়নি।"}
+          }
+         }
+        }
+       )
        DropdownMenuItem(text={Text("History")},leadingIcon={Icon(Icons.Default.History,null)},onClick={showBrowserMenu=false;showHistory=true})
        DropdownMenuItem(text={Text("Downloads")},leadingIcon={Icon(Icons.Default.Download,null)},onClick={showBrowserMenu=false;downloadScope.launch{downloadItems=withContext(Dispatchers.IO){downloadStore.all()};showDownloads=true}})
        DropdownMenuItem(text={Text("Privacy & settings")},leadingIcon={Icon(Icons.Default.Shield,null)},onClick={showBrowserMenu=false;showShield=true})
