@@ -222,14 +222,16 @@ class IncognitoActivity : Activity() {
             // Never initialize a private session after any failed or timed-out
             // wipe. A late OEM callback is ignored by the atomic completion guard.
             if (!isFinishing && !isDestroyed) {
-                val cacheView = privateWebView
-                if (cacheView != null) {
-                    if (runCatching {
+                if (runCatching {
+                    val cacheView = privateWebView ?: WebView(this)
+                    try {
                         cacheView.clearCache(true)
                         cacheView.clearHistory()
                         cacheView.clearFormData()
-                    }.isFailure) cleanupSucceeded = false
-                }
+                    } finally {
+                        if (cacheView !== privateWebView) cacheView.destroy()
+                    }
+                }.isFailure) cleanupSucceeded = false
             }
             if (runCatching { WebStorage.getInstance().deleteAllData() }.isFailure) {
                 cleanupSucceeded = false
