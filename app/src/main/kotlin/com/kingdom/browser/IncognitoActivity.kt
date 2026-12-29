@@ -62,6 +62,7 @@ class IncognitoActivity : Activity() {
             },
             onFailure = {
                 if (!isFinishing && !isDestroyed) {
+                    closing = true
                     Toast.makeText(this, "Incognito data পরিষ্কার নিশ্চিত করা যায়নি। নিরাপত্তার জন্য Private Session চালু করা হয়নি।", Toast.LENGTH_LONG).show()
                     finishAndRemoveTask()
                 }
