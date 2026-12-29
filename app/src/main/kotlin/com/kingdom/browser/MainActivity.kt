@@ -423,7 +423,8 @@ private fun KingdomApp(){
           pageProgress=0
           navigationRevision++
           renderProcessGeneration++
-          Toast.makeText(context,"ওয়েবপেজের ইঞ্জিন বন্ধ হয়ে গিয়েছিল। নতুন করে পেজটি খুলুন।",Toast.LENGTH_LONG).show()
+          pageError="পেজ ইঞ্জিন বন্ধ হয়ে গিয়েছিল। নিরাপদভাবে পৃষ্ঠা আবার খোলার চেষ্টা করা হচ্ছে।"
+          Toast.makeText(context,"পেজটি পুনরায় চালু করা হচ্ছে",Toast.LENGTH_SHORT).show()
          }
          return true
         }
