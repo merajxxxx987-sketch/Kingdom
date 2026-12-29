@@ -224,6 +224,7 @@ private fun KingdomApp(){
  var currentUrl by remember{mutableStateOf<String?>(null)}
  var pageProgress by remember{mutableIntStateOf(0)}
  var pageError by remember{mutableStateOf<String?>(null)}
+ var failedPageUrl by remember{mutableStateOf<String?>(null)}
  var navigationRevision by remember{mutableIntStateOf(0)}
  var renderProcessGeneration by remember{mutableIntStateOf(0)}
  var blockedCount by remember{mutableIntStateOf(0)}
@@ -424,12 +425,18 @@ private fun KingdomApp(){
           failedView.destroy()
          }
          if(wasRegistered && activeTabId==selectedTabId){
+          // Do not persist or automatically reload the URL that just crashed
+          // the renderer; doing so creates a crash-on-every-launch loop.
+          failedPageUrl=currentUrl ?: tabStore.tabs.firstOrNull{it.id==activeTabId}?.url
+          tabStore.update(activeTabId,null,"New tab")
+          tabList=tabStore.tabs
           webView=null
+          currentUrl=null
           pageProgress=0
           navigationRevision++
           renderProcessGeneration++
-          pageError="পেজ ইঞ্জিন বন্ধ হয়ে গিয়েছিল। নিরাপদভাবে পৃষ্ঠা আবার খোলার চেষ্টা করা হচ্ছে।"
-          Toast.makeText(context,"পেজটি পুনরায় চালু করা হচ্ছে",Toast.LENGTH_SHORT).show()
+          pageError="ওয়েবপেজের ইঞ্জিন বন্ধ হয়ে গেছে। নিরাপদভাবে আবার চেষ্টা করতে Retry চাপুন।"
+          Toast.makeText(context,"ওয়েবপেজ বন্ধ হয়েছে। Retry না চাপা পর্যন্ত এটি আবার খুলবে না।",Toast.LENGTH_LONG).show()
          }
          return true
         }
@@ -577,16 +584,36 @@ private fun KingdomApp(){
      },update={if(webView!==it)webView=it})
      }
     }else{
-     HomeScreen(address,{address=it},savedSites,siteIcons,{raw->
-      val url=UrlValidator.normalize(raw) ?: raw.trim().takeIf{it.isNotBlank()}?.let{"https://www.google.com/search?q="+java.net.URLEncoder.encode(it,"UTF-8")}
-      if(url==null)Toast.makeText(context,"Search বা website address লিখুন",Toast.LENGTH_SHORT).show()
-      else{
-       tabStore.update(activeTabId,url,url);tabList=tabStore.tabs
-       val retained=tabWebViews[activeTabId]
-       if(retained!=null){webView=retained;retained.loadUrl(url)}
-       currentUrl=url;address=url
+     HomeScreen(
+      address=address,
+      onAddressChange={address=it},
+      savedSites=savedSites,
+      siteIcons=siteIcons,
+      pageError=pageError,
+      onRetryFailedPage={
+       val retryUrl=failedPageUrl
+       if(retryUrl!=null){
+        failedPageUrl=null
+        pageError=null
+        tabStore.update(activeTabId,retryUrl,retryUrl)
+        tabList=tabStore.tabs
+        currentUrl=retryUrl
+        address=retryUrl
+       }
+      },
+      onOpen={raw->
+       val url=UrlValidator.normalize(raw) ?: raw.trim().takeIf{it.isNotBlank()}?.let{"https://www.google.com/search?q="+java.net.URLEncoder.encode(it,"UTF-8")}
+       if(url==null)Toast.makeText(context,"Search বা website address লিখুন",Toast.LENGTH_SHORT).show()
+       else{
+        failedPageUrl=null
+        pageError=null
+        tabStore.update(activeTabId,url,url);tabList=tabStore.tabs
+        val retained=tabWebViews[activeTabId]
+        if(retained!=null){webView=retained;retained.loadUrl(url)}
+        currentUrl=url;address=url
+       }
       }
-     })
+     )
     }
     val backCanNavigate = navigationRevision.let { webView?.canGoBack() == true }
     val activity = context.findMainActivity()
@@ -1092,7 +1119,15 @@ private fun ArtworkThumbnail(
 
 
 @Composable
-private fun HomeScreen(address:String,onAddressChange:(String)->Unit,savedSites:List<String>,siteIcons:Map<String,android.graphics.Bitmap>,onOpen:(String)->Unit){
+private fun HomeScreen(
+ address:String,
+ onAddressChange:(String)->Unit,
+ savedSites:List<String>,
+ siteIcons:Map<String,android.graphics.Bitmap>,
+ pageError:String?,
+ onRetryFailedPage:()->Unit,
+ onOpen:(String)->Unit
+){
  Column(Modifier.fillMaxSize().background(Ink).padding(horizontal=20.dp)){
   Spacer(Modifier.height(34.dp))
   Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
@@ -1101,7 +1136,20 @@ private fun HomeScreen(address:String,onAddressChange:(String)->Unit,savedSites:
   }
   Spacer(Modifier.height(28.dp))
   OutlinedTextField(value=address,onValueChange=onAddressChange,modifier=Modifier.fillMaxWidth(),singleLine=true,shape=RoundedCornerShape(28.dp),placeholder={Text("Search or enter website address")},leadingIcon={Icon(Icons.Default.Search,contentDescription=null)},trailingIcon={IconButton(onClick={onOpen(address)}){Icon(Icons.Default.ArrowForward,contentDescription="Go")}},keyboardOptions=KeyboardOptions(imeAction=ImeAction.Go),keyboardActions=KeyboardActions(onGo={onOpen(address)}))
-  Spacer(Modifier.height(28.dp))
+  pageError?.let{message->
+   Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(14.dp)){
+    Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+     Text("Page stopped unexpectedly",color=TextPrimary,style=MaterialTheme.typography.titleSmall)
+     Text(message,color=Muted,style=MaterialTheme.typography.bodySmall)
+     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+      Button(onClick=onRetryFailedPage){Text("Retry page")}
+      TextButton(onClick={}){Text("Dismiss")}
+     }
+    }
+   }
+   Spacer(Modifier.height(18.dp))
+  }
+  Spacer(Modifier.height(10.dp))
   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){Text("Bookmarks",color=TextPrimary,style=MaterialTheme.typography.titleMedium);Text("${savedSites.size}",color=Muted,style=MaterialTheme.typography.labelMedium)}
   Spacer(Modifier.height(12.dp))
   if(savedSites.isEmpty())Box(Modifier.fillMaxSize(),contentAlignment=Alignment.TopCenter){Text("Your saved websites will appear here.",color=Muted)}
