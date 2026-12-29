@@ -498,8 +498,14 @@ private fun KingdomApp(){
          }
         }
         override fun shouldInterceptRequest(view:WebView?,request:WebResourceRequest?):WebResourceResponse?{
-         val url=request?.url?.toString()?:return null
-         val blocked=blocker.shouldBlock(url,view?.url,request.isForMainFrame,request.requestHeaders["Accept"].orEmpty())
+         val resourceRequest=request?:return null
+         val url=resourceRequest.url?.toString()?:return null
+         // Android invokes this callback on a WebView background thread.
+         // Never read view.url or call any WebView API from this callback.
+         val headers=resourceRequest.requestHeaders
+         val firstPartyUrl=headers.entries.firstOrNull{it.key.equals("Referer",ignoreCase=true)}?.value
+         val accept=headers.entries.firstOrNull{it.key.equals("Accept",ignoreCase=true)}?.value.orEmpty()
+         val blocked=blocker.shouldBlock(url,firstPartyUrl,resourceRequest.isForMainFrame,accept)
          return if(blocked) WebResourceResponse("text/plain","UTF-8",204,"Blocked",emptyMap(),java.io.ByteArrayInputStream(ByteArray(0))) else null
         }
         override fun doUpdateVisitedHistory(view:WebView?,url:String?,isReload:Boolean){
