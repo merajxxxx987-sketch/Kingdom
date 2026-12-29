@@ -39,6 +39,7 @@ Android System WebView is Chromium-based but is not the full desktop Chrome brow
 - `docs/ARCHITECTURE.md` — app modules, security boundaries, and engine decisions.
 - `docs/ROADMAP.md` — staged implementation and historical engineering notes.
 - `docs/CURRENT_STATUS.md` — latest verified commit, CI result, implemented features, limitations and physical-device checklist.
+- `docs/LEGACY_APK_ASSESSMENT.md` — inspection findings, license/provenance cautions and the plan for using the supplied legacy APK as a reference.
 - `app/` — Android application source, resources, and JVM tests.
 
 ## Status (2026-12-29)
