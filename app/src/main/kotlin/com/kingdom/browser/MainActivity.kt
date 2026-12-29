@@ -97,17 +97,40 @@ private object BrowserCrashDiagnostics {
 }
  
 private object BrowserWebViewMemoryManager {
- val views=mutableMapOf<String,WebView>()
+ // Keep only the foreground and one recently used WebView alive. Tab metadata
+ // remains in BrowserTabStore, so older tabs are recreated from their saved URL.
+ private const val MAX_RETAINED_WEBVIEWS=2
+ val views=LinkedHashMap<String,WebView>(8,0.75f,true)
  var activeTabId:String?=null
  var onTrimmed:((Set<String>)->Unit)?=null
- fun register(id:String,view:WebView){views[id]=view}
+ private fun destroy(view:WebView){
+  runCatching{
+   view.stopLoading()
+   view.webChromeClient=null
+   view.webViewClient=WebViewClient()
+   view.removeAllViews()
+   (view.parent as? ViewGroup)?.removeView(view)
+   view.destroy()
+  }
+ }
+ fun register(id:String,view:WebView){
+  views[id]=view
+  val removed=mutableSetOf<String>()
+  while(views.size>MAX_RETAINED_WEBVIEWS){
+   val victim=views.keys.firstOrNull{it!=activeTabId && it!=id}?:break
+   views.remove(victim)?.let{destroy(it);removed.add(victim)}
+  }
+  if(removed.isNotEmpty())onTrimmed?.invoke(removed)
+ }
  fun unregister(id:String){views.remove(id)}
- fun setActive(id:String){activeTabId=id}
+ fun setActive(id:String){
+  activeTabId=id
+  // Access updates the LRU order without changing the active tab's contents.
+  views[id]
+ }
  fun trimBackgroundTabs():Set<String>{
   val removed=views.keys.filter{it!=activeTabId}.toSet()
-  removed.forEach{id->views.remove(id)?.let{view->
-   runCatching{view.stopLoading();view.webChromeClient=null;view.webViewClient=WebViewClient();view.removeAllViews();(view.parent as? ViewGroup)?.removeView(view);view.destroy()}
-  }}
+  removed.forEach{id->views.remove(id)?.let(::destroy)}
   if(removed.isNotEmpty())onTrimmed?.invoke(removed)
   return removed
  }
