@@ -272,6 +272,7 @@ private fun KingdomApp(){
  val context= LocalContext.current
  val prefs=remember{context.getSharedPreferences("kingdom_sites",Context.MODE_PRIVATE)}
  val savedSites=remember{mutableStateListOf<String>().apply{addAll(prefs.getStringSet("sites",emptySet()).orEmpty().toList().sorted())}}
+ val legacyShortcuts=remember{LegacyBrowserAssets.loadShortcuts(context)}
  val siteIcons=remember{mutableStateMapOf<String,android.graphics.Bitmap>()}
  val faviconScope=rememberCoroutineScope()
  val interruptedNavigation=remember{prefs.getString("inflight_navigation",null)?.takeIf{it.isNotBlank()}}
@@ -764,6 +765,7 @@ private fun KingdomApp(){
       address=address,
       onAddressChange={address=it},
       savedSites=savedSites,
+      legacyShortcuts=legacyShortcuts,
       siteIcons=siteIcons,
       blockerEnabled=blockerEnabled,
       onPrivacyClick={showShield=true},
@@ -1454,6 +1456,7 @@ private fun HomeScreen(
  address:String,
  onAddressChange:(String)->Unit,
  savedSites:List<String>,
+ legacyShortcuts:List<LegacyBrowserShortcut>,
  siteIcons:Map<String,android.graphics.Bitmap>,
  blockerEnabled:Boolean,
  onPrivacyClick:()->Unit,
@@ -1532,10 +1535,10 @@ private fun HomeScreen(
   Spacer(Modifier.height(22.dp))
   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
    Text("Your shortcuts",color=TextPrimary,style=MaterialTheme.typography.titleMedium)
-   Text("${savedSites.size} saved",color=Muted,style=MaterialTheme.typography.labelSmall)
+   Text("${savedSites.size + legacyShortcuts.size} available",color=Muted,style=MaterialTheme.typography.labelSmall)
   }
   Spacer(Modifier.height(10.dp))
-  if(savedSites.isEmpty()) {
+  if(savedSites.isEmpty() && legacyShortcuts.isEmpty()) {
    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)) {
     Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically) {
      Surface(shape=RoundedCornerShape(14.dp),color=Ink,modifier=Modifier.size(46.dp)) {
@@ -1555,7 +1558,16 @@ private fun HomeScreen(
     verticalArrangement=Arrangement.spacedBy(10.dp),
     modifier=Modifier.weight(1f)
    ) {
-    items(savedSites) { site ->
+    items(legacyShortcuts, key={"legacy-"+it.url}) { shortcut ->
+     Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.fillMaxWidth().clickable(role=Role.Button){onOpen(shortcut.url)}.padding(vertical=5.dp)) {
+      Surface(shape=RoundedCornerShape(17.dp),color=Panel,modifier=Modifier.size(54.dp)) {
+       Box(contentAlignment=Alignment.Center){Text(shortcut.title.take(1).uppercase(),color=Amber,style=MaterialTheme.typography.titleLarge)}
+      }
+      Spacer(Modifier.height(6.dp))
+      Text(shortcut.title,color=TextPrimary,maxLines=1,style=MaterialTheme.typography.labelSmall)
+     }
+    }
+    items(savedSites, key={"saved-"+it}) { site ->
      Column(
       horizontalAlignment=Alignment.CenterHorizontally,
       modifier=Modifier.fillMaxWidth().clickable(role=Role.Button){onOpen(site)}.padding(vertical=5.dp)
