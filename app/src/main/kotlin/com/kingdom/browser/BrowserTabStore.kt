@@ -85,6 +85,22 @@ class BrowserTabStore(
 }
 
 /**
+ * Drops only the page that was in-flight when the process stopped.
+ * A different selected tab must keep its saved URL intact.
+ */
+object BrowserSessionRecovery {
+    fun recover(snapshot: BrowserSessionSnapshot?, interruptedTabId: String?): BrowserSessionSnapshot? {
+        if (snapshot == null || interruptedTabId.isNullOrBlank()) return snapshot
+        if (snapshot.tabs.none { it.id == interruptedTabId }) return snapshot
+        return snapshot.copy(
+            tabs = snapshot.tabs.map { tab ->
+                if (tab.id == interruptedTabId) tab.copy(url = null, title = "New tab") else tab
+            }
+        )
+    }
+}
+
+/**
  * Compact versioned session format. Values are URL-safe Base64 so delimiters
  * and unusual website titles cannot corrupt the record. Only HTTP(S) URLs
  * are restored; WebView history/cookies are deliberately not serialized.
