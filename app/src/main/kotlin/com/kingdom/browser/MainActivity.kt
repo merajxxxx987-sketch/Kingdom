@@ -241,20 +241,20 @@ private fun KingdomApp(){
  val siteIcons=remember{mutableStateMapOf<String,android.graphics.Bitmap>()}
  val faviconScope=rememberCoroutineScope()
  val interruptedNavigation=remember{prefs.getString("inflight_navigation",null)?.takeIf{it.isNotBlank()}}
+ val interruptedNavigationTabId=remember{prefs.getString("inflight_navigation_tab",null)?.takeIf{it.isNotBlank()}}
  val restoredSession=remember{
   val decoded=BrowserSessionCodec.decode(prefs.getString("session_v1",null))
   if(interruptedNavigation==null) decoded
   else{
-   // A process died while a page was loading. Never auto-open that page again
-   // on startup; let the user retry it manually from the crash recovery panel.
-   prefs.edit().remove("inflight_navigation").apply()
-   decoded?.let{session->
-    BrowserSessionSnapshot(
-     tabs=session.tabs.map{tab->if(tab.id==session.selectedTabId)tab.copy(url=null,title="New tab") else tab},
-     selectedTabId=session.selectedTabId
-    )
-   }
+   // A process may die while a background tab is loading. Recover only that
+   // tab; never discard the selected tab merely because another tab was busy.
+   val interruptedTabId=interruptedNavigationTabId ?: decoded?.selectedTabId
+   prefs.edit().remove("inflight_navigation").remove("inflight_navigation_tab").apply()
+   BrowserSessionRecovery.recover(decoded,interruptedTabId)
   }
+ }
+ val interruptedNavigationForSelectedTab=remember{
+  interruptedNavigation?.takeIf{interruptedNavigationTabId==null || interruptedNavigationTabId==restoredSession?.selectedTabId}
  }
  LaunchedEffect(Unit){
   // Keep favicon decoding bounded on low-memory devices; remaining bookmarks
@@ -281,8 +281,8 @@ private fun KingdomApp(){
  var address by remember{mutableStateOf("")}
  var currentUrl by remember{mutableStateOf<String?>(null)}
  var pageProgress by remember{mutableIntStateOf(0)}
- var pageError by remember{mutableStateOf<String?>(if(interruptedNavigation!=null)"আগেরবার ওয়েবপেজ লোড হওয়ার সময় অ্যাপ বন্ধ হয়ে গিয়েছিল। চাইলে আবার চেষ্টা করুন।" else null)}
- var failedPageUrl by remember{mutableStateOf(interruptedNavigation)}
+ var pageError by remember{mutableStateOf<String?>(if(interruptedNavigationForSelectedTab!=null)"আগেরবার ওয়েবপেজ লোড হওয়ার সময় অ্যাপ বন্ধ হয়ে গিয়েছিল। চাইলে আবার চেষ্টা করুন।" else null)}
+ var failedPageUrl by remember{mutableStateOf(interruptedNavigationForSelectedTab)}
  var navigationRevision by remember{mutableIntStateOf(0)}
  var renderProcessGeneration by remember{mutableIntStateOf(0)}
  var blockedCount by remember{mutableIntStateOf(0)}
@@ -494,7 +494,9 @@ private fun KingdomApp(){
           tabList=tabStore.tabs
           if(activeTabId==selectedTabId){
            failedPageUrl=currentUrl ?: failedUrl
-           prefs.edit().remove("inflight_navigation").apply()
+           if(prefs.getString("inflight_navigation_tab",null)==activeTabId){
+            prefs.edit().remove("inflight_navigation").remove("inflight_navigation_tab").apply()
+           }
            webView=null
            currentUrl=null
            pageProgress=0
@@ -513,7 +515,7 @@ private fun KingdomApp(){
           address=url.orEmpty()
           pageProgress=0
           pageError=null
-          prefs.edit().putString("inflight_navigation",url.orEmpty()).apply()
+          prefs.edit().putString("inflight_navigation",url.orEmpty()).putString("inflight_navigation_tab",activeTabId).apply()
          }
          tabStore.update(activeTabId,url,view.title?:url.orEmpty())
          tabList=tabStore.tabs
@@ -533,7 +535,9 @@ private fun KingdomApp(){
          if(activeTabId==selectedTabId){
           currentUrl=url
           address=url.orEmpty()
-          prefs.edit().remove("inflight_navigation").apply()
+          if(prefs.getString("inflight_navigation_tab",null)==activeTabId){
+           prefs.edit().remove("inflight_navigation").remove("inflight_navigation_tab").apply()
+          }
          }
          tabStore.update(activeTabId,url,view.title?:url.orEmpty())
          tabList=tabStore.tabs
