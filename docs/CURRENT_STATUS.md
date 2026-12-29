@@ -1,3 +1,17 @@
+# Current engineering status — 2026-12-29
+
+<details>
+<summary>Latest checkpoint</summary>
+
+- Active branch: `feature/browser-foundation`; `main` remains untouched and PR #1 remains Draft/unmerged.
+- Latest code/CI workflow change: `f2947afd44b057d43da8f7bdf6cf718fd8d46651` (serialize Push and Pull Request Actions runs by source branch).
+- CI run: [52469962127](https://github.com/merajxxxx987-sketch/Kingdom/actions/runs/52469962127) was in progress at the last check. Do not mark this commit verified until Debug APK assembly, JVM unit tests and Android Lint all pass.
+- Previous verified app-source baseline: `3101354042371b416995477f48692714a86ef8d6` passed Debug APK assembly, JVM unit tests and Android Lint.
+- Remaining release blockers: Redmi 13C runtime tests, Incognito repeated-launch/profile cleanup and isolation, DownloadManager real-world lifecycle, process-death/restart, fullscreen/orientation, TalkBack/contrast/large-font review, and final code audit.
+- Final APK/release is not authorized. Do not merge PR #1, modify `main`, or publish a release without explicit user approval.
+
+</details>
+
 # Current Engineering Status — Kingdom Browser
 
 Last updated: 2026-12-29
@@ -69,7 +83,16 @@ On the Redmi 13C, verify:
 ## Repository safety
 
 Keep changes on `feature/browser-foundation`. Do not merge PR #1, modify `main`, or change repository visibility without explicit user approval.
-\n\n## Backup/Restore v1 and hardening — 2026-12-28\n- Added SAF-based JSON export/import for bookmarks, theme, blocker preference, custom filter rules and per-site allowlist. Import is size-bounded and validates the full payload before applying it.\n- Backup files intentionally exclude cookies, saved passwords, browsing history, open tabs, downloads and downloaded file contents; this is a settings/bookmarks backup, not a full device migration.\n- Hardened codec parsing: malformed JSON and missing fields return a controlled validation error; the version must be a numeric exact match; bookmarks reject credential-bearing, unsupported-scheme and port-zero URLs; allowed-site hosts reject whitespace and trailing-dot ambiguity.\n- Added regression tests for malformed JSON, missing fields, string versions, invalid ports and malformed hosts.\n- CI run 52297899644 for commit 2a958237168ace1aff196eae047318b718cfa3af passed Debug APK assembly, JVM unit tests and artifact upload. The hardening edits in this section require a new CI run.\n- Device-level SAF import/export, storage-provider cancellation and restore-state behavior remain unverified on Redmi 13C.\n
+
+
+## Backup/Restore v1 and hardening — 2026-12-28
+- Added SAF-based JSON export/import for bookmarks, theme, blocker preference, custom filter rules and per-site allowlist. Import is size-bounded and validates the full payload before applying it.
+- Backup files intentionally exclude cookies, saved passwords, browsing history, open tabs, downloads and downloaded file contents; this is a settings/bookmarks backup, not a full device migration.
+- Hardened codec parsing: malformed JSON and missing fields return a controlled validation error; the version must be a numeric exact match; bookmarks reject credential-bearing, unsupported-scheme and port-zero URLs; allowed-site hosts reject whitespace and trailing-dot ambiguity.
+- Added regression tests for malformed JSON, missing fields, string versions, invalid ports and malformed hosts.
+- CI run 52297899644 for commit 2a958237168ace1aff196eae047318b718cfa3af passed Debug APK assembly, JVM unit tests and artifact upload. The hardening edits in this section require a new CI run.
+- Device-level SAF import/export, storage-provider cancellation and restore-state behavior remain unverified on Redmi 13C.
+
 
 ## Reliability checkpoint — 2026-12-29
 - Current feature branch head: `3101354042371b416995477f48692714a86ef8d6` (`Avoid incognito cleanup race during configuration changes`).
