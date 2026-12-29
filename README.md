@@ -49,7 +49,7 @@ Android System WebView is Chromium-based but is not the full desktop Chrome brow
 - Filter subscriptions are cached privately and refreshed as a staged update with rollback protection. The blocker is a lightweight supported subset, not a complete EasyList-compatible engine.
 - Download retry validates the stored URL and reuses the current user-agent and available cookies; expiring or POST-only URLs may still fail.
 - An adaptive Kingdom Browser launcher icon is included.
-- Latest verified feature-branch commit: `3101354042371b416995477f48692714a86ef8d6`. GitHub Actions Android CI for this commit passed Debug APK assembly, JVM unit tests and Android Lint. Physical-device acceptance on Redmi 13C remains outstanding.
+- Latest CI/workflow change: `f2947afd44b057d43da8f7bdf6cf718fd8d46651` fixes Push/PR concurrency grouping. Its Android CI run is pending; the previous verified app-source baseline `3101354042371b416995477f48692714a86ef8d6` passed Debug APK assembly, JVM unit tests and Android Lint. Physical-device acceptance on Redmi 13C remains outstanding.
 - The app uses the Android System WebView provider (Chromium-based), not a separately bundled Chromium engine. This is the deliberate low-memory-first architecture.
 - A full accessibility review and physical-device validation on low-memory phones remain required.
 
