@@ -1137,7 +1137,7 @@ private fun KingdomApp(){
          downloadScope.launch {
           val updated=runDownloadOperation(context,"downloads_library_retry_update_failed",0){withContext(Dispatchers.IO){downloadStore.replaceDownloadManagerId(item.id,newId)}}
           if(updated<=0) {
-           manager.remove(newId)
+           runCatching { manager.remove(newId) }
            Toast.makeText(context,"Retry লাইব্রেরিতে সংরক্ষণ করা যায়নি",Toast.LENGTH_SHORT).show()
           } else {
            downloadItems=runDownloadOperation(context,"downloads_library_read_failed",emptyList()){withContext(Dispatchers.IO){downloadStore.all()}}
@@ -1179,7 +1179,10 @@ private fun KingdomApp(){
          val analysis=com.kingdom.browser.downloads.MediaFilenameAnalyzer.analyze(item.fileName)
          metadataCandidates=com.kingdom.browser.downloads.MetadataCandidateMatcher.rank(analysis,result.candidates)
          metadataStatus=if(result.candidates.isEmpty()) "কোনো ফল পাওয়া যায়নি। "+result.warnings.joinToString() else "ফলাফল বেছে নাও — এটি শুধু প্রস্তাব, নিশ্চিত পরিচয় নয়।"
+        } catch(cancelled:kotlinx.coroutines.CancellationException) {
+         throw cancelled
         } catch(e:Exception) {
+         BrowserCrashDiagnostics.record(context,"downloads_metadata_search_failed",e.message?:e.javaClass.simpleName)
          metadataStatus="খোঁজা যায়নি: "+(e.message?: "Network error")
         } finally { metadataLoading=false }
        }
@@ -1195,7 +1198,10 @@ private fun KingdomApp(){
          val analysis=com.kingdom.browser.downloads.MediaFilenameAnalyzer.analyze(item.fileName)
          metadataCandidates=com.kingdom.browser.downloads.MetadataCandidateMatcher.rank(analysis,result.candidates)
          metadataStatus=if(result.candidates.isEmpty()) "কোনো ফল পাওয়া যায়নি। "+result.warnings.joinToString() else "ফলাফল বেছে নাও — এটি শুধু প্রস্তাব, নিশ্চিত পরিচয় নয়।"
+        } catch(cancelled:kotlinx.coroutines.CancellationException) {
+         throw cancelled
         } catch(e:Exception) {
+         BrowserCrashDiagnostics.record(context,"downloads_metadata_search_failed",e.message?:e.javaClass.simpleName)
          metadataStatus="খোঁজা যায়নি: "+(e.message?: "Network error")
         } finally { metadataLoading=false }
        }
