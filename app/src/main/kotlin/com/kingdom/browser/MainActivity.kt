@@ -1176,7 +1176,7 @@ private fun HomeScreen(
   Spacer(Modifier.height(34.dp))
   Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
    Icon(Icons.Default.Language,contentDescription=null,tint=Amber,modifier=Modifier.size(34.dp))
-   Column{Text("Kingdom",style=MaterialTheme.typography.headlineMedium,color=TextPrimary);Text("A browser built for everyday browsing",color=Muted,style=MaterialTheme.typography.bodySmall)}
+   Column{Text("Kingdom",style=MaterialTheme.typography.headlineMedium,color=TextPrimary);Text("Browse smarter. Stay in control.",color=Muted,style=MaterialTheme.typography.bodySmall)}
   }
   Spacer(Modifier.height(28.dp))
   OutlinedTextField(value=address,onValueChange=onAddressChange,modifier=Modifier.fillMaxWidth(),singleLine=true,shape=RoundedCornerShape(28.dp),placeholder={Text("Search or enter website address")},leadingIcon={Icon(Icons.Default.Search,contentDescription=null)},trailingIcon={IconButton(onClick={onOpen(address)}){Icon(Icons.Default.ArrowForward,contentDescription="Go")}},keyboardOptions=KeyboardOptions(imeAction=ImeAction.Go),keyboardActions=KeyboardActions(onGo={onOpen(address)}))
@@ -1194,7 +1194,7 @@ private fun HomeScreen(
    Spacer(Modifier.height(18.dp))
   }
   Spacer(Modifier.height(10.dp))
-  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){Text("Bookmarks",color=TextPrimary,style=MaterialTheme.typography.titleMedium);Text("${savedSites.size}",color=Muted,style=MaterialTheme.typography.labelMedium)}
+  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){Text("Quick access",color=TextPrimary,style=MaterialTheme.typography.titleMedium);Text("${savedSites.size}",color=Muted,style=MaterialTheme.typography.labelMedium)}
   Spacer(Modifier.height(12.dp))
   if(savedSites.isEmpty())Box(Modifier.fillMaxSize(),contentAlignment=Alignment.TopCenter){Text("Your saved websites will appear here.",color=Muted)}
   else LazyVerticalGrid(columns=GridCells.Fixed(2),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
