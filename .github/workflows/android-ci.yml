@@ -52,7 +52,27 @@ jobs:
             echo "Gradle tests failed; retrying after a short dependency-service cooldown (attempt $attempt/3)."
             sleep $((attempt * 20))
           done
+      - name: Run Android Lint
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if gradle --no-daemon :app:lintDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            echo "Android Lint failed; retrying after a short dependency-service cooldown (attempt $attempt/3)."
+            sleep $((attempt * 20))
+          done
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: kingdom-browser-debug
           path: app/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kingdom-android-lint-report
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
