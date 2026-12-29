@@ -1,9 +1,9 @@
 # Current Engineering Status — Kingdom Browser
 
-Last updated: 2026-12-28
+Last updated: 2026-12-29
 Branch: `feature/browser-foundation`
-Latest verified commit: `afff5cb27af88bd28f641b50f9903199807fd706`
-Current branch head: `31d9cae71edfacac382f7ea85dd7aaf34185dee9` (documentation-only commits after the latest verified app source)
+Latest verified commit: `3101354042371b416995477f48692714a86ef8d6`
+Current branch head: `3101354042371b416995477f48692714a86ef8d6`
 Pull request: #1 (Open, Draft, Unmerged)
 Target device: Redmi 13C / Android 15
 
@@ -71,3 +71,10 @@ On the Redmi 13C, verify:
 
 Keep changes on `feature/browser-foundation`. Do not merge PR #1, modify `main`, or change repository visibility without explicit user approval.
 \n\n## Backup/Restore v1 and hardening — 2026-12-28\n- Added SAF-based JSON export/import for bookmarks, theme, blocker preference, custom filter rules and per-site allowlist. Import is size-bounded and validates the full payload before applying it.\n- Backup files intentionally exclude cookies, saved passwords, browsing history, open tabs, downloads and downloaded file contents; this is a settings/bookmarks backup, not a full device migration.\n- Hardened codec parsing: malformed JSON and missing fields return a controlled validation error; the version must be a numeric exact match; bookmarks reject credential-bearing, unsupported-scheme and port-zero URLs; allowed-site hosts reject whitespace and trailing-dot ambiguity.\n- Added regression tests for malformed JSON, missing fields, string versions, invalid ports and malformed hosts.\n- CI run 52297899644 for commit 2a958237168ace1aff196eae047318b718cfa3af passed Debug APK assembly, JVM unit tests and artifact upload. The hardening edits in this section require a new CI run.\n- Device-level SAF import/export, storage-provider cancellation and restore-state behavior remain unverified on Redmi 13C.\n
+
+## Reliability checkpoint — 2026-12-29
+- Current feature branch head: `3101354042371b416995477f48692714a86ef8d6` (`Avoid incognito cleanup race during configuration changes`).
+- The immediately preceding commits keep the Downloads metadata editor open after a failed save and fit history/download/reader dialogs to short screens.
+- GitHub Actions Android CI for `3101354042371b416995477f48692714a86ef8d6` completed successfully: Debug APK assembly, JVM unit tests and Android Lint passed (see workflow run associated with this commit).
+- This CI result verifies the source state on the feature branch; it does not replace Redmi 13C runtime acceptance. Incognito repeated-launch/profile-cleanup, DownloadManager lifecycle, process-death recovery, fullscreen/orientation, accessibility and memory-pressure behavior remain device-only checks.
+- Release remains blocked pending full code audit, final acceptance testing and explicit user approval. Do not merge PR #1 or modify `main`.
