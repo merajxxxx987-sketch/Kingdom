@@ -442,7 +442,8 @@ private fun KingdomApp(){
         }
         override fun onRenderProcessGone(view:WebView?,detail:RenderProcessGoneDetail?):Boolean{
          val failedView=view?:return true
-         BrowserCrashDiagnostics.record(context,"webview_renderer_gone","didCrash=${detail?.didCrash()} priority=${detail?.rendererPriorityAtExit()} url=${failedView.url.orEmpty()}")
+         val failedUrl=runCatching{failedView.url}.getOrNull()
+         BrowserCrashDiagnostics.record(context,"webview_renderer_gone","didCrash=${detail?.didCrash()} priority=${detail?.rendererPriorityAtExit()} url=${failedUrl.orEmpty()}")
          val wasRegistered=tabWebViews[activeTabId]===failedView
          if(wasRegistered){
           tabWebViews.remove(activeTabId)
@@ -462,7 +463,7 @@ private fun KingdomApp(){
           tabStore.update(activeTabId,null,"New tab")
           tabList=tabStore.tabs
           if(activeTabId==selectedTabId){
-           failedPageUrl=currentUrl ?: failedView.url
+           failedPageUrl=currentUrl ?: failedUrl
            prefs.edit().remove("inflight_navigation").apply()
            webView=null
            currentUrl=null
