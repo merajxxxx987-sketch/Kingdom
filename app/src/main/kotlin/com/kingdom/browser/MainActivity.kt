@@ -841,7 +841,6 @@ private fun KingdomApp(){
      Box(modifier=Modifier.weight(1f),contentAlignment=Alignment.Center){
       BrowserBottomAction("Menu",Icons.Default.MoreVert,modifier=Modifier.fillMaxWidth()){showBrowserMenu=true}
 
-      IconButton(onClick={showBrowserMenu=true},modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)){Icon(Icons.Default.MoreVert,contentDescription="More options",tint=TextPrimary)}
       DropdownMenu(expanded=showBrowserMenu,onDismissRequest={showBrowserMenu=false}){
        DropdownMenuItem(text={Text("New tab / Home")},leadingIcon={Icon(Icons.Default.Home,null)},onClick={
         showBrowserMenu=false
@@ -892,6 +891,11 @@ private fun KingdomApp(){
          }
         }
        )
+       DropdownMenuItem(text={Text("Share page")},leadingIcon={Icon(Icons.Default.Share,null)},onClick={
+        showBrowserMenu=false
+        val url=currentUrl
+        if(!url.isNullOrBlank()) runCatching{context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,url),"Share page"))}.onFailure{Toast.makeText(context,"লিংক শেয়ার করা যাচ্ছে না",Toast.LENGTH_SHORT).show()}
+       })
        DropdownMenuItem(text={Text("History")},leadingIcon={Icon(Icons.Default.History,null)},onClick={showBrowserMenu=false;showHistory=true})
        DropdownMenuItem(text={Text("Downloads")},leadingIcon={Icon(Icons.Default.Download,null)},onClick={showBrowserMenu=false;downloadScope.launch{downloadItems=runDownloadOperation(context,"downloads_library_read_failed",emptyList()){withContext(Dispatchers.IO){downloadStore.all()}};showDownloads=true}})
        DropdownMenuItem(text={Text("Privacy & settings")},leadingIcon={Icon(Icons.Default.Shield,null)},onClick={showBrowserMenu=false;showShield=true})
