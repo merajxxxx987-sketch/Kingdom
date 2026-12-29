@@ -314,7 +314,7 @@ private fun KingdomApp(){
  var lightTheme by remember{mutableStateOf(prefs.getBoolean("light_theme",false))}
  var address by remember{mutableStateOf("")}
  var currentUrl by remember{mutableStateOf<String?>(null)}
- var sslErrorForCurrentPage by remember{mutableStateOf(false)}
+ var sslErrorTabId by remember{mutableStateOf<String?>(null)}
  var pageProgress by remember{mutableIntStateOf(0)}
  var pageError by remember{mutableStateOf<String?>(if(interruptedNavigationForSelectedTab!=null)"আগেরবার ওয়েবপেজ লোড হওয়ার সময় অ্যাপ বন্ধ হয়ে গিয়েছিল। চাইলে আবার চেষ্টা করুন।" else null)}
  var failedPageUrl by remember{mutableStateOf(interruptedNavigationForSelectedTab)}
@@ -457,7 +457,7 @@ private fun KingdomApp(){
     if(currentUrl!=null){
      Row(modifier=Modifier.fillMaxWidth().background(Panel).padding(horizontal=8.dp,vertical=7.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
       IconButton(onClick={webView?.stopLoading();webView?.clearHistory();tabStore.update(activeTabId,null,"New tab");tabList=tabStore.tabs;currentUrl=null;address="";pageProgress=0},modifier=Modifier.size(42.dp)){Icon(Icons.Default.Home,contentDescription="Home",tint=TextPrimary)}
-      val connectionSecurity=BrowserConnectionSecurity.classify(currentUrl,sslErrorForCurrentPage)
+      val connectionSecurity=BrowserConnectionSecurity.classify(currentUrl,sslErrorTabId==activeTabId)
       OutlinedTextField(value=address,onValueChange={address=it},modifier=Modifier.weight(1f).heightIn(min=48.dp),singleLine=true,placeholder={Text("Search or enter address",maxLines=1)},leadingIcon={Icon(when(connectionSecurity){ConnectionSecurity.SECURE->Icons.Default.Lock;ConnectionSecurity.INSECURE,ConnectionSecurity.CERTIFICATE_ERROR->Icons.Default.Warning;ConnectionSecurity.UNKNOWN->Icons.Default.Search},contentDescription=when(connectionSecurity){ConnectionSecurity.SECURE->"HTTPS connection";ConnectionSecurity.INSECURE->"Unencrypted HTTP connection";ConnectionSecurity.CERTIFICATE_ERROR->"Certificate error";ConnectionSecurity.UNKNOWN->"Search or address"},tint=when(connectionSecurity){ConnectionSecurity.SECURE->Color(0xFF63C98B);ConnectionSecurity.INSECURE,ConnectionSecurity.CERTIFICATE_ERROR->Color(0xFFE5A84B);ConnectionSecurity.UNKNOWN->Muted},modifier=Modifier.size(17.dp))},trailingIcon={IconButton(onClick={openAddress(context,address,webView)}){Icon(Icons.Default.ArrowForward,contentDescription="Go")}},shape=RoundedCornerShape(24.dp),keyboardOptions=KeyboardOptions(imeAction=ImeAction.Go),keyboardActions=KeyboardActions(onGo={openAddress(context,address,webView)}))
       IconButton(onClick={if(pageProgress in 1..99)webView?.stopLoading() else webView?.reload()},modifier=Modifier.size(42.dp)){Icon(if(pageProgress in 1..99)Icons.Default.Close else Icons.Default.Refresh,contentDescription=if(pageProgress in 1..99)"Stop" else "Reload",tint=TextPrimary)}
      }
@@ -567,7 +567,7 @@ private fun KingdomApp(){
          if(view==null || tabWebViews[activeTabId]!==view)return
          firstPartyUrl.set(url)
          if(activeTabId==selectedTabId){
-          sslErrorForCurrentPage=false
+          sslErrorTabId=null
           currentUrl=url
           address=url.orEmpty()
           pageProgress=0
@@ -592,8 +592,8 @@ private fun KingdomApp(){
         }
         override fun onReceivedSslError(view:WebView?,handler:SslErrorHandler?,error:SslError?){
          // Always cancel certificate failures; only flag the visible main page.
-         if(view!=null && view===tabWebViews[activeTabId] && activeTabId==selectedTabId && error?.url==view.url){
-          sslErrorForCurrentPage=true
+         if(view!=null && view===tabWebViews[activeTabId] && activeTabId==selectedTabId){
+          sslErrorTabId=activeTabId
           pageError="এই ওয়েবসাইটের নিরাপত্তা সার্টিফিকেট যাচাই করা যায়নি। সংযোগ বাতিল করা হয়েছে।"
           pageProgress=0
          }
