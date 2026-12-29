@@ -96,6 +96,22 @@ private object BrowserCrashDiagnostics {
  }
 }
  
+private suspend fun <T> runDownloadOperation(
+ context:Context,
+ event:String,
+ fallback:T,
+ operation:suspend ()->T
+):T {
+ return try {
+  operation()
+ } catch(cancelled:kotlinx.coroutines.CancellationException) {
+  throw cancelled
+ } catch(error:Exception) {
+  BrowserCrashDiagnostics.record(context,event,error.message?:error.javaClass.simpleName)
+  fallback
+ }
+}
+
 private object BrowserWebViewMemoryManager {
  // Keep only the foreground and one recently used WebView alive. Tab metadata
  // remains in BrowserTabStore, so older tabs are recreated from their saved URL.
@@ -310,7 +326,7 @@ private fun KingdomApp(){
  val downloadScope=rememberCoroutineScope()
  LaunchedEffect(Unit){
   try {
-   downloadItems=withContext(Dispatchers.IO){downloadStore.all()}
+   downloadItems=runDownloadOperation(context,"downloads_library_read_failed",emptyList()){withContext(Dispatchers.IO){downloadStore.all()}}
   } catch(cancelled:kotlinx.coroutines.CancellationException) {
    throw cancelled
   } catch(error:Exception) {
@@ -669,7 +685,7 @@ private fun KingdomApp(){
            Toast.makeText(context,"ডাউনলোড লাইব্রেরিতে যোগ করা যায়নি",Toast.LENGTH_SHORT).show()
           } else {
            try {
-            downloadItems=withContext(Dispatchers.IO){downloadStore.all()}
+            downloadItems=runDownloadOperation(context,"downloads_library_read_failed",emptyList()){withContext(Dispatchers.IO){downloadStore.all()}}
            } catch(cancelled:kotlinx.coroutines.CancellationException) {
             throw cancelled
            } catch(error:Exception) {
@@ -811,7 +827,7 @@ private fun KingdomApp(){
         }
        )
        DropdownMenuItem(text={Text("History")},leadingIcon={Icon(Icons.Default.History,null)},onClick={showBrowserMenu=false;showHistory=true})
-       DropdownMenuItem(text={Text("Downloads")},leadingIcon={Icon(Icons.Default.Download,null)},onClick={showBrowserMenu=false;downloadScope.launch{downloadItems=withContext(Dispatchers.IO){downloadStore.all()};showDownloads=true}})
+       DropdownMenuItem(text={Text("Downloads")},leadingIcon={Icon(Icons.Default.Download,null)},onClick={showBrowserMenu=false;downloadScope.launch{downloadItems=runDownloadOperation(context,"downloads_library_read_failed",emptyList()){withContext(Dispatchers.IO){downloadStore.all()}};showDownloads=true}})
        DropdownMenuItem(text={Text("Privacy & settings")},leadingIcon={Icon(Icons.Default.Shield,null)},onClick={showBrowserMenu=false;showShield=true})
       }
      }
@@ -1077,8 +1093,8 @@ private fun KingdomApp(){
         runCatching{
          (context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).remove(item.downloadManagerId)
          downloadScope.launch {
-          withContext(Dispatchers.IO){downloadStore.delete(item.id)}
-          downloadItems=withContext(Dispatchers.IO){downloadStore.all()}
+          runDownloadOperation(context,"downloads_library_delete_failed",0){withContext(Dispatchers.IO){downloadStore.delete(item.id)}}
+          downloadItems=runDownloadOperation(context,"downloads_library_read_failed",emptyList()){withContext(Dispatchers.IO){downloadStore.all()}}
          }
          Toast.makeText(context,"ডাউনলোড বাতিলের অনুরোধ পাঠানো হয়েছে",Toast.LENGTH_SHORT).show()
         }.onFailure{Toast.makeText(context,"ডাউনলোড বাতিল করা যায়নি",Toast.LENGTH_SHORT).show()}
@@ -1119,12 +1135,12 @@ private fun KingdomApp(){
          val manager=context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
          val newId=manager.enqueue(request)
          downloadScope.launch {
-          val updated=withContext(Dispatchers.IO){downloadStore.replaceDownloadManagerId(item.id,newId)}
+          val updated=runDownloadOperation(context,"downloads_library_retry_update_failed",0){withContext(Dispatchers.IO){downloadStore.replaceDownloadManagerId(item.id,newId)}}
           if(updated<=0) {
            manager.remove(newId)
            Toast.makeText(context,"Retry লাইব্রেরিতে সংরক্ষণ করা যায়নি",Toast.LENGTH_SHORT).show()
           } else {
-           downloadItems=withContext(Dispatchers.IO){downloadStore.all()}
+           downloadItems=runDownloadOperation(context,"downloads_library_read_failed",emptyList()){withContext(Dispatchers.IO){downloadStore.all()}}
            Toast.makeText(context,"আবার ডাউনলোড শুরু হয়েছে",Toast.LENGTH_SHORT).show()
           }
          }
@@ -1136,7 +1152,7 @@ private fun KingdomApp(){
     }
    }
   },
-  confirmButton={TextButton(onClick={downloadScope.launch{downloadItems=withContext(Dispatchers.IO){downloadStore.all()}}}){Text("Refresh")}},
+  confirmButton={TextButton(onClick={downloadScope.launch{downloadItems=runDownloadOperation(context,"downloads_library_read_failed",emptyList()){withContext(Dispatchers.IO){downloadStore.all()}}}}){Text("Refresh")}},
   dismissButton={TextButton(onClick={showDownloads=false}){Text("Close")}}
  )
 
@@ -1223,7 +1239,7 @@ private fun KingdomApp(){
        downloadStore.updateMediaMetadata(item.id,series,season,episode,folder,selectedMetadataCandidate)
       }
       if(updated>0) {
-       downloadItems=withContext(Dispatchers.IO){downloadStore.all()}
+       downloadItems=runDownloadOperation(context,"downloads_library_read_failed",emptyList()){withContext(Dispatchers.IO){downloadStore.all()}}
        Toast.makeText(context,"তথ্য সংরক্ষণ হয়েছে",Toast.LENGTH_SHORT).show()
       } else Toast.makeText(context,"তথ্য সংরক্ষণ করা যায়নি",Toast.LENGTH_SHORT).show()
       editingDownload=null
