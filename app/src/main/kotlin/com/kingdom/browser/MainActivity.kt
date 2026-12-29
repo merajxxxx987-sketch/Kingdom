@@ -869,8 +869,10 @@ private fun KingdomApp(){
   onDismissRequest={showTabSwitcher=false},
   title={Text("Tabs • ${tabList.size}/8")},
   text={
+   val screenHeightDp=androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+   val tabListMaxHeight=(screenHeightDp * 0.55f).coerceAtLeast(160f).dp
    LazyColumn(
-    modifier=Modifier.fillMaxWidth().heightIn(max=420.dp),
+    modifier=Modifier.fillMaxWidth().heightIn(max=tabListMaxHeight),
     verticalArrangement=Arrangement.spacedBy(8.dp)
    ) {
     item {
@@ -919,9 +921,20 @@ private fun KingdomApp(){
         Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(3.dp)) {
          Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
           if(tab.id==selectedTabId) Icon(Icons.Default.CheckCircle,contentDescription="Active tab",tint=Amber,modifier=Modifier.size(16.dp))
-          Text(if(tab.title.isBlank()) "New tab" else tab.title,maxLines=1,color=TextPrimary)
+          Text(
+           if(tab.title.isBlank()) "New tab" else tab.title,
+           maxLines=1,
+           overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+           color=TextPrimary
+          )
          }
-         Text(tab.url?: "Blank tab",color=Muted,style=MaterialTheme.typography.labelSmall,maxLines=2)
+         Text(
+          tab.url?: "Blank tab",
+          color=Muted,
+          style=MaterialTheme.typography.labelSmall,
+          maxLines=2,
+          overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis
+         )
         }
        }
        IconButton(
