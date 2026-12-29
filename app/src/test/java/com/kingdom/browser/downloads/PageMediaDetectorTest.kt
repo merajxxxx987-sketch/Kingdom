@@ -25,6 +25,11 @@ class PageMediaDetectorTest {
         assertTrue(found.isEmpty())
     }
 
+    @Test fun rejectsManifestUrlsEvenWhenServerLabelsThemAsVideo() {
+        val found = result("""[{"url":"https://cdn.example/master.m3u8?token=abc","mimeType":"video/mp4"},{"url":"https://cdn.example/stream.mpd","mimeType":"video/webm"},{"url":"https://cdn.example/live.ism/manifest","mimeType":"video/mp4"}]""")
+        assertTrue(found.isEmpty())
+    }
+
     @Test fun deduplicatesSameMediaUrl() {
         val found = result("""[{"url":"https://cdn.example/movie.mp4","mimeType":"","title":"One"},{"url":"https://cdn.example/movie.mp4","mimeType":"","title":"Two"}]""")
         assertEquals(1, found.size)
