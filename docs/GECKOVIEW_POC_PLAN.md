@@ -1,62 +1,60 @@
-# Legacy browser compatibility and upgrade plan
+# Legacy browser migration and compatibility plan
 
 Date: 2026-12-29
 Project: Kingdom Browser
 Reference: user-provided `base.apk`
-Working branch: `feature/geckoview-poc`
+Working branch: `feature/legacy-browser-rebrand`
 Production baseline: `feature/browser-foundation`
 
-## User's scope instruction
+## Current scope
 
-- Do not create a new browser app, replacement app, standalone test Activity, or unrelated feature set.
-- Keep Kingdom's existing app identity, screens, navigation, and user-facing behavior.
-- Adapt the useful existing features and implementation patterns found in the reference APK to Kingdom's current source and device constraints.
-- Changes should be limited to compatibility, reliability, performance, and upgrades of the existing browser. Do not redesign or add unrelated functionality.
-- If an engine-level change is ever justified, integrate it into the existing browser flow rather than creating a second user-facing browser/activity. Keep the current implementation safe until the replacement path is verified.
+The user has authorized a broad transfer of useful functionality from the legacy APK, with Kingdom branding, while preserving the legacy creator's work where rights and technical compatibility permit. This remains a migration inside the existing Kingdom app: no second browser, standalone Activity, duplicate download manager, or replacement UI. Preserve Kingdom's screens, navigation, existing capabilities, and low-end-device performance.
 
-## Verified reference APK facts
+## Verified legacy APK architecture
 
-- The reference is a GeckoView/Firefox-engine browser package. Its DEX contains `GeckoRuntime`, `GeckoSession`, and `GeckoView` symbols; it includes a Gecko native engine (`libxul.so`, approximately 160 MB).
-- Its packaged assets include uBlock Origin, a cookie-consent handler based on DuckDuckGo autoconsent, a web-request downloader/parser bundle, YouTube compatibility/PiP scripts, search-engine definitions, site shortcuts, and a WebRTC DataChannel peer-to-peer share engine.
-- The downloader/parser bundle contains site-specific parser modules for services including YouTube, Dailymotion, Vimeo, Twitch, TikTok, Instagram, Facebook, Rumble, Kick, Spotify, and others. These are evidence of packaged parser support, not proof that every parser works in every build.
-- The reference APK contains compiled DEX and native libraries, not the original Kotlin/Java project. Source code, build scripts, and complete licensing provenance cannot be recovered as original source from the APK alone.
+- The reference is a GeckoView/Firefox-engine browser package. Its DEX contains `GeckoRuntime`, `GeckoSession`, and `GeckoView`; its native `libxul.so` is approximately 160 MB.
+- Packaged capabilities include uBlock Origin, DuckDuckGo autoconsent-based cookie consent, a Gecko web-request downloader/parser bundle, YouTube PiP compatibility, search-engine definitions, site shortcuts, and a WebRTC DataChannel peer-to-peer share engine.
+- The parser bundle contains modules for services including YouTube, Dailymotion, Vimeo, Twitch, TikTok, Instagram, Facebook, Rumble, Kick, Spotify, and others. Packaged modules do not prove that every provider works in all situations.
+- The APK contains compiled DEX and native libraries, not the original Android project. Decompiled code would be approximate, not recovered original source.
+- The inspected parser modules use Gecko extension APIs such as `browser.webRequest`, `browser.webNavigation`, cookies, tabs, and native messaging. The inspected parser entry/module files do not show a clear per-file license header; their redistribution terms must be verified before copying.
+- The packaged uBlock Origin XPI includes a GNU GPL version 3 license. It is a WebExtension package, not a drop-in Android WebView library.
+- The packaged DuckDuckGo autoconsent component includes an MPL-2.0 license and a content/background message bridge. It cannot be enabled by copying only its content script into a WebView.
 
-## Kingdom compatibility mapping
+## Migration status
 
-| Reference capability | Existing Kingdom area | Upgrade approach |
-|---|---|---|
-| GeckoView engine and media compatibility | Existing WebView host in `MainActivity` | Do not add a second Activity. First verify the required engine/API compatibility and device memory/ABI impact; only then consider integrating into the existing browser flow. |
-| Network request filtering / uBlock-style blocking | `BasicBlocker`, `FilterListRepository`, WebView request interception | Improve the existing blocker only where the reference demonstrates a compatible behavior; preserve current allow/block rules and security boundaries. |
-| Web-request and media download parsing | Existing `DownloadManager` listener and `downloads` package | Upgrade the current download path using compatible, license-checked parser behavior; do not create a separate download manager or duplicate UI. |
-| YouTube compatibility and fullscreen/PiP behavior | Existing `WebChromeClient` fullscreen handling | Improve the existing media path only where supported by evidence and safe APIs; preserve the current browser controls. |
-| Search engines and site shortcuts | Existing address/search and saved-sites UI | Reuse only where it fits the existing screens; no redesign or unrelated shortcuts. |
-| Cookie consent handling | Existing page-load/request path | Consider only as a direct legacy-browser compatibility port after source/license review; do not inject unreviewed third-party scripts. |
-| P2P share engine | No equivalent confirmed in current Kingdom | Not part of the current upgrade scope; do not add it unless explicitly requested later. |
+| Legacy capability | Kingdom integration/status |
+|---|---|
+| Search engines | [x] Nine legacy search engines integrated into the existing address/search flow and picker. |
+| Home-site shortcuts | [x] Eight legacy site shortcuts added to the existing home screen. |
+| Direct page media discovery | [x] DOM-visible direct video/audio URLs are detected in the current page. |
+| Direct media downloads | [x] Uses Kingdom's existing DownloadManager, organizer, and download library. No separate download manager. |
+| HLS/DASH manifest handling | [x] Direct downloader explicitly rejects playlist/manifest URLs, including mislabeled video MIME responses. Segment/playlist downloading is not implemented. |
+| YouTube mobile PiP compatibility | [x] MPL-2.0 compatibility adaptation is integrated into the existing WebView page-load path; original notice is retained. |
+| Android fullscreen PiP | [x] Existing MainActivity enters native Android PiP for fullscreen media. Device verification remains pending. |
+| Ad blocking | Existing Kingdom `BasicBlocker` and `FilterListRepository` remain active. They are not equivalent to the complete uBlock Origin extension. |
+| Full uBlock Origin | Not ported: the packaged XPI is GPL-3.0 WebExtension code and depends on extension APIs absent from Android WebView. Requires a deliberate licensing and runtime decision. |
+| Cookie-consent auto-reject | Not ported yet: the MPL-2.0 autoconsent code relies on an initialization/evaluation message bridge and extension background behavior. A WebView-safe bridge must be designed and tested. |
+| Site-specific media parsers | Not ported yet: legacy modules depend on Gecko request interception, cookies, navigation and native messaging. Each provider needs a compatible, rights-cleared adapter or a justified engine migration. |
+| P2P share | Not ported yet: inspect its signaling, native bridge, dependencies, and license before deciding how to integrate it into Kingdom's existing UI. |
+| GeckoView engine | Not migrated: the reference engine carries a very large native payload and a different session/lifecycle model. A wholesale engine replacement could increase APK size and memory pressure on low-end devices; it needs measured proof before adoption. |
 
-## Implementation rules
+## Implementation guardrails
 
-1. Work in the existing Kingdom application and its current source files. No standalone GeckoView demo Activity or second browser shell.
-2. Keep the production baseline buildable. Do not replace the engine or alter broad UI structure without a verified compatibility reason.
-3. Prefer small, isolated changes to existing download, media, blocker, lifecycle, and rendering paths.
-4. Do not blindly copy opaque APK native libraries, compiled DEX, or third-party extension assets. Check the exact component license and required notices first.
-5. Preserve existing Kingdom branding and behavior. Do not add unrelated features.
-6. Run Android CI build, unit tests, and lint after code changes. Device-only video, memory, and lifecycle checks still require Redmi 13C testing.
+1. Modify the existing Kingdom browser flow and existing source files; do not create a second browser shell or Activity.
+2. Preserve the current download manager, tab system, UI, and privacy boundaries.
+3. Never treat a Gecko-only extension as a drop-in WebView script.
+4. Preserve license and attribution notices. User authorization to use the APK does not automatically establish redistribution rights for every third-party component.
+5. Do not bypass DRM or attempt to extract protected streams.
+6. Keep the app usable on low-memory Android devices; do not add a large engine or native dependency without size/memory measurements.
+7. Run Android CI build, unit tests, and lint after code batches. Real video, PiP, memory, and crash/lifecycle checks still require the user's Redmi 13C.
+8. A final release APK requires a complete audit/test report and the user's explicit approval. An interim test APK must be labelled as a test build.
 
-## Current next priority
+## Current verification
 
-Continue with the existing Kingdom browser's media/download and WebView lifecycle paths, using the reference APK as a compatibility guide. The next code change must improve an existing path rather than introduce a new Activity or user-facing feature.
+- An earlier CI run completed successfully for the prior code snapshot.
+- The latest media-manifest and PiP regex/test updates have new CI runs queued; do not treat them as passed until the matching run completes.
+- No final release APK has been authorized or built.
 
-## Mozilla engine reference
+## Next batch
 
-Mozilla's official consumer guide describes the required Maven artifact, Java 17 compatibility, process-scoped `GeckoRuntime`, and `GeckoSession` lifecycle. This is reference material only; it does not authorize a separate Activity or automatic engine migration:
-https://source.firefox.dev/docs/mobile/android/geckoview/consumer/geckoview-quick-start.html
-
-## Current status
-
-- [x] Inspect the reference APK's engine, native payload, and packaged feature assets.
-- [x] Inspect Kingdom's existing WebView, blocker, media, and download paths.
-- [x] Record a compatibility map and the user's no-new-app/no-unrelated-features scope.
-- [ ] Identify the first specific legacy media/download behavior that can be safely integrated into the existing implementation.
-- [ ] Implement only that focused compatibility upgrade.
-- [ ] Run Android CI, unit tests, and lint.
-- [ ] Provide a test APK only after a successful build and report device-only checks honestly.
+Finish CI verification for the latest commit, then continue a compatibility-focused batch covering the existing blocker, cookie-consent bridge feasibility, and the highest-value site parser adapters. Keep each provider behind safe URL/response checks and use the existing download path.
