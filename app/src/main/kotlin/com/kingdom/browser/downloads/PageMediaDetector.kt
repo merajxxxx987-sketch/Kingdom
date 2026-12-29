@@ -15,11 +15,11 @@ data class DetectedPageMedia(
         get() {
             val path = runCatching { URI(url).path.orEmpty().lowercase(Locale.ROOT) }
                 .getOrDefault("")
-            if (PageMediaDetector.MANIFEST_EXTENSIONS.any(path::endsWith)) return false
+            if (PageMediaDetector.MANIFEST_EXTENSIONS.any { path.endsWith(it) }) return false
             val hasMediaMime = mimeType?.lowercase(Locale.ROOT)?.let {
                 it.startsWith("video/") || it.startsWith("audio/")
             } == true
-            return hasMediaMime || PageMediaDetector.DIRECT_EXTENSIONS.any(path::endsWith)
+            return hasMediaMime || PageMediaDetector.DIRECT_EXTENSIONS.any { path.endsWith(it) }
         }
 }
 
