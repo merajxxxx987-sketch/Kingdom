@@ -1129,12 +1129,19 @@ private fun KingdomApp(){
        if(status?.percent!=null && status.active) LinearProgressIndicator(progress={status.percent/100f},modifier=Modifier.fillMaxWidth())
        if(status?.active==true) TextButton(onClick={
         runCatching{
-         (context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).remove(item.downloadManagerId)
+         val manager=context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+         val removed=manager.remove(item.downloadManagerId)
          downloadScope.launch {
-          runDownloadOperation(context,"downloads_library_delete_failed",0){withContext(Dispatchers.IO){downloadStore.delete(item.id)}}
+          if(removed>0) {
+           val deleted=runDownloadOperation(context,"downloads_library_delete_failed",0){withContext(Dispatchers.IO){downloadStore.delete(item.id)}}
+           if(deleted<=0) Toast.makeText(context,"ডাউনলোড বাতিল হয়েছে, কিন্তু লাইব্রেরির তথ্য মুছতে পারেনি",Toast.LENGTH_LONG).show()
+           else Toast.makeText(context,"ডাউনলোড বাতিল করা হয়েছে",Toast.LENGTH_SHORT).show()
+          } else {
+           // The item may have completed between the last status poll and this tap.
+           Toast.makeText(context,"ডাউনলোডটি ইতিমধ্যে শেষ বা সরানো হয়েছে; তালিকা আপডেট করা হচ্ছে",Toast.LENGTH_LONG).show()
+          }
           downloadItems=runDownloadOperation(context,"downloads_library_read_failed",emptyList()){withContext(Dispatchers.IO){downloadStore.all()}}
          }
-         Toast.makeText(context,"ডাউনলোড বাতিলের অনুরোধ পাঠানো হয়েছে",Toast.LENGTH_SHORT).show()
         }.onFailure{Toast.makeText(context,"ডাউনলোড বাতিল করা যায়নি",Toast.LENGTH_SHORT).show()}
        }){Text("Cancel")}
        if(status?.successful==true) {
