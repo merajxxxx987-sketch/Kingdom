@@ -1412,40 +1412,66 @@ private fun HomeScreen(
  onOpen:(String)->Unit
 ){
  Column(Modifier.fillMaxSize().background(Ink).padding(horizontal=18.dp).imePadding()) {
-  Spacer(Modifier.height(24.dp))
-  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
-   Icon(Icons.Default.Shield,contentDescription=null,tint=Amber,modifier=Modifier.size(30.dp))
-   Spacer(Modifier.width(9.dp))
-   Column {
-    Text("Kingdom",style=MaterialTheme.typography.headlineMedium,color=TextPrimary)
-    Text("Private • Fast • In control",color=Muted,style=MaterialTheme.typography.labelSmall)
+  Spacer(Modifier.height(18.dp))
+  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+   Surface(shape=RoundedCornerShape(16.dp),color=Panel,modifier=Modifier.size(46.dp)) {
+    Box(contentAlignment=Alignment.Center) {
+     Icon(Icons.Default.Shield,contentDescription=null,tint=Amber,modifier=Modifier.size(27.dp))
+    }
+   }
+   Spacer(Modifier.width(12.dp))
+   Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(1.dp)) {
+    Text("Kingdom",style=MaterialTheme.typography.headlineSmall,color=TextPrimary)
+    Text("A calmer way to explore the web",color=Muted,style=MaterialTheme.typography.labelSmall)
+   }
+   Surface(shape=RoundedCornerShape(50),color=Panel,modifier=Modifier.clickable(role=Role.Button,onClick=onPrivacyClick)) {
+    Row(Modifier.padding(horizontal=11.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+     Icon(Icons.Default.Shield,contentDescription=null,tint=if(blockerEnabled)Color(0xFF63C98B) else Muted,modifier=Modifier.size(16.dp))
+     Text("Privacy",color=TextPrimary,style=MaterialTheme.typography.labelMedium)
+    }
    }
   }
-  Spacer(Modifier.height(22.dp))
+  Spacer(Modifier.height(24.dp))
+  Text("What would you like to find?",color=TextPrimary,style=MaterialTheme.typography.titleMedium)
+  Spacer(Modifier.height(10.dp))
   OutlinedTextField(
    value=address,onValueChange=onAddressChange,modifier=Modifier.fillMaxWidth(),
-   singleLine=true,shape=RoundedCornerShape(30.dp),
-   placeholder={Text("Search or enter address")},
-   leadingIcon={Icon(Icons.Default.Search,contentDescription=null)},
-   trailingIcon={IconButton(onClick={onOpen(address)}){Icon(Icons.Default.ArrowForward,contentDescription="Go")}},
+   singleLine=true,shape=RoundedCornerShape(22.dp),
+   placeholder={Text("Search or enter website address")},
+   leadingIcon={Icon(Icons.Default.Search,contentDescription="Search",tint=Muted)},
+   trailingIcon={IconButton(onClick={onOpen(address)}){Icon(Icons.Default.ArrowForward,contentDescription="Go",tint=Amber)}},
    keyboardOptions=KeyboardOptions(imeAction=ImeAction.Go),
-   keyboardActions=KeyboardActions(onGo={onOpen(address)})
+   keyboardActions=KeyboardActions(onGo={onOpen(address)}),
+   colors=OutlinedTextFieldDefaults.colors(
+    focusedBorderColor=Amber,unfocusedBorderColor=Muted.copy(alpha=0.35f),
+    focusedContainerColor=Panel,unfocusedContainerColor=Panel
+   )
   )
-  Spacer(Modifier.height(14.dp))
-  Card(Modifier.fillMaxWidth().clickable(role=Role.Button,onClick=onPrivacyClick),colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)) {
-   Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=14.dp),verticalAlignment=Alignment.CenterVertically) {
-    Icon(Icons.Default.Shield,contentDescription=null,tint=Amber,modifier=Modifier.size(25.dp))
-    Spacer(Modifier.width(12.dp))
-    Column(Modifier.weight(1f)) {
-     Text("Privacy dashboard",color=TextPrimary,style=MaterialTheme.typography.titleSmall)
-     Text(if(blockerEnabled) "Ad and tracker blocking is enabled" else "Ad and tracker blocking is paused",color=Muted,style=MaterialTheme.typography.bodySmall)
+  Spacer(Modifier.height(16.dp))
+  Card(
+   Modifier.fillMaxWidth().clickable(role=Role.Button,onClick=onPrivacyClick),
+   colors=CardDefaults.cardColors(containerColor=Panel),
+   shape=RoundedCornerShape(20.dp)
+  ) {
+   Row(Modifier.fillMaxWidth().padding(horizontal=15.dp,vertical=13.dp),verticalAlignment=Alignment.CenterVertically) {
+    Surface(shape=RoundedCornerShape(13.dp),color=Ink,modifier=Modifier.size(42.dp)) {
+     Box(contentAlignment=Alignment.Center) {
+      Icon(Icons.Default.Shield,contentDescription=null,tint=Amber,modifier=Modifier.size(23.dp))
+     }
     }
-    Icon(Icons.Default.ChevronRight,contentDescription="Open privacy settings",tint=Muted)
+    Spacer(Modifier.width(12.dp))
+    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
+     Text("Privacy protection",color=TextPrimary,style=MaterialTheme.typography.titleSmall)
+     Text(if(blockerEnabled) "Ads and trackers are being blocked" else "Ad and tracker blocking is paused",color=Muted,style=MaterialTheme.typography.bodySmall)
+    }
+    Surface(shape=RoundedCornerShape(50),color=if(blockerEnabled)Color(0xFF173B32) else Ink) {
+     Text(if(blockerEnabled)"ON" else "OFF",modifier=Modifier.padding(horizontal=10.dp,vertical=5.dp),color=if(blockerEnabled)Color(0xFF83E0B1) else Muted,style=MaterialTheme.typography.labelSmall)
+    }
    }
   }
   pageError?.let{message->
    Spacer(Modifier.height(12.dp))
-   Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(14.dp)){
+   Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp)){
     Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
      Text("Page stopped unexpectedly",color=TextPrimary,style=MaterialTheme.typography.titleSmall)
      Text(message,color=Muted,style=MaterialTheme.typography.bodySmall)
@@ -1455,30 +1481,39 @@ private fun HomeScreen(
   }
   Spacer(Modifier.height(22.dp))
   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
-   Text("Top sites",color=TextPrimary,style=MaterialTheme.typography.titleMedium)
+   Text("Your shortcuts",color=TextPrimary,style=MaterialTheme.typography.titleMedium)
    Text("${savedSites.size} saved",color=Muted,style=MaterialTheme.typography.labelSmall)
   }
-  Spacer(Modifier.height(12.dp))
+  Spacer(Modifier.height(10.dp))
   if(savedSites.isEmpty()) {
-   Box(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.TopCenter) {
-    Text("Your favourite websites will appear here.",color=Muted)
+   Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)) {
+    Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically) {
+     Surface(shape=RoundedCornerShape(14.dp),color=Ink,modifier=Modifier.size(46.dp)) {
+      Box(contentAlignment=Alignment.Center){Icon(Icons.Default.Language,contentDescription=null,tint=Amber,modifier=Modifier.size(24.dp))}
+     }
+     Spacer(Modifier.width(12.dp))
+     Column {
+      Text("Your favourite sites live here",color=TextPrimary,style=MaterialTheme.typography.titleSmall)
+      Text("Open a website and tap Save to add a shortcut.",color=Muted,style=MaterialTheme.typography.bodySmall)
+     }
+    }
    }
   } else {
    LazyVerticalGrid(
     columns=GridCells.Fixed(4),
-    horizontalArrangement=Arrangement.spacedBy(8.dp),
-    verticalArrangement=Arrangement.spacedBy(14.dp),
+    horizontalArrangement=Arrangement.spacedBy(9.dp),
+    verticalArrangement=Arrangement.spacedBy(10.dp),
     modifier=Modifier.weight(1f)
    ) {
     items(savedSites) { site ->
      Column(
       horizontalAlignment=Alignment.CenterHorizontally,
-      modifier=Modifier.fillMaxWidth().clickable(role=Role.Button){onOpen(site)}.padding(vertical=6.dp)
+      modifier=Modifier.fillMaxWidth().clickable(role=Role.Button){onOpen(site)}.padding(vertical=5.dp)
      ) {
-      Surface(shape=RoundedCornerShape(18.dp),color=Panel,modifier=Modifier.size(54.dp)) {
+      Surface(shape=RoundedCornerShape(17.dp),color=Panel,modifier=Modifier.size(54.dp)) {
        Box(contentAlignment=Alignment.Center) {
         siteIcons[site]?.let{Image(bitmap=it.asImageBitmap(),contentDescription=null,modifier=Modifier.size(30.dp),contentScale=ContentScale.Fit)}
-         ?: Icon(Icons.Default.Language,contentDescription=null,tint=Amber,modifier=Modifier.size(27.dp))
+         ?: Icon(Icons.Default.Language,contentDescription=null,tint=Amber,modifier=Modifier.size(26.dp))
        }
       }
       Spacer(Modifier.height(6.dp))
