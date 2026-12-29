@@ -1286,7 +1286,58 @@ private fun KingdomApp(){
   dismissButton={TextButton(onClick={showDownloads=false}){Text("Close")}}
  )
 
- if(editingDownload!=null) {
+ 
+  if(showDetectedMedia) AlertDialog(
+   onDismissRequest={showDetectedMedia=false},
+   title={Text("Media found on this page")},
+   text={
+    Column(verticalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.heightIn(max=420.dp).verticalScroll(rememberScrollState())){
+     if(detectedMedia.isEmpty()) Text("কোনো সরাসরি ডাউনলোডযোগ্য মিডিয়া পাওয়া যায়নি। HLS/DASH, blob বা সুরক্ষিত স্ট্রিম এখানে সরাসরি ডাউনলোড হিসেবে দেখানো হয় না।",color=Muted)
+     detectedMedia.forEach { media ->
+      Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(14.dp)) {
+       Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+        Text(media.title,color=TextPrimary,style=MaterialTheme.typography.titleSmall,maxLines=2)
+        Text(media.kind+(media.mimeType?.let{" • "+it}.orEmpty()),color=Muted,style=MaterialTheme.typography.labelSmall)
+        Text(media.url,color=Muted,style=MaterialTheme.typography.bodySmall,maxLines=2)
+        TextButton(onClick={
+         val mediaUrl=media.url
+         val sourcePage=currentUrl
+         val ua=webView?.settings?.userAgentString.orEmpty()
+         downloadScope.launch {
+          val queued=runDownloadOperation(context,"page_media_download_failed",false) {
+           withContext(Dispatchers.IO) {
+            require(BrowserNavigationPolicy.isSafeDownloadUrl(mediaUrl)){"Unsafe media URL"}
+            val manager=context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            val suggested=android.webkit.URLUtil.guessFileName(mediaUrl,null,media.mimeType)
+            val plan=com.kingdom.browser.downloads.DownloadOrganizer.plan(suggested)
+            val request=DownloadManager.Request(Uri.parse(mediaUrl)).setMimeType(media.mimeType)
+             .addRequestHeader("User-Agent",ua)
+            sourcePage?.takeIf{BrowserNavigationPolicy.isSafeDownloadUrl(it)}?.let{request.addRequestHeader("Referer",it)}
+            CookieManager.getInstance().getCookie(mediaUrl)?.takeIf{it.isNotBlank()}?.let{request.addRequestHeader("Cookie",it)}
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+             .setTitle(plan.fileName).setDescription("Kingdom media download")
+             .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,plan.relativeFolder+"/"+plan.fileName)
+            val dmId=manager.enqueue(request)
+            val stored=downloadStore.insert(dmId,plan.fileName,media.mimeType,mediaUrl,plan.seriesName,plan.episode?.season,plan.episode?.episode,plan.relativeFolder)
+            if(stored<0L){manager.remove(dmId);false}else true
+           }
+          }
+          if(queued){
+           downloadItems=runDownloadOperation(context,"downloads_library_read_failed",emptyList()){withContext(Dispatchers.IO){downloadStore.all()}}
+           Toast.makeText(context,"ডাউনলোড শুরু হয়েছে",Toast.LENGTH_SHORT).show()
+           showDetectedMedia=false
+          } else Toast.makeText(context,"এই মিডিয়া ডাউনলোড করা যায়নি",Toast.LENGTH_SHORT).show()
+         }
+        }) { Text("Download") }
+       }
+      }
+     }
+    }
+   },
+   confirmButton={TextButton(onClick={showDetectedMedia=false}){Text("Close")}}
+  )
+
+if(editingDownload!=null) {
   val item=editingDownload!!
   AlertDialog(
    onDismissRequest={editingDownload=null},
