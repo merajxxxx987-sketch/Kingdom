@@ -308,7 +308,16 @@ private fun KingdomApp(){
  val artworkCache=remember{com.kingdom.browser.downloads.ArtworkCache(context)}
  var downloadItems by remember{mutableStateOf(emptyList<com.kingdom.browser.downloads.StoredDownload>())}
  val downloadScope=rememberCoroutineScope()
- LaunchedEffect(Unit){downloadItems=withContext(Dispatchers.IO){downloadStore.all()}}
+ LaunchedEffect(Unit){
+  try {
+   downloadItems=withContext(Dispatchers.IO){downloadStore.all()}
+  } catch(cancelled:kotlinx.coroutines.CancellationException) {
+   throw cancelled
+  } catch(error:Exception) {
+   BrowserCrashDiagnostics.record(context,"downloads_library_load_failed",error.message?:error.javaClass.simpleName)
+   downloadItems=emptyList()
+  }
+ }
  val downloadStatuses=remember{mutableStateMapOf<Long,DownloadUiStatus>()}
  var blockerEnabled by remember{mutableStateOf(prefs.getBoolean("blocker_enabled",true))}
  var customRuleInput by remember{mutableStateOf("")}
@@ -645,14 +654,30 @@ private fun KingdomApp(){
          val manager=ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
          val dmId=manager.enqueue(req)
          downloadScope.launch {
-          val storedId=withContext(Dispatchers.IO) {
-           downloadStore.insert(dmId,plan.fileName,mimeType,url,plan.seriesName,plan.episode?.season,plan.episode?.episode,plan.relativeFolder)
+          val storedId=try {
+           withContext(Dispatchers.IO) {
+            downloadStore.insert(dmId,plan.fileName,mimeType,url,plan.seriesName,plan.episode?.season,plan.episode?.episode,plan.relativeFolder)
+           }
+          } catch(cancelled:kotlinx.coroutines.CancellationException) {
+           throw cancelled
+          } catch(error:Exception) {
+           BrowserCrashDiagnostics.record(context,"downloads_library_insert_failed",error.message?:error.javaClass.simpleName)
+           -1L
           }
           if(storedId<0L) {
-           manager.remove(dmId)
+           runCatching { manager.remove(dmId) }
            Toast.makeText(context,"ডাউনলোড লাইব্রেরিতে যোগ করা যায়নি",Toast.LENGTH_SHORT).show()
           } else {
-           downloadItems=withContext(Dispatchers.IO){downloadStore.all()}
+           try {
+            downloadItems=withContext(Dispatchers.IO){downloadStore.all()}
+           } catch(cancelled:kotlinx.coroutines.CancellationException) {
+            throw cancelled
+           } catch(error:Exception) {
+            // The download was accepted and saved; a refresh failure must not
+            // cancel or remove the actual download.
+            BrowserCrashDiagnostics.record(context,"downloads_library_refresh_failed",error.message?:error.javaClass.simpleName)
+            Toast.makeText(context,"ডাউনলোড হয়েছে, তবে তালিকা রিফ্রেশ করা যায়নি",Toast.LENGTH_SHORT).show()
+           }
           }
          }
          val folderMessage=if(plan.episode!=null) "Series folder: "+plan.relativeFolder else "সাধারণ ফাইল: "+plan.relativeFolder
