@@ -83,7 +83,7 @@ private object BrowserCrashDiagnostics {
  private const val FILE_NAME="browser_diagnostics.log"
  private const val MAX_BYTES=64*1024
  @Synchronized fun record(context:Context,event:String,details:String){
-  val line="${System.currentTimeMillis()} | ${event.take(80)} | ${details.take(1200)}\\n"
+  val line="${System.currentTimeMillis()} | ${event.take(80)} | ${details.take(1200)}\n"
   runCatching{
    val file=java.io.File(context.filesDir,FILE_NAME)
    if(file.exists() && file.length()+line.length>MAX_BYTES){
