@@ -198,8 +198,9 @@ class IncognitoActivity : Activity() {
         val complete = {
             if (completed.compareAndSet(false, true)) {
                 runCatching { cookies?.flush() }
-                // Also clear on startup if Android killed the prior process before onDestroy.
-                runCatching {
+                // A cookie callback may arrive after Activity destruction. Do not
+                // create a new WebView with a dead Activity context in that case.
+                if (!isFinishing && !isDestroyed) runCatching {
                     val cacheView = privateWebView ?: WebView(this)
                     cacheView.clearCache(true)
                     cacheView.clearHistory()
