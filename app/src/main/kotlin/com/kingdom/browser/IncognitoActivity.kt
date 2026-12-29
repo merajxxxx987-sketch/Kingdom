@@ -209,6 +209,12 @@ class IncognitoActivity : Activity() {
         val completed = java.util.concurrent.atomic.AtomicBoolean(false)
         var timeout: Runnable? = null
         fun finishCleanup(success: Boolean) {
+            // CookieManager callbacks are not assumed to arrive on the UI thread.
+            // Activity and WebView cleanup must always run on the main looper.
+            if (Looper.myLooper() != Looper.getMainLooper()) {
+                handler.post { finishCleanup(success) }
+                return
+            }
             if (!completed.compareAndSet(false, true)) return
             timeout?.let(handler::removeCallbacks)
             runCatching { cookies?.flush() }
@@ -282,6 +288,16 @@ class IncognitoActivity : Activity() {
     override fun onBackPressed() {
         val browser = privateWebView
         if (browser?.canGoBack() == true) browser.goBack() else closePrivateWindow()
+    }
+
+    override fun onPause() {
+        privateWebView?.let { browser -> runCatching { browser.onPause() } }
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        privateWebView?.let { browser -> runCatching { browser.onResume() } }
     }
 
     override fun onDestroy() {

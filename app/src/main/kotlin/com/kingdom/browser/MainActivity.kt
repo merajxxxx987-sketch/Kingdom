@@ -139,6 +139,8 @@ private object BrowserWebViewMemoryManager {
   if(removed.isNotEmpty())onTrimmed?.invoke(removed)
  }
  fun unregister(id:String){views.remove(id)}
+ fun pauseAll(){views.values.toList().forEach{view->runCatching{view.onPause()}}}
+ fun resumeAll(){views.values.toList().forEach{view->runCatching{view.onResume()}}}
  fun setActive(id:String){
   activeTabId=id
   // Access updates the LRU order without changing the active tab's contents.
@@ -206,6 +208,14 @@ class MainActivity:ComponentActivity(){
   callback?.onReceiveValue(uris)
  }
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent{KingdomApp()}}
+ override fun onPause(){
+  BrowserWebViewMemoryManager.pauseAll()
+  super.onPause()
+ }
+ override fun onResume(){
+  super.onResume()
+  BrowserWebViewMemoryManager.resumeAll()
+ }
  fun openFileChooser(callback:ValueCallback<Array<Uri>>,params:WebChromeClient.FileChooserParams):Boolean{
   pendingFileCallback?.onReceiveValue(null)
   pendingFileCallback=callback
