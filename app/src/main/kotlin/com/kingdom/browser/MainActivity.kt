@@ -757,6 +757,8 @@ private fun KingdomApp(){
       onAddressChange={address=it},
       savedSites=savedSites,
       siteIcons=siteIcons,
+      blockerEnabled=blockerEnabled,
+      onPrivacyClick={showShield=true},
       pageError=pageError,
       onRetryFailedPage={
        val retryUrl=failedPageUrl
@@ -1398,6 +1400,8 @@ private fun HomeScreen(
  onAddressChange:(String)->Unit,
  savedSites:List<String>,
  siteIcons:Map<String,android.graphics.Bitmap>,
+ blockerEnabled:Boolean,
+ onPrivacyClick:()->Unit,
  pageError:String?,
  onRetryFailedPage:()->Unit,
  onOpen:(String)->Unit
@@ -1423,15 +1427,15 @@ private fun HomeScreen(
    keyboardActions=KeyboardActions(onGo={onOpen(address)})
   )
   Spacer(Modifier.height(14.dp))
-  Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)) {
+  Card(Modifier.fillMaxWidth().clickable(role=Role.Button,onClick=onPrivacyClick),colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)) {
    Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=14.dp),verticalAlignment=Alignment.CenterVertically) {
     Icon(Icons.Default.Shield,contentDescription=null,tint=Amber,modifier=Modifier.size(25.dp))
     Spacer(Modifier.width(12.dp))
     Column(Modifier.weight(1f)) {
      Text("Privacy dashboard",color=TextPrimary,style=MaterialTheme.typography.titleSmall)
-     Text("Protection is active while you browse",color=Muted,style=MaterialTheme.typography.bodySmall)
+     Text(if(blockerEnabled) "Ad and tracker blocking is enabled" else "Ad and tracker blocking is paused",color=Muted,style=MaterialTheme.typography.bodySmall)
     }
-    Icon(Icons.Default.ChevronRight,contentDescription=null,tint=Muted)
+    Icon(Icons.Default.ChevronRight,contentDescription="Open privacy settings",tint=Muted)
    }
   }
   pageError?.let{message->
