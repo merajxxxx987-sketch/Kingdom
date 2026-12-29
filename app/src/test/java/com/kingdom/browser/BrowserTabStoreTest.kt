@@ -52,4 +52,20 @@ class BrowserTabStoreTest {
     @Test fun rejectsZeroTabCapacity() {
         assertThrows(IllegalArgumentException::class.java) { BrowserTabStore(maxTabs = 0) }
     }
+
+    @Test fun updatePersistsOnlySafeBoundedPageMetadata() {
+        val store = BrowserTabStore()
+        val id = store.selected.id
+        store.update(id, "javascript:alert(1)", "Unsafe page")
+        assertNull(store.selected.url)
+        assertEquals("Unsafe page", store.selected.title)
+
+        val longTitle = "x".repeat(BrowserSessionCodec.MAX_TITLE_LENGTH + 100)
+        store.update(id, "https://example.com", longTitle)
+        assertEquals("https://example.com", store.selected.url)
+        assertEquals(BrowserSessionCodec.MAX_TITLE_LENGTH, store.selected.title.length)
+
+        store.update(id, "https://example.com/" + "x".repeat(BrowserSessionCodec.MAX_URL_LENGTH), "Long URL")
+        assertNull(store.selected.url)
+    }
 }
