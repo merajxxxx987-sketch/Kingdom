@@ -301,7 +301,12 @@ class IncognitoActivity : Activity() {
     }
 
     override fun onDestroy() {
-        if (!closing && dataDirectoryConfigured) clearPrivateProfile()
+        // Configuration changes recreate this Activity. The replacement
+        // Activity performs its own startup wipe; an asynchronous wipe from
+        // the old instance could otherwise finish after the new session opens.
+        if (!closing && !isChangingConfigurations && dataDirectoryConfigured) {
+            clearPrivateProfile()
+        }
         destroyPrivateWebView()
         super.onDestroy()
     }
