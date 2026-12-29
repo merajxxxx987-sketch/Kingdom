@@ -824,52 +824,82 @@ private fun KingdomApp(){
   onDismissRequest={showTabSwitcher=false},
   title={Text("Tabs • ${tabList.size}/8")},
   text={
-   Column(verticalArrangement=Arrangement.spacedBy(6.dp),modifier=Modifier.heightIn(max=360.dp)) {
-    TextButton(onClick={
-     showTabSwitcher=false
-     if(android.os.Build.VERSION.SDK_INT>=28) {
-      runCatching{context.startActivity(Intent(context,IncognitoActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))}
-       .onFailure{Toast.makeText(context,"Incognito window খোলা যায়নি",Toast.LENGTH_SHORT).show()}
-     } else Toast.makeText(context,"এই Android সংস্করণে isolated Incognito সমর্থিত নয়",Toast.LENGTH_LONG).show()
-    },modifier=Modifier.fillMaxWidth()){Text("+ New Incognito window")}
-    TextButton(onClick={
-     val created=tabStore.create()
-     if(created==null) Toast.makeText(context,"সর্বোচ্চ ৮টি Tab খোলা যাবে",Toast.LENGTH_SHORT).show()
-     else {
-      tabList=tabStore.tabs;selectedTabId=created.id;currentUrl=null;address="";webView=null
-     }
-     showTabSwitcher=false
-    },modifier=Modifier.fillMaxWidth()){Text("+ New tab")}
-    LazyColumn {
-     items(tabList,key={it.id}) { tab ->
-      Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-       TextButton(onClick={
-        tabStore.select(tab.id);selectedTabId=tab.id;tabList=tabStore.tabs
+   LazyColumn(
+    modifier=Modifier.fillMaxWidth().heightIn(max=420.dp),
+    verticalArrangement=Arrangement.spacedBy(8.dp)
+   ) {
+    item {
+     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+      TextButton(
+       onClick={
         showTabSwitcher=false
-       },modifier=Modifier.weight(1f)) {
-        Column(Modifier.fillMaxWidth()) {
-         Text(if(tab.title.isBlank()) "New tab" else tab.title,maxLines=1)
-         Text(tab.url?: "Blank tab",color=Muted,style=MaterialTheme.typography.labelSmall,maxLines=1)
+        if(android.os.Build.VERSION.SDK_INT>=28) {
+         runCatching{context.startActivity(Intent(context,IncognitoActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))}
+          .onFailure{Toast.makeText(context,"Incognito window খোলা যায়নি",Toast.LENGTH_SHORT).show()}
+        } else Toast.makeText(context,"এই Android সংস্করণে isolated Incognito সমর্থিত নয়",Toast.LENGTH_LONG).show()
+       },
+       modifier=Modifier.weight(1f)
+      ) { Text("Incognito",maxLines=1) }
+      TextButton(
+       onClick={
+        val created=tabStore.create()
+        if(created==null) Toast.makeText(context,"সর্বোচ্চ ৮টি Tab খোলা যাবে",Toast.LENGTH_SHORT).show()
+        else {
+         tabList=tabStore.tabs;selectedTabId=created.id;currentUrl=null;address="";webView=null
+        }
+        showTabSwitcher=false
+       },
+       modifier=Modifier.weight(1f)
+      ) { Icon(Icons.Default.Add,contentDescription=null);Text("New tab",maxLines=1) }
+     }
+    }
+    items(tabList,key={it.id}) { tab ->
+     Card(
+      modifier=Modifier.fillMaxWidth(),
+      colors=CardDefaults.cardColors(
+       containerColor=if(tab.id==selectedTabId) Amber.copy(alpha=0.13f) else Panel
+      )
+     ) {
+      Row(
+       Modifier.fillMaxWidth().padding(start=10.dp,end=4.dp,top=4.dp,bottom=4.dp),
+       verticalAlignment=Alignment.CenterVertically
+      ) {
+       TextButton(
+        onClick={
+         tabStore.select(tab.id);selectedTabId=tab.id;tabList=tabStore.tabs
+         showTabSwitcher=false
+        },
+        modifier=Modifier.weight(1f)
+       ) {
+        Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+          if(tab.id==selectedTabId) Icon(Icons.Default.CheckCircle,contentDescription="Active tab",tint=Amber,modifier=Modifier.size(16.dp))
+          Text(if(tab.title.isBlank()) "New tab" else tab.title,maxLines=1,color=TextPrimary)
+         }
+         Text(tab.url?: "Blank tab",color=Muted,style=MaterialTheme.typography.labelSmall,maxLines=2)
         }
        }
-       TextButton(onClick={
-        val removed=tabStore.close(tab.id)
-        if(removed!=null) {BrowserWebViewMemoryManager.unregister(tab.id);tabWebViews.remove(tab.id)?.let { view ->
-         runCatching {
-          view.stopLoading()
-          view.webChromeClient=null
-          view.webViewClient=WebViewClient()
-          view.removeAllViews()
-          (view.parent as? ViewGroup)?.removeView(view)
-          view.destroy()
-         }
-        }}
-        tabList=tabStore.tabs
-        selectedTabId=tabStore.selected.id
-        currentUrl=tabStore.selected.url
-        address=tabStore.selected.url.orEmpty()
-        webView=tabWebViews[selectedTabId]
-       }){Text("×")}
+       IconButton(
+        onClick={
+         val removed=tabStore.close(tab.id)
+         if(removed!=null) {BrowserWebViewMemoryManager.unregister(tab.id);tabWebViews.remove(tab.id)?.let { view ->
+          runCatching {
+           view.stopLoading()
+           view.webChromeClient=null
+           view.webViewClient=WebViewClient()
+           view.removeAllViews()
+           (view.parent as? ViewGroup)?.removeView(view)
+           view.destroy()
+          }
+         }}
+         tabList=tabStore.tabs
+         selectedTabId=tabStore.selected.id
+         currentUrl=tabStore.selected.url
+         address=tabStore.selected.url.orEmpty()
+         webView=tabWebViews[selectedTabId]
+        },
+        modifier=Modifier.size(40.dp)
+       ) { Icon(Icons.Default.Close,contentDescription="Close tab",tint=Muted) }
       }
      }
     }
