@@ -266,6 +266,11 @@ private fun KingdomApp(){
  val tabWebViews=BrowserWebViewMemoryManager.views
  DisposableEffect(Unit){BrowserWebViewMemoryManager.onTrimmed={ids->ids.forEach{tabWebViews.remove(it)}};onDispose{BrowserWebViewMemoryManager.onTrimmed=null}}
  var showTabSwitcher by remember{mutableStateOf(false)}
+ var showHistory by remember{mutableStateOf(false)}
+ val historyItems=remember{mutableStateListOf<String>().apply{
+  val stored=runCatching{org.json.JSONArray(prefs.getString("history_v1","[]"))}.getOrNull()
+  if(stored!=null)for(i in 0 until stored.length()){val value=stored.optString(i);if(value.startsWith("https://")||value.startsWith("http://"))add(value)}
+ }}
  var showBrowserMenu by remember{mutableStateOf(false)}
  val activeTabId=selectedTabId
  SideEffect{BrowserWebViewMemoryManager.setActive(activeTabId)}
@@ -451,7 +456,14 @@ private fun KingdomApp(){
          if(activeTabId==selectedTabId){currentUrl=url;address=url.orEmpty()}
          tabStore.update(activeTabId,url,view.title?:url.orEmpty())
          tabList=tabStore.tabs
-         if(activeTabId==selectedTabId)blockedCount=blocker.blockedCount()
+         if(activeTabId==selectedTabId){
+          blockedCount=blocker.blockedCount()
+          if(!url.isNullOrBlank() && (url.startsWith("https://")||url.startsWith("http://"))){
+           historyItems.remove(url);historyItems.add(0,url)
+           while(historyItems.size>100)historyItems.removeAt(historyItems.lastIndex)
+           prefs.edit().putString("history_v1",org.json.JSONArray(historyItems.toList()).toString()).apply()
+          }
+         }
         }
        }
        webChromeClient=object:WebChromeClient(){
@@ -621,6 +633,7 @@ private fun KingdomApp(){
       IconButton(onClick={showBrowserMenu=true}){Icon(Icons.Default.MoreVert,contentDescription="More options",tint=TextPrimary)}
       DropdownMenu(expanded=showBrowserMenu,onDismissRequest={showBrowserMenu=false}){
        DropdownMenuItem(text={Text("Reader mode")},leadingIcon={Icon(Icons.Default.MenuBook,null)},onClick={showBrowserMenu=false;val page=webView;if(page==null)Toast.makeText(context,"আগে একটি ওয়েবপেজ খুলুন",Toast.LENGTH_SHORT).show() else {readerStatus="পৃষ্ঠার লেখা সংগ্রহ হচ্ছে…";readerText="";readerTitle="";showReader=true;page.evaluateJavascript("(function(){var t=document.title||location.hostname;var b=document.body?document.body.innerText:\\"\\";return JSON.stringify({title:t,text:b.slice(0,30000)});})()"){raw->runCatching{val decoded=org.json.JSONTokener(raw).nextValue() as? String?:error("No page text");val data=org.json.JSONObject(decoded);readerTitle=data.optString("title","Reader");readerText=data.optString("text","").trim();readerStatus=if(readerText.isBlank())"এই পৃষ্ঠায় পড়ার মতো লেখা পাওয়া যায়নি।" else ""}.onFailure{readerStatus="পৃষ্ঠার লেখা পড়া যায়নি।"}}}})
+       DropdownMenuItem(text={Text("History")},leadingIcon={Icon(Icons.Default.History,null)},onClick={showBrowserMenu=false;showHistory=true})
        DropdownMenuItem(text={Text("Downloads")},leadingIcon={Icon(Icons.Default.Download,null)},onClick={showBrowserMenu=false;downloadScope.launch{downloadItems=withContext(Dispatchers.IO){downloadStore.all()};showDownloads=true}})
        DropdownMenuItem(text={Text("Privacy & settings")},leadingIcon={Icon(Icons.Default.Shield,null)},onClick={showBrowserMenu=false;showShield=true})
       }
@@ -632,6 +645,29 @@ private fun KingdomApp(){
 
   }
 
+ if(showHistory) AlertDialog(
+  onDismissRequest={showHistory=false},
+  title={Text("Browsing history")},
+  text={
+   Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
+    if(historyItems.isEmpty())Text("No browsing history yet.",color=Muted)
+    else LazyColumn(modifier=Modifier.heightIn(max=380.dp)){
+     items(historyItems.toList(),key={it}){url->
+      TextButton(onClick={
+       showHistory=false
+       val target=tabWebViews[activeTabId]
+       if(target!=null){target.loadUrl(url);currentUrl=url;address=url}
+       else{tabStore.update(activeTabId,url,url);tabList=tabStore.tabs;currentUrl=url;address=url}
+      },modifier=Modifier.fillMaxWidth()){
+       Text(url,color=TextPrimary,maxLines=2)
+      }
+     }
+    }
+   }
+  },
+  confirmButton={TextButton(onClick={historyItems.clear();prefs.edit().putString("history_v1","[]").apply()}){Text("Clear history")}},
+  dismissButton={TextButton(onClick={showHistory=false}){Text("Close")}}
+ )
  if(showTabSwitcher) AlertDialog(
   onDismissRequest={showTabSwitcher=false},
   title={Text("Tabs • ${tabList.size}/8")},
