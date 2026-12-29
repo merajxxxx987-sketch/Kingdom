@@ -72,6 +72,7 @@ class BasicBlockerTest {
         assertFalse(blocker.addRule("example.com#@#.ad-banner"))
         assertFalse(blocker.addRule("||example.com^\$domain=example.org"))
     }
+
     @Test fun supportsNegatedResourceTypeOptions() {
         val blocker = BasicBlocker()
         assertTrue(blocker.addRule("||tracker.sample.test^\$~image"))
@@ -90,4 +91,33 @@ class BasicBlockerTest {
         ))
     }
 
+    @Test fun hostIndexedRulesStillMatchSubdomainsAndPathSuffixes() {
+        val blocker = BasicBlocker()
+        blocker.addRules(listOf(
+            "||ads.indexed.test^",
+            "||cdn.indexed.test/player/ad*",
+            "||indexed.test^\$third-party,script"
+        ))
+        assertTrue(blocker.shouldBlock("https://a.b.ads.indexed.test/banner"))
+        assertTrue(blocker.shouldBlock("https://cdn.indexed.test/player/ad-slot.js"))
+        assertTrue(blocker.shouldBlock(
+            "https://indexed.test/tracker.js", "https://publisher.example/", false, "application/javascript"
+        ))
+        assertFalse(blocker.shouldBlock("https://notindexed.test/tracker.js"))
+    }
+
+    @Test fun genericWildcardRulesRemainActiveAlongsideIndexedRules() {
+        val blocker = BasicBlocker()
+        assertTrue(blocker.addRule("*/sponsored-widget/*"))
+        assertTrue(blocker.shouldBlock("https://content.example.org/sponsored-widget/1"))
+        assertFalse(blocker.shouldBlock("https://content.example.org/article/1"))
+    }
+
+    @Test fun removeRuleRebuildsIndexWithoutAffectingOtherRules() {
+        val blocker = BasicBlocker()
+        blocker.addRules(listOf("||remove-me.test^", "||keep-me.test^"))
+        assertTrue(blocker.removeRule("||remove-me.test^"))
+        assertFalse(blocker.shouldBlock("https://remove-me.test/ad"))
+        assertTrue(blocker.shouldBlock("https://keep-me.test/ad"))
+    }
 }
