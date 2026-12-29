@@ -1,0 +1,4 @@
+<resources>
+    <!-- Short launcher label keeps the app name compact on phones. -->
+    <string name="app_name">Kingdom</string>
+</resources>
