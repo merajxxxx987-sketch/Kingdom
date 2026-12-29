@@ -380,9 +380,13 @@ private fun KingdomApp(){
   while(showDownloads){
    val snapshot=downloadItems
    val fresh=withContext(Dispatchers.IO){readDownloadStatuses(context,snapshot.map{it.downloadManagerId}.toLongArray())}
-   downloadStatuses.clear()
-   downloadStatuses.putAll(fresh)
-   delay(1500)
+   // Update only changed rows. Clearing and repopulating this state map on
+   // every poll invalidates every visible download row, even when nothing changed.
+   downloadStatuses.keys.toList().filterNot{it in fresh}.forEach{downloadStatuses.remove(it)}
+   fresh.forEach{(id,status)->
+    if(downloadStatuses[id]!=status)downloadStatuses[id]=status
+   }
+   delay(2000)
   }
  }
  val palette=if(lightTheme) KingdomPalette(
