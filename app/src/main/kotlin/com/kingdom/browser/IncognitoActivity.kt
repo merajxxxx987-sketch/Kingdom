@@ -6,6 +6,8 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
@@ -54,9 +56,17 @@ class IncognitoActivity : Activity() {
 
         // A previous process kill may have interrupted asynchronous cookie
         // deletion. Always wipe the private profile before exposing a new session.
-        clearPrivateProfile {
-            if (!isFinishing && !isDestroyed) createBrowserUi()
-        }
+        clearPrivateProfile(
+            onComplete = {
+                if (!isFinishing && !isDestroyed) createBrowserUi()
+            },
+            onFailure = {
+                if (!isFinishing && !isDestroyed) {
+                    Toast.makeText(this, "Incognito data পরিষ্কার নিশ্চিত করা যায়নি। নিরাপত্তার জন্য Private Session চালু করা হয়নি।", Toast.LENGTH_LONG).show()
+                    finishAndRemoveTask()
+                }
+            }
+        )
     }
 
     private fun createBrowserUi() {
@@ -189,33 +199,42 @@ class IncognitoActivity : Activity() {
         window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     }
 
-    private fun clearPrivateProfile(onComplete: (() -> Unit)? = null) {
+    private fun clearPrivateProfile(
+        onComplete: (() -> Unit)? = null,
+        onFailure: (() -> Unit)? = null
+    ) {
         val cookies = runCatching { CookieManager.getInstance() }.getOrNull()
-        // Some OEM WebView implementations may invoke the cookie callback even
-        // when scheduling reports an error. Make cleanup and its continuation
-        // idempotent so a private window can never be initialized twice.
+        val handler = Handler(Looper.getMainLooper())
         val completed = java.util.concurrent.atomic.AtomicBoolean(false)
-        val complete = {
-            if (completed.compareAndSet(false, true)) {
-                runCatching { cookies?.flush() }
-                // A cookie callback may arrive after Activity destruction. Do not
-                // create a new WebView with a dead Activity context in that case.
-                if (!isFinishing && !isDestroyed) runCatching {
-                    val cacheView = privateWebView ?: WebView(this)
-                    cacheView.clearCache(true)
-                    cacheView.clearHistory()
-                    cacheView.clearFormData()
-                    if (cacheView !== privateWebView) cacheView.destroy()
-                }
-                runCatching { WebStorage.getInstance().deleteAllData() }
-                onComplete?.invoke()
+        val timeout = Runnable { finishCleanup(success = false) }
+        fun finishCleanup(success: Boolean) {
+            if (!completed.compareAndSet(false, true)) return
+            handler.removeCallbacks(timeout)
+            runCatching { cookies?.flush() }
+            // Never initialize a private session after a failed or timed-out wipe.
+            // A late OEM callback is ignored by the atomic completion guard.
+            if (!isFinishing && !isDestroyed) runCatching {
+                val cacheView = privateWebView ?: WebView(this)
+                cacheView.clearCache(true)
+                cacheView.clearHistory()
+                cacheView.clearFormData()
+                if (cacheView !== privateWebView) cacheView.destroy()
             }
+            runCatching { WebStorage.getInstance().deleteAllData() }
+            if (success) onComplete?.invoke() else onFailure?.invoke()
         }
+
         if (cookies == null) {
-            complete()
-        } else {
-            runCatching { cookies.removeAllCookies { complete() } }
-                .onFailure { complete() }
+            finishCleanup(success = false)
+            return
+        }
+        // OEM WebView providers should complete this callback promptly. Fail
+        // closed if they do not: do not expose a new private browsing session.
+        handler.postDelayed(timeout, PRIVATE_CLEANUP_TIMEOUT_MS)
+        runCatching {
+            cookies.removeAllCookies { finishCleanup(success = true) }
+        }.onFailure {
+            finishCleanup(success = false)
         }
     }
 
@@ -223,10 +242,19 @@ class IncognitoActivity : Activity() {
         if (closing) return
         closing = true
         privateWebView?.stopLoading()
-        clearPrivateProfile {
-            destroyPrivateWebView()
-            if (!isFinishing && !isDestroyed) finishAndRemoveTask()
-        }
+        clearPrivateProfile(
+            onComplete = {
+                destroyPrivateWebView()
+                if (!isFinishing && !isDestroyed) finishAndRemoveTask()
+            },
+            onFailure = {
+                destroyPrivateWebView()
+                if (!isFinishing && !isDestroyed) {
+                    Toast.makeText(this, "Private data cleanup নিশ্চিত করা যায়নি। পরেরবার চালু হলে আবার পরিষ্কার করার চেষ্টা হবে।", Toast.LENGTH_LONG).show()
+                    finishAndRemoveTask()
+                }
+            }
+        )
     }
 
     private fun destroyPrivateWebView() {
@@ -263,6 +291,7 @@ class IncognitoActivity : Activity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     companion object {
+        private const val PRIVATE_CLEANUP_TIMEOUT_MS = 8_000L
         private var dataDirectoryConfigured = false
     }
 }
