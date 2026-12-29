@@ -8,8 +8,8 @@ on:
 permissions:
   contents: read
 
-# A push and its pull-request synchronize event can target the same commit.
-# Serialize them so Gradle does not fetch the full dependency graph twice at once.
+# Keep repeated pushes to the same source branch from running duplicate Gradle builds.
+# Pull-request runs may still use the workflow definition from the base branch until merge.
 concurrency:
   group: android-ci-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
