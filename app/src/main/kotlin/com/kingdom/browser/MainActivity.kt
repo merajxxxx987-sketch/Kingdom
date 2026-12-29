@@ -331,6 +331,8 @@ private fun KingdomApp(){
  var readerText by remember{mutableStateOf("")}
  var readerStatus by remember{mutableStateOf("")}
  var showDownloads by remember{mutableStateOf(false)}
+ var showDetectedMedia by remember{mutableStateOf(false)}
+ var detectedMedia by remember{mutableStateOf(emptyList<com.kingdom.browser.downloads.DetectedPageMedia>())}
  var downloadSearch by remember{mutableStateOf("")}
  var editingDownload by remember{mutableStateOf<com.kingdom.browser.downloads.StoredDownload?>(null)}
  var editSeries by remember{mutableStateOf("")}
@@ -905,6 +907,7 @@ private fun KingdomApp(){
        DropdownMenuItem(text={Text("History")},leadingIcon={Icon(Icons.Default.History,null)},onClick={showBrowserMenu=false;showHistory=true})
         DropdownMenuItem(text={Text("Search engine")},leadingIcon={Icon(Icons.Default.Search,null)},onClick={showBrowserMenu=false;showSearchEnginePicker=true})
        DropdownMenuItem(text={Text("Downloads")},leadingIcon={Icon(Icons.Default.Download,null)},onClick={showBrowserMenu=false;downloadScope.launch{downloadItems=runDownloadOperation(context,"downloads_library_read_failed",emptyList()){withContext(Dispatchers.IO){downloadStore.all()}};showDownloads=true}})
+        DropdownMenuItem(text={Text("Find media on page")},leadingIcon={Icon(Icons.Default.VideoLibrary,null)},enabled=webView!=null,onClick={showBrowserMenu=false;val activeView=webView;if(activeView==null){detectedMedia=emptyList();showDetectedMedia=true}else{activeView.evaluateJavascript(com.kingdom.browser.downloads.PageMediaDetector.SCRIPT){raw->detectedMedia=com.kingdom.browser.downloads.PageMediaDetector.parseJavascriptResult(raw);showDetectedMedia=true}}})
        DropdownMenuItem(text={Text("Privacy & settings")},leadingIcon={Icon(Icons.Default.Shield,null)},onClick={showBrowserMenu=false;showShield=true})
       }
      }
