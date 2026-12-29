@@ -382,7 +382,8 @@ private fun KingdomApp(){
  val exportBackupLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){uri->
   if(uri!=null) backupScope.launch{
    try{val snapshot=com.kingdom.browser.backup.BrowserBackup(savedSites.toList(),lightTheme,blockerEnabled,savedBlockRules.toList(),allowedSites.toList());val json=com.kingdom.browser.backup.BrowserBackupCodec.encode(snapshot);withContext(Dispatchers.IO){context.contentResolver.openOutputStream(uri,"w")?.use{it.write(json.toByteArray(Charsets.UTF_8))}?:error("Backup file could not be opened")};Toast.makeText(context,"Backup সংরক্ষণ হয়েছে",Toast.LENGTH_SHORT).show()}
-   catch(error:Exception){Toast.makeText(context,"Backup করা যায়নি: ${error.message}",Toast.LENGTH_LONG).show()}
+   catch(cancelled:kotlinx.coroutines.CancellationException){throw cancelled}
+   catch(error:Exception){BrowserCrashDiagnostics.record(context,"backup_export_failed",error.message?:error.javaClass.simpleName);Toast.makeText(context,"Backup করা যায়নি: ${error.message}",Toast.LENGTH_LONG).show()}
   }
  }
  val importBackupLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
@@ -396,7 +397,8 @@ private fun KingdomApp(){
     lightTheme=backup.lightTheme;blockerEnabled=backup.blockerEnabled;blocker.enabled=backup.blockerEnabled;blocker.replaceCustomRules(savedBlockRules+cachedRules);allowedSites.forEach{blocker.allowSite(it)}
     prefs.edit().putStringSet("sites",savedSites.toSet()).putBoolean("light_theme",lightTheme).putBoolean("blocker_enabled",blockerEnabled).putStringSet("custom_block_rules",savedBlockRules.toSet()).putStringSet("allowed_sites",allowedSites.toSet()).apply()
     Toast.makeText(context,"Backup Restore সম্পন্ন হয়েছে",Toast.LENGTH_LONG).show()
-   }catch(error:Exception){Toast.makeText(context,"Restore করা যায়নি: ${error.message}",Toast.LENGTH_LONG).show()}
+   }catch(cancelled:kotlinx.coroutines.CancellationException){throw cancelled}
+   catch(error:Exception){BrowserCrashDiagnostics.record(context,"backup_import_failed",error.message?:error.javaClass.simpleName);Toast.makeText(context,"Restore করা যায়নি: ${error.message}",Toast.LENGTH_LONG).show()}
   }
  }
  LaunchedEffect(Unit){
@@ -981,7 +983,10 @@ private fun KingdomApp(){
        val downloadedRules=withContext(Dispatchers.IO){filterRepository.cachedRules()}
        blocker.replaceCustomRules(savedBlockRules + downloadedRules)
        filterUpdateStatus="Updated ${result.downloadedLists} lists; ${result.acceptedRules} raw lines cached"
+      } catch(cancelled:kotlinx.coroutines.CancellationException) {
+       throw cancelled
       } catch(error:Exception) {
+       BrowserCrashDiagnostics.record(context,"filter_list_update_failed",error.message?:error.javaClass.simpleName)
        filterUpdateStatus="Update failed: ${error.message ?: "network error"}"
       } finally { filterUpdating=false }
      }
