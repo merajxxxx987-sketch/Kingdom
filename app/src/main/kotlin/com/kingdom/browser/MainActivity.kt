@@ -223,6 +223,7 @@ private fun KingdomApp(){
  var address by remember{mutableStateOf("")}
  var currentUrl by remember{mutableStateOf<String?>(null)}
  var pageProgress by remember{mutableIntStateOf(0)}
+ var pageError by remember{mutableStateOf<String?>(null)}
  var navigationRevision by remember{mutableIntStateOf(0)}
  var renderProcessGeneration by remember{mutableIntStateOf(0)}
  var blockedCount by remember{mutableIntStateOf(0)}
@@ -347,6 +348,12 @@ private fun KingdomApp(){
       IconButton(onClick={if(pageProgress in 1..99)webView?.stopLoading() else webView?.reload()},modifier=Modifier.size(42.dp)){Icon(if(pageProgress in 1..99)Icons.Default.Close else Icons.Default.Refresh,contentDescription=if(pageProgress in 1..99)"Stop" else "Reload",tint=TextPrimary)}
      }
      if(pageProgress in 1..99) LinearProgressIndicator(progress={pageProgress/100f},modifier=Modifier.fillMaxWidth())
+     pageError?.let{message->
+      Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal=14.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
+       Text(message,color=Muted,modifier=Modifier.weight(1f),style=MaterialTheme.typography.bodySmall)
+       TextButton(onClick={pageError=null;webView?.reload()}){Text("Retry")}
+      }
+     }
      key(activeTabId,renderProcessGeneration) {
      AndroidView(modifier=Modifier.weight(1f).fillMaxWidth(),factory={ctx->
       val shouldLoadInitialUrl = tabWebViews[activeTabId] == null
@@ -426,9 +433,17 @@ private fun KingdomApp(){
           currentUrl=url
           address=url.orEmpty()
           pageProgress=0
+          pageError=null
          }
          tabStore.update(activeTabId,url,view.title?:url.orEmpty())
          tabList=tabStore.tabs
+        }
+        override fun onReceivedError(view:WebView?,request:WebResourceRequest?,error:WebResourceError?){
+         super.onReceivedError(view,request,error)
+         if(request?.isForMainFrame==true && view!=null && tabWebViews[activeTabId]===view && activeTabId==selectedTabId){
+          pageError="পৃষ্ঠাটি লোড করা যায়নি। ইন্টারনেট বা ওয়েবসাইটের ঠিকানা পরীক্ষা করে Retry চাপুন।"
+          pageProgress=0
+         }
         }
         override fun onPageFinished(view:WebView?,url:String?){
          if(view==null || tabWebViews[activeTabId]!==view)return
