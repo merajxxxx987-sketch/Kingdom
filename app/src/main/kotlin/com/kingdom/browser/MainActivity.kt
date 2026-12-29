@@ -591,8 +591,9 @@ private fun KingdomApp(){
          }
         }
         override fun onReceivedSslError(view:WebView?,handler:SslErrorHandler?,error:SslError?){
-         // Always cancel certificate failures; only flag the visible main page.
-         if(view!=null && view===tabWebViews[activeTabId] && activeTabId==selectedTabId){
+         // Cancel every certificate failure, but only label the main document URL.
+         if(view!=null && error?.url?.equals(view.url,ignoreCase=true)==true &&
+            view===tabWebViews[activeTabId] && activeTabId==selectedTabId){
           sslErrorTabId=activeTabId
           pageError="এই ওয়েবসাইটের নিরাপত্তা সার্টিফিকেট যাচাই করা যায়নি। সংযোগ বাতিল করা হয়েছে।"
           pageProgress=0
