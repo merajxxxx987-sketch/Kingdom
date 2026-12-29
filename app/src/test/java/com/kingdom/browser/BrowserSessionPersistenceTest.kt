@@ -48,6 +48,10 @@ class BrowserSessionPersistenceTest {
         assertNull(BrowserSessionCodec.decode("KINGDOM_SESSION_1\n%%%"))
     }
 
+    @Test fun rejectsOversizedSessionPayloadBeforeParsing() {
+        assertNull(BrowserSessionCodec.decode("x".repeat(64 * 1024 + 1)))
+    }
+
     @Test fun sessionCodecOnlyReceivesRegularBrowserTabs() {
         val regular = BrowserTab(id = "regular", url = "https://example.com", title = "Regular")
         val encoded = BrowserSessionCodec.encode(BrowserSessionSnapshot(listOf(regular), "regular"))
