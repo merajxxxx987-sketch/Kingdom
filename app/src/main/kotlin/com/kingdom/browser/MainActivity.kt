@@ -524,6 +524,9 @@ private fun KingdomApp(){
          super.onReceivedError(view,request,error)
          if(request?.isForMainFrame==true){
           BrowserCrashDiagnostics.record(context,"main_frame_load_error","code=${error?.errorCode} description=${error?.description} url=${request.url}")
+          if(prefs.getString("inflight_navigation_tab",null)==activeTabId){
+           prefs.edit().remove("inflight_navigation").remove("inflight_navigation_tab").apply()
+          }
          }
          if(request?.isForMainFrame==true && view!=null && tabWebViews[activeTabId]===view && activeTabId==selectedTabId){
           pageError="পৃষ্ঠাটি লোড করা যায়নি। ইন্টারনেট বা ওয়েবসাইটের ঠিকানা পরীক্ষা করে Retry চাপুন।"
@@ -535,9 +538,11 @@ private fun KingdomApp(){
          if(activeTabId==selectedTabId){
           currentUrl=url
           address=url.orEmpty()
-          if(prefs.getString("inflight_navigation_tab",null)==activeTabId){
-           prefs.edit().remove("inflight_navigation").remove("inflight_navigation_tab").apply()
-          }
+         }
+         // A tab may finish after the user has switched away. Clear its own
+         // recovery marker regardless of which tab is currently visible.
+         if(prefs.getString("inflight_navigation_tab",null)==activeTabId){
+          prefs.edit().remove("inflight_navigation").remove("inflight_navigation_tab").apply()
          }
          tabStore.update(activeTabId,url,view.title?:url.orEmpty())
          tabList=tabStore.tabs
