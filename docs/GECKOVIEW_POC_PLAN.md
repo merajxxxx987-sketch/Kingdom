@@ -1,63 +1,62 @@
-# GeckoView feasibility experiment
+# Legacy browser compatibility and upgrade plan
 
 Date: 2026-12-29
-Branch: `experiment/geckoview-poc`
-Baseline: `feature/browser-foundation`
+Project: Kingdom Browser
+Reference: user-provided `base.apk`
+Working branch: `feature/geckoview-poc`
+Production baseline: `feature/browser-foundation`
 
-## Goal
+## User's scope instruction
 
-Measure whether a GeckoView-backed browser surface is a better fit than the current Android System WebView engine for Kingdom on the target low-memory Android device. This is an isolated experiment, not an engine migration.
+- Do not create a new browser app, replacement app, standalone test Activity, or unrelated feature set.
+- Keep Kingdom's existing app identity, screens, navigation, and user-facing behavior.
+- Adapt the useful existing features and implementation patterns found in the reference APK to Kingdom's current source and device constraints.
+- Changes should be limited to compatibility, reliability, performance, and upgrades of the existing browser. Do not redesign or add unrelated functionality.
+- If an engine-level change is ever justified, integrate it into the existing browser flow rather than creating a second user-facing browser/activity. Keep the current implementation safe until the replacement path is verified.
 
-## Verified facts
+## Verified reference APK facts
 
-- The supplied legacy APK embeds GeckoView APIs (`Geckoview`, `GeckoRuntime`, `GeckoSession`) and a large Gecko native engine (`libxul.so`, approximately 160 MB in the inspected APK).
-- Kingdom currently uses AndroidX WebKit / Android System WebView.
-- Mozilla's current consumer quick-start requires a GeckoView Maven artifact, Mozilla's Maven repository, Java 17 compatibility, a process-scoped `GeckoRuntime`, and explicit `GeckoSession` open/attach/load lifecycle. Runtime creation is documented as once per process. See https://source.firefox.dev/docs/mobile/android/geckoview/consumer/geckoview-quick-start.html
-- Mozilla describes GeckoView as a self-contained browser engine distributed with the app. See https://mozilla.github.io/geckoview/
+- The reference is a GeckoView/Firefox-engine browser package. Its DEX contains `GeckoRuntime`, `GeckoSession`, and `GeckoView` symbols; it includes a Gecko native engine (`libxul.so`, approximately 160 MB).
+- Its packaged assets include uBlock Origin, a cookie-consent handler based on DuckDuckGo autoconsent, a web-request downloader/parser bundle, YouTube compatibility/PiP scripts, search-engine definitions, site shortcuts, and a WebRTC DataChannel peer-to-peer share engine.
+- The downloader/parser bundle contains site-specific parser modules for services including YouTube, Dailymotion, Vimeo, Twitch, TikTok, Instagram, Facebook, Rumble, Kick, Spotify, and others. These are evidence of packaged parser support, not proof that every parser works in every build.
+- The reference APK contains compiled DEX and native libraries, not the original Kotlin/Java project. Source code, build scripts, and complete licensing provenance cannot be recovered as original source from the APK alone.
 
-## Experiment boundaries
+## Kingdom compatibility mapping
 
-1. Do not replace or edit Kingdom's production `MainActivity` or WebView implementation in this branch.
-2. Do not package the reference APK's opaque native libraries directly. Use the official GeckoView Maven artifact and its matching native payload only.
-3. Keep the experiment isolated behind a dedicated module/activity or flavor. The existing app remains the fallback and baseline.
-4. Resolve and pin an actually published GeckoView stable artifact from Mozilla Maven before adding the dependency. Do not guess a version from the reference APK's user-agent/build strings.
-5. Start with the device ABI supported by the Redmi 13C and ensure the artifact includes that ABI. Avoid ABI splits that omit the device's native engine.
-6. Implement explicit runtime/session ownership, activity lifecycle cleanup, process-death recovery, and a minimal test page before adding browser features.
+| Reference capability | Existing Kingdom area | Upgrade approach |
+|---|---|---|
+| GeckoView engine and media compatibility | Existing WebView host in `MainActivity` | Do not add a second Activity. First verify the required engine/API compatibility and device memory/ABI impact; only then consider integrating into the existing browser flow. |
+| Network request filtering / uBlock-style blocking | `BasicBlocker`, `FilterListRepository`, WebView request interception | Improve the existing blocker only where the reference demonstrates a compatible behavior; preserve current allow/block rules and security boundaries. |
+| Web-request and media download parsing | Existing `DownloadManager` listener and `downloads` package | Upgrade the current download path using compatible, license-checked parser behavior; do not create a separate download manager or duplicate UI. |
+| YouTube compatibility and fullscreen/PiP behavior | Existing `WebChromeClient` fullscreen handling | Improve the existing media path only where supported by evidence and safe APIs; preserve the current browser controls. |
+| Search engines and site shortcuts | Existing address/search and saved-sites UI | Reuse only where it fits the existing screens; no redesign or unrelated shortcuts. |
+| Cookie consent handling | Existing page-load/request path | Consider only as a direct legacy-browser compatibility port after source/license review; do not inject unreviewed third-party scripts. |
+| P2P share engine | No equivalent confirmed in current Kingdom | Not part of the current upgrade scope; do not add it unless explicitly requested later. |
 
-## Measurement protocol
+## Implementation rules
 
-Compare the current WebView baseline and GeckoView experiment on the same Redmi 13C, same network, same test pages, and after a cold app start:
+1. Work in the existing Kingdom application and its current source files. No standalone GeckoView demo Activity or second browser shell.
+2. Keep the production baseline buildable. Do not replace the engine or alter broad UI structure without a verified compatibility reason.
+3. Prefer small, isolated changes to existing download, media, blocker, lifecycle, and rendering paths.
+4. Do not blindly copy opaque APK native libraries, compiled DEX, or third-party extension assets. Check the exact component license and required notices first.
+5. Preserve existing Kingdom branding and behavior. Do not add unrelated features.
+6. Run Android CI build, unit tests, and lint after code changes. Device-only video, memory, and lifecycle checks still require Redmi 13C testing.
 
-- APK size and installed size
-- cold-start time and first meaningful page paint
-- memory use after idle, one page, three tabs, and media playback
-- page-load responsiveness and scroll smoothness
-- video start delay, dropped/stuttering playback, fullscreen behavior, and audio continuity
-- behavior after backgrounding, process reclaim, rotation, and reopening
-- crash-free repeated open/close cycles
+## Current next priority
 
-Record device Android version, available RAM, ABI, GeckoView artifact version, and test conditions with the results. A CI build alone does not prove runtime suitability.
+Continue with the existing Kingdom browser's media/download and WebView lifecycle paths, using the reference APK as a compatibility guide. The next code change must improve an existing path rather than introduce a new Activity or user-facing feature.
 
-## Decision gate
+## Mozilla engine reference
 
-Keep WebView as production engine unless GeckoView builds successfully, runs reliably on the target device, and demonstrates a meaningful standards/media/reliability benefit without unacceptable APK-size, startup, or memory cost. If it fails any critical low-end-device gate, stop the migration and apply relevant browser UX/media improvements to the existing WebView implementation instead.
+Mozilla's official consumer guide describes the required Maven artifact, Java 17 compatibility, process-scoped `GeckoRuntime`, and `GeckoSession` lifecycle. This is reference material only; it does not authorize a separate Activity or automatic engine migration:
+https://source.firefox.dev/docs/mobile/android/geckoview/consumer/geckoview-quick-start.html
 
 ## Current status
 
-- [x] Isolated experiment branch created from `feature/browser-foundation`.
-- [x] Existing production branch left untouched.
-- [x] Mozilla integration requirements and measurement gates documented.
-- [ ] Verify currently published stable Maven coordinate and ABI packaging.
-- [ ] Add isolated GeckoView proof-of-concept module/activity.
-- [ ] Build and inspect APK size / native ABI contents in CI.
-- [ ] Install and benchmark on Redmi 13C.
-- [ ] Decide whether to keep or discard the experiment.
-
-## Important limitation
-
-The available source inspection does not provide the reference app's original source project. Compiled DEX and native libraries are not a drop-in source project. Component licenses and notices must be verified separately before copying or redistributing any third-party code or assets.
-
-
-## CI note
-
-The repository workflow currently runs on pushes to `main` and `feature/**`; this experiment is kept on a `feature/` branch so its commits receive the same Android build, unit-test, and lint checks as the browser baseline.
+- [x] Inspect the reference APK's engine, native payload, and packaged feature assets.
+- [x] Inspect Kingdom's existing WebView, blocker, media, and download paths.
+- [x] Record a compatibility map and the user's no-new-app/no-unrelated-features scope.
+- [ ] Identify the first specific legacy media/download behavior that can be safely integrated into the existing implementation.
+- [ ] Implement only that focused compatibility upgrade.
+- [ ] Run Android CI, unit tests, and lint.
+- [ ] Provide a test APK only after a successful build and report device-only checks honestly.
