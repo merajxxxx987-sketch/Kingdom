@@ -1289,8 +1289,11 @@ private fun KingdomApp(){
       if(updated>0) {
        downloadItems=runDownloadOperation(context,"downloads_library_read_failed",emptyList()){withContext(Dispatchers.IO){downloadStore.all()}}
        Toast.makeText(context,"তথ্য সংরক্ষণ হয়েছে",Toast.LENGTH_SHORT).show()
-      } else Toast.makeText(context,"তথ্য সংরক্ষণ করা যায়নি",Toast.LENGTH_SHORT).show()
-      editingDownload=null
+       editingDownload=null
+      } else {
+       metadataStatus="তথ্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন; আপনার লেখা তথ্য রাখা হয়েছে।"
+       Toast.makeText(context,"তথ্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন",Toast.LENGTH_SHORT).show()
+      }
      }
     }){Text("Save")}
    },
