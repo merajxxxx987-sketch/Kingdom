@@ -1369,33 +1369,81 @@ private fun HomeScreen(
  onRetryFailedPage:()->Unit,
  onOpen:(String)->Unit
 ){
- Column(Modifier.fillMaxSize().background(Ink).padding(horizontal=20.dp).imePadding()){
-  Spacer(Modifier.height(34.dp))
-  Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-   Icon(Icons.Default.Language,contentDescription=null,tint=Amber,modifier=Modifier.size(34.dp))
-   Column{Text("Kingdom",style=MaterialTheme.typography.headlineMedium,color=TextPrimary);Text("Browse smarter. Stay in control.",color=Muted,style=MaterialTheme.typography.bodySmall)}
+ Column(Modifier.fillMaxSize().background(Ink).padding(horizontal=18.dp).imePadding()) {
+  Spacer(Modifier.height(24.dp))
+  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
+   Icon(Icons.Default.Shield,contentDescription=null,tint=Amber,modifier=Modifier.size(30.dp))
+   Spacer(Modifier.width(9.dp))
+   Column {
+    Text("Kingdom",style=MaterialTheme.typography.headlineMedium,color=TextPrimary)
+    Text("Private • Fast • In control",color=Muted,style=MaterialTheme.typography.labelSmall)
+   }
   }
-  Spacer(Modifier.height(28.dp))
-  OutlinedTextField(value=address,onValueChange=onAddressChange,modifier=Modifier.fillMaxWidth(),singleLine=true,shape=RoundedCornerShape(28.dp),placeholder={Text("Search or enter website address")},leadingIcon={Icon(Icons.Default.Search,contentDescription=null)},trailingIcon={IconButton(onClick={onOpen(address)}){Icon(Icons.Default.ArrowForward,contentDescription="Go")}},keyboardOptions=KeyboardOptions(imeAction=ImeAction.Go),keyboardActions=KeyboardActions(onGo={onOpen(address)}))
+  Spacer(Modifier.height(22.dp))
+  OutlinedTextField(
+   value=address,onValueChange=onAddressChange,modifier=Modifier.fillMaxWidth(),
+   singleLine=true,shape=RoundedCornerShape(30.dp),
+   placeholder={Text("Search or enter address")},
+   leadingIcon={Icon(Icons.Default.Search,contentDescription=null)},
+   trailingIcon={IconButton(onClick={onOpen(address)}){Icon(Icons.Default.ArrowForward,contentDescription="Go")}},
+   keyboardOptions=KeyboardOptions(imeAction=ImeAction.Go),
+   keyboardActions=KeyboardActions(onGo={onOpen(address)})
+  )
+  Spacer(Modifier.height(14.dp))
+  Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)) {
+   Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=14.dp),verticalAlignment=Alignment.CenterVertically) {
+    Icon(Icons.Default.Shield,contentDescription=null,tint=Amber,modifier=Modifier.size(25.dp))
+    Spacer(Modifier.width(12.dp))
+    Column(Modifier.weight(1f)) {
+     Text("Privacy dashboard",color=TextPrimary,style=MaterialTheme.typography.titleSmall)
+     Text("Protection is active while you browse",color=Muted,style=MaterialTheme.typography.bodySmall)
+    }
+    Icon(Icons.Default.ChevronRight,contentDescription=null,tint=Muted)
+   }
+  }
   pageError?.let{message->
+   Spacer(Modifier.height(12.dp))
    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(14.dp)){
     Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
      Text("Page stopped unexpectedly",color=TextPrimary,style=MaterialTheme.typography.titleSmall)
      Text(message,color=Muted,style=MaterialTheme.typography.bodySmall)
-     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-      Button(onClick=onRetryFailedPage){Text("Retry page")}
-
+     Button(onClick=onRetryFailedPage){Text("Retry page")}
+    }
+   }
+  }
+  Spacer(Modifier.height(22.dp))
+  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
+   Text("Top sites",color=TextPrimary,style=MaterialTheme.typography.titleMedium)
+   Text("${savedSites.size} saved",color=Muted,style=MaterialTheme.typography.labelSmall)
+  }
+  Spacer(Modifier.height(12.dp))
+  if(savedSites.isEmpty()) {
+   Box(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.TopCenter) {
+    Text("Your favourite websites will appear here.",color=Muted)
+   }
+  } else {
+   LazyVerticalGrid(
+    columns=GridCells.Fixed(4),
+    horizontalArrangement=Arrangement.spacedBy(8.dp),
+    verticalArrangement=Arrangement.spacedBy(14.dp),
+    modifier=Modifier.weight(1f)
+   ) {
+    items(savedSites) { site ->
+     Column(
+      horizontalAlignment=Alignment.CenterHorizontally,
+      modifier=Modifier.fillMaxWidth().clickable(role=Role.Button){onOpen(site)}.padding(vertical=6.dp)
+     ) {
+      Surface(shape=RoundedCornerShape(18.dp),color=Panel,modifier=Modifier.size(54.dp)) {
+       Box(contentAlignment=Alignment.Center) {
+        siteIcons[site]?.let{Image(bitmap=it.asImageBitmap(),contentDescription=null,modifier=Modifier.size(30.dp),contentScale=ContentScale.Fit)}
+         ?: Icon(Icons.Default.Language,contentDescription=null,tint=Amber,modifier=Modifier.size(27.dp))
+       }
+      }
+      Spacer(Modifier.height(6.dp))
+      Text(site.removePrefix("https://").removePrefix("http://").removePrefix("www.").take(13),color=TextPrimary,maxLines=1,style=MaterialTheme.typography.labelSmall)
      }
     }
    }
-   Spacer(Modifier.height(18.dp))
-  }
-  Spacer(Modifier.height(10.dp))
-  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){Text("Quick access",color=TextPrimary,style=MaterialTheme.typography.titleMedium);Text("${savedSites.size}",color=Muted,style=MaterialTheme.typography.labelMedium)}
-  Spacer(Modifier.height(12.dp))
-  if(savedSites.isEmpty())Box(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.TopCenter){Text("Your saved websites will appear here.",color=Muted)}
-  else LazyVerticalGrid(columns=GridCells.Fixed(2),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
-   items(savedSites){site->Card(Modifier.fillMaxWidth().clickable(role=Role.Button){onOpen(site)},colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(14.dp)){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){siteIcons[site]?.let{Image(bitmap=it.asImageBitmap(),contentDescription=null,modifier=Modifier.size(30.dp),contentScale=ContentScale.Fit)}?:Icon(Icons.Default.Language,contentDescription=null,tint=Amber,modifier=Modifier.size(28.dp));Column{Text(site.removePrefix("https://").removePrefix("http://").take(22),color=TextPrimary,maxLines=1);Text("Open",color=Muted,style=MaterialTheme.typography.labelSmall)}}}}
   }
  }
 }
