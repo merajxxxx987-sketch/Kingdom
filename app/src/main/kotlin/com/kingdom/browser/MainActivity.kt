@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.net.http.SslError
 import android.os.Bundle
 import android.os.Environment
 import android.view.View
