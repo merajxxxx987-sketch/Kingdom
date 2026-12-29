@@ -140,33 +140,36 @@ private data class DownloadUiStatus(val label:String, val percent:Int?, val succ
 
 private fun readDownloadStatuses(context:Context, ids:LongArray):Map<Long,DownloadUiStatus>{
  if(ids.isEmpty()) return emptyMap()
- val manager=context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
- val result=mutableMapOf<Long,DownloadUiStatus>()
- val cursor=manager.query(DownloadManager.Query().setFilterById(*ids))
- cursor?.use{c->
-  val idCol=c.getColumnIndex(DownloadManager.COLUMN_ID)
-  val statusCol=c.getColumnIndex(DownloadManager.COLUMN_STATUS)
-  val totalCol=c.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
-  val soFarCol=c.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
-  // Some vendor DownloadManager implementations may omit required columns.
-  if(idCol<0 || statusCol<0) return emptyMap()
-  while(c.moveToNext()){
-   val id=c.getLong(idCol)
-   val status=c.getInt(statusCol)
-   val total=if(totalCol>=0)c.getLong(totalCol) else -1L
-   val soFar=if(soFarCol>=0)c.getLong(soFarCol) else 0L
-   val percent=com.kingdom.browser.downloads.DownloadProgress.percent(soFar,total)
-   result[id]=when(status){
-    DownloadManager.STATUS_PENDING->DownloadUiStatus("Waiting",percent,false,true)
-    DownloadManager.STATUS_RUNNING->DownloadUiStatus("Downloading",percent,false,true)
-    DownloadManager.STATUS_PAUSED->DownloadUiStatus("Paused",percent,false,true)
-    DownloadManager.STATUS_SUCCESSFUL->DownloadUiStatus("Completed",100,true,false)
-    DownloadManager.STATUS_FAILED->DownloadUiStatus("Failed",percent,false,false)
-    else->DownloadUiStatus("Unknown",percent,false,false)
+ val manager=context.getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager ?: return emptyMap()
+ // OEM DownloadManager providers can fail transiently or omit columns. A
+ // status refresh is optional UI work and must never crash the browser.
+ return runCatching{
+  val result=mutableMapOf<Long,DownloadUiStatus>()
+  manager.query(DownloadManager.Query().setFilterById(*ids))?.use{c->
+   val idCol=c.getColumnIndex(DownloadManager.COLUMN_ID)
+   val statusCol=c.getColumnIndex(DownloadManager.COLUMN_STATUS)
+   val totalCol=c.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
+   val soFarCol=c.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
+   if(idCol>=0 && statusCol>=0){
+    while(c.moveToNext()){
+     val id=c.getLong(idCol)
+     val status=c.getInt(statusCol)
+     val total=if(totalCol>=0)c.getLong(totalCol) else -1L
+     val soFar=if(soFarCol>=0)c.getLong(soFarCol) else 0L
+     val percent=com.kingdom.browser.downloads.DownloadProgress.percent(soFar,total)
+     result[id]=when(status){
+      DownloadManager.STATUS_PENDING->DownloadUiStatus("Waiting",percent,false,true)
+      DownloadManager.STATUS_RUNNING->DownloadUiStatus("Downloading",percent,false,true)
+      DownloadManager.STATUS_PAUSED->DownloadUiStatus("Paused",percent,false,true)
+      DownloadManager.STATUS_SUCCESSFUL->DownloadUiStatus("Completed",100,true,false)
+      DownloadManager.STATUS_FAILED->DownloadUiStatus("Failed",percent,false,false)
+      else->DownloadUiStatus("Unknown",percent,false,false)
+     }
+    }
    }
   }
- }
- return result
+  result
+ }.getOrDefault(emptyMap())
 }
 
 class MainActivity:ComponentActivity(){
