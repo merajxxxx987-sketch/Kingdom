@@ -804,15 +804,21 @@ private fun KingdomApp(){
       BrowserBackAction.NONE -> Unit
      }
     }
-    Row(Modifier.fillMaxWidth().background(Panel).navigationBarsPadding().padding(horizontal=12.dp,vertical=4.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
-     IconButton(onClick={webView?.goBack()},enabled=webView?.canGoBack()==true){Icon(Icons.Default.ArrowBack,contentDescription="Back",tint=if(webView?.canGoBack()==true)TextPrimary else Muted)}
-     IconButton(onClick={webView?.goForward()},enabled=webView?.canGoForward()==true){Icon(Icons.Default.ArrowForward,contentDescription="Forward",tint=if(webView?.canGoForward()==true)TextPrimary else Muted)}
+    Row(Modifier.fillMaxWidth().background(Panel).navigationBarsPadding().padding(horizontal=8.dp,vertical=5.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
+     IconButton(onClick={webView?.goBack()},enabled=webView?.canGoBack()==true,modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)){Icon(Icons.Default.ArrowBack,contentDescription="Back",tint=if(webView?.canGoBack()==true)TextPrimary else Muted)}
+     IconButton(onClick={webView?.goForward()},enabled=webView?.canGoForward()==true,modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)){Icon(Icons.Default.ArrowForward,contentDescription="Forward",tint=if(webView?.canGoForward()==true)TextPrimary else Muted)}
+     IconButton(onClick={
+      currentUrl?.let{url->
+       if(url !in savedSites){savedSites.add(url);prefs.edit().putStringSet("sites",savedSites.toSet()).apply();Toast.makeText(context,"Bookmark saved",Toast.LENGTH_SHORT).show()}
+       else Toast.makeText(context,"Already bookmarked",Toast.LENGTH_SHORT).show()
+      } ?: Toast.makeText(context,"আগে একটি ওয়েবপেজ খুলুন",Toast.LENGTH_SHORT).show()
+     },enabled=currentUrl!=null,modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)){Icon(Icons.Default.BookmarkBorder,contentDescription="Save bookmark",tint=if(currentUrl!=null)TextPrimary else Muted)}
      Box(contentAlignment=Alignment.Center){
-      IconButton(onClick={showTabSwitcher=true}){Icon(Icons.Default.Tab,contentDescription="Tabs",tint=TextPrimary)}
+      IconButton(onClick={showTabSwitcher=true},modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)){Icon(Icons.Default.Tab,contentDescription="Tabs",tint=TextPrimary)}
       Text(tabList.size.toString(),modifier=Modifier.align(Alignment.TopEnd).padding(top=2.dp,end=2.dp),color=Amber,style=MaterialTheme.typography.labelSmall)
      }
      Box{
-      IconButton(onClick={showBrowserMenu=true}){Icon(Icons.Default.MoreVert,contentDescription="More options",tint=TextPrimary)}
+      IconButton(onClick={showBrowserMenu=true},modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)){Icon(Icons.Default.MoreVert,contentDescription="More options",tint=TextPrimary)}
       DropdownMenu(expanded=showBrowserMenu,onDismissRequest={showBrowserMenu=false}){
        DropdownMenuItem(text={Text("New tab / Home")},leadingIcon={Icon(Icons.Default.Home,null)},onClick={
         showBrowserMenu=false
