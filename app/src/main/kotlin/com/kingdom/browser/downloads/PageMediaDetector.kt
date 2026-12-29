@@ -1,7 +1,6 @@
 package com.kingdom.browser.downloads
 
 import org.json.JSONArray
-import org.json.JSONObject
 import org.json.JSONTokener
 import java.net.URI
 import java.util.Locale
@@ -13,10 +12,14 @@ data class DetectedPageMedia(
     val kind: String
 ) {
     val isDirectDownload: Boolean
-        get() = mimeType?.lowercase(Locale.ROOT)?.let {
-            it.startsWith("video/") || it.startsWith("audio/")
-        } == true || PageMediaDetector.DIRECT_EXTENSIONS.any { extension ->
-            runCatching { URI(url).path.orEmpty().lowercase(Locale.ROOT).endsWith(extension) }.getOrDefault(false)
+        get() {
+            val path = runCatching { URI(url).path.orEmpty().lowercase(Locale.ROOT) }
+                .getOrDefault("")
+            if (PageMediaDetector.MANIFEST_EXTENSIONS.any(path::endsWith)) return false
+            val hasMediaMime = mimeType?.lowercase(Locale.ROOT)?.let {
+                it.startsWith("video/") || it.startsWith("audio/")
+            } == true
+            return hasMediaMime || PageMediaDetector.DIRECT_EXTENSIONS.any(path::endsWith)
         }
 }
 
@@ -84,6 +87,7 @@ object PageMediaDetector {
             !uri.host.isNullOrBlank() && uri.rawUserInfo == null && raw.length <= 4096
     }.getOrDefault(false)
 
+    internal val MANIFEST_EXTENSIONS = listOf(".m3u8", ".m3u", ".mpd", ".ism/manifest")
     internal val DIRECT_EXTENSIONS = listOf(
         ".mp4", ".webm", ".m4v", ".mov", ".mkv", ".mp3", ".m4a",
         ".aac", ".ogg", ".opus", ".wav", ".flac", ".3gp"
