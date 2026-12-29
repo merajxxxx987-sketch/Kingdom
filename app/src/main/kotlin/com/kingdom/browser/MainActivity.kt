@@ -197,7 +197,22 @@ private fun KingdomApp(){
  val savedSites=remember{mutableStateListOf<String>().apply{addAll(prefs.getStringSet("sites",emptySet()).orEmpty().toList().sorted())}}
  val siteIcons=remember{mutableStateMapOf<String,android.graphics.Bitmap>()}
  val faviconScope=rememberCoroutineScope()
- val restoredSession=remember{BrowserSessionCodec.decode(prefs.getString("session_v1",null))}
+ val restoredSession=remember{
+  val decoded=BrowserSessionCodec.decode(prefs.getString("session_v1",null))
+  val interrupted=prefs.getString("inflight_navigation",null)
+  if(interrupted.isNullOrBlank()) decoded
+  else{
+   // A process died while a page was loading. Never auto-open that page again
+   // on startup; let the user retry it manually from the crash recovery panel.
+   prefs.edit().remove("inflight_navigation").apply()
+   decoded?.let{session->
+    BrowserSessionSnapshot(
+     tabs=session.tabs.map{tab->if(tab.id==session.selectedTabId && tab.url==interrupted)tab.copy(url=null,title="New tab") else tab},
+     selectedTabId=session.selectedTabId
+    )
+   }
+  }
+ }
  LaunchedEffect(Unit){
   // Keep favicon decoding bounded on low-memory devices; remaining bookmarks
   // still work and simply use the generic site icon.
@@ -428,6 +443,7 @@ private fun KingdomApp(){
           // Do not persist or automatically reload the URL that just crashed
           // the renderer; doing so creates a crash-on-every-launch loop.
           failedPageUrl=currentUrl ?: tabStore.tabs.firstOrNull{it.id==activeTabId}?.url
+          prefs.edit().remove("inflight_navigation").apply()
           tabStore.update(activeTabId,null,"New tab")
           tabList=tabStore.tabs
           webView=null
@@ -447,6 +463,7 @@ private fun KingdomApp(){
           address=url.orEmpty()
           pageProgress=0
           pageError=null
+          prefs.edit().putString("inflight_navigation",url.orEmpty()).apply()
          }
          tabStore.update(activeTabId,url,view.title?:url.orEmpty())
          tabList=tabStore.tabs
@@ -460,7 +477,11 @@ private fun KingdomApp(){
         }
         override fun onPageFinished(view:WebView?,url:String?){
          if(view==null || tabWebViews[activeTabId]!==view)return
-         if(activeTabId==selectedTabId){currentUrl=url;address=url.orEmpty()}
+         if(activeTabId==selectedTabId){
+          currentUrl=url
+          address=url.orEmpty()
+          prefs.edit().remove("inflight_navigation").apply()
+         }
          tabStore.update(activeTabId,url,view.title?:url.orEmpty())
          tabList=tabStore.tabs
          if(activeTabId==selectedTabId){
@@ -1143,7 +1164,7 @@ private fun HomeScreen(
      Text(message,color=Muted,style=MaterialTheme.typography.bodySmall)
      Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
       Button(onClick=onRetryFailedPage){Text("Retry page")}
-      TextButton(onClick={}){Text("Dismiss")}
+
      }
     }
    }
