@@ -191,18 +191,24 @@ class IncognitoActivity : Activity() {
 
     private fun clearPrivateProfile(onComplete: (() -> Unit)? = null) {
         val cookies = runCatching { CookieManager.getInstance() }.getOrNull()
+        // Some OEM WebView implementations may invoke the cookie callback even
+        // when scheduling reports an error. Make cleanup and its continuation
+        // idempotent so a private window can never be initialized twice.
+        val completed = java.util.concurrent.atomic.AtomicBoolean(false)
         val complete = {
-            runCatching { cookies?.flush() }
-            // Also clear on startup if Android killed the prior process before onDestroy.
-            runCatching {
-                val cacheView = privateWebView ?: WebView(this)
-                cacheView.clearCache(true)
-                cacheView.clearHistory()
-                cacheView.clearFormData()
-                if (cacheView !== privateWebView) cacheView.destroy()
+            if (completed.compareAndSet(false, true)) {
+                runCatching { cookies?.flush() }
+                // Also clear on startup if Android killed the prior process before onDestroy.
+                runCatching {
+                    val cacheView = privateWebView ?: WebView(this)
+                    cacheView.clearCache(true)
+                    cacheView.clearHistory()
+                    cacheView.clearFormData()
+                    if (cacheView !== privateWebView) cacheView.destroy()
+                }
+                runCatching { WebStorage.getInstance().deleteAllData() }
+                onComplete?.invoke()
             }
-            runCatching { WebStorage.getInstance().deleteAllData() }
-            onComplete?.invoke()
         }
         if (cookies == null) {
             complete()
