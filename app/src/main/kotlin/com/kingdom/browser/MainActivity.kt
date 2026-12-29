@@ -224,6 +224,19 @@ class MainActivity:ComponentActivity(){
   super.onResume()
   BrowserWebViewMemoryManager.resumeAll()
  }
+ override fun onUserLeaveHint(){
+  super.onUserLeaveHint()
+  if(fullscreenView!=null && android.os.Build.VERSION.SDK_INT>=26){
+   runCatching{
+    val params=android.app.PictureInPictureParams.Builder()
+     .setAspectRatio(android.util.Rational(16,9))
+     .build()
+    enterPictureInPictureMode(params)
+   }.onFailure{error->
+    BrowserCrashDiagnostics.record(this,"pip_entry_failed",error.message?:error.javaClass.simpleName)
+   }
+  }
+ }
  fun openFileChooser(callback:ValueCallback<Array<Uri>>,params:WebChromeClient.FileChooserParams):Boolean{
   pendingFileCallback?.onReceiveValue(null)
   pendingFileCallback=callback
@@ -578,6 +591,10 @@ private fun KingdomApp(){
         override fun onPageStarted(view:WebView?,url:String?,favicon:android.graphics.Bitmap?){
          if(view==null || tabWebViews[activeTabId]!==view)return
          firstPartyUrl.set(url)
+         if(url?.let{runCatching{Uri.parse(it).host.equals("m.youtube.com",ignoreCase=true)}.getOrDefault(false)}==true){
+          // Adapted from Mozilla's MPL-2.0 YouTube mobile PiP compatibility fix.
+          view.evaluateJavascript(YouTubePipCompat.SCRIPT,null)
+         }
          if(activeTabId==selectedTabId){
           sslErrorTabId=null
           currentUrl=url
