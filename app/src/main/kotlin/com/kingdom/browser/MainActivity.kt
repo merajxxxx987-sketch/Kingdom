@@ -214,17 +214,17 @@ private fun KingdomApp(){
  val savedSites=remember{mutableStateListOf<String>().apply{addAll(prefs.getStringSet("sites",emptySet()).orEmpty().toList().sorted())}}
  val siteIcons=remember{mutableStateMapOf<String,android.graphics.Bitmap>()}
  val faviconScope=rememberCoroutineScope()
+ val interruptedNavigation=remember{prefs.getString("inflight_navigation",null)?.takeIf{it.isNotBlank()}}
  val restoredSession=remember{
   val decoded=BrowserSessionCodec.decode(prefs.getString("session_v1",null))
-  val interrupted=prefs.getString("inflight_navigation",null)
-  if(interrupted.isNullOrBlank()) decoded
+  if(interruptedNavigation==null) decoded
   else{
    // A process died while a page was loading. Never auto-open that page again
    // on startup; let the user retry it manually from the crash recovery panel.
    prefs.edit().remove("inflight_navigation").apply()
    decoded?.let{session->
     BrowserSessionSnapshot(
-     tabs=session.tabs.map{tab->if(tab.id==session.selectedTabId && tab.url==interrupted)tab.copy(url=null,title="New tab") else tab},
+     tabs=session.tabs.map{tab->if(tab.id==session.selectedTabId)tab.copy(url=null,title="New tab") else tab},
      selectedTabId=session.selectedTabId
     )
    }
@@ -255,8 +255,8 @@ private fun KingdomApp(){
  var address by remember{mutableStateOf("")}
  var currentUrl by remember{mutableStateOf<String?>(null)}
  var pageProgress by remember{mutableIntStateOf(0)}
- var pageError by remember{mutableStateOf<String?>(null)}
- var failedPageUrl by remember{mutableStateOf<String?>(null)}
+ var pageError by remember{mutableStateOf<String?>(if(interruptedNavigation!=null)"আগেরবার ওয়েবপেজ লোড হওয়ার সময় অ্যাপ বন্ধ হয়ে গিয়েছিল। চাইলে আবার চেষ্টা করুন।" else null)}
+ var failedPageUrl by remember{mutableStateOf(interruptedNavigation)}
  var navigationRevision by remember{mutableIntStateOf(0)}
  var renderProcessGeneration by remember{mutableIntStateOf(0)}
  var blockedCount by remember{mutableIntStateOf(0)}
