@@ -41,7 +41,7 @@ Android System WebView is Chromium-based but is not the full desktop Chrome brow
 - `docs/CURRENT_STATUS.md` — latest verified commit, CI result, implemented features, limitations and physical-device checklist.
 - `app/` — Android application source, resources, and JVM tests.
 
-## Status (2026-12-28)
+## Status (2026-12-29)
 
 - Active implementation branch: `feature/browser-foundation`; work remains separate from `main`.
 - The browser shell includes URL-only navigation, saved-site shortcuts, up to eight UI tabs, selectable light/dark theme, a basic reader view, request filtering, DownloadManager integration, media metadata suggestions and fullscreen video handling.
@@ -49,7 +49,7 @@ Android System WebView is Chromium-based but is not the full desktop Chrome brow
 - Filter subscriptions are cached privately and refreshed as a staged update with rollback protection. The blocker is a lightweight supported subset, not a complete EasyList-compatible engine.
 - Download retry validates the stored URL and reuses the current user-agent and available cookies; expiring or POST-only URLs may still fail.
 - An adaptive Kingdom Browser launcher icon is included.
-- Latest verified code commit: `afff5cb27af88bd28f641b50f9903199807fd706`. GitHub Actions run `52307740887` passed Debug APK assembly, all JVM unit tests and artifact upload for this exact commit. The `kingdom-browser-debug` artifact is about 17.9 MB and expires 2027-03-28.
+- Latest verified feature-branch commit: `3101354042371b416995477f48692714a86ef8d6`. GitHub Actions Android CI for this commit passed Debug APK assembly, JVM unit tests and Android Lint. Physical-device acceptance on Redmi 13C remains outstanding.
 - The app uses the Android System WebView provider (Chromium-based), not a separately bundled Chromium engine. This is the deliberate low-memory-first architecture.
 - A full accessibility review and physical-device validation on low-memory phones remain required.
 
