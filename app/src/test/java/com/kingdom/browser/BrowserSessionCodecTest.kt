@@ -82,7 +82,7 @@ class BrowserSessionCodecTest {
     }
 
     @Test fun malformedRecordDoesNotRestoreAsAValidTab() {
-        val malformed = "KINGDOM_SESSION_1\n\nnot-base64|also-not-base64|bad"
+        val malformed = "KINGDOM_SESSION_1\n\n%%%|%%%|%%%"
         assertNull(BrowserSessionCodec.decode(malformed))
     }
 
