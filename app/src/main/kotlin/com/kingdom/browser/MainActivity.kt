@@ -825,26 +825,22 @@ private fun KingdomApp(){
       BrowserBackAction.NONE -> Unit
      }
     }
-    Row(Modifier.fillMaxWidth().background(Panel).navigationBarsPadding().padding(horizontal=8.dp,vertical=5.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
-     IconButton(onClick={webView?.goBack()},enabled=webView?.canGoBack()==true,modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)){Icon(Icons.Default.ArrowBack,contentDescription="Back",tint=if(webView?.canGoBack()==true)TextPrimary else Muted)}
-     IconButton(onClick={webView?.goForward()},enabled=webView?.canGoForward()==true,modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)){Icon(Icons.Default.ArrowForward,contentDescription="Forward",tint=if(webView?.canGoForward()==true)TextPrimary else Muted)}
-     IconButton(onClick={
-      val url=currentUrl
-      if(url.isNullOrBlank()) Toast.makeText(context,"আগে একটি ওয়েবপেজ খুলুন",Toast.LENGTH_SHORT).show()
-      else runCatching{context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,url),"Share page"))}.onFailure{Toast.makeText(context,"লিংক শেয়ার করা যাচ্ছে না",Toast.LENGTH_SHORT).show()}
-     },enabled=currentUrl!=null,modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)){Icon(Icons.Default.Share,contentDescription="Share page",tint=if(currentUrl!=null)TextPrimary else Muted)}
-     IconButton(onClick={downloadScope.launch{downloadItems=runDownloadOperation(context,"downloads_library_read_failed",emptyList()){withContext(Dispatchers.IO){downloadStore.all()}};showDownloads=true}},modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)){Icon(Icons.Default.Download,contentDescription="Downloads",tint=TextPrimary)}
-     IconButton(onClick={
+    Row(Modifier.fillMaxWidth().background(Panel).navigationBarsPadding().padding(horizontal=6.dp,vertical=4.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically){
+     BrowserBottomAction("Back",Icons.Default.ArrowBack,enabled=webView?.canGoBack()==true,modifier=Modifier.weight(1f)){webView?.goBack()}
+     BrowserBottomAction("Forward",Icons.Default.ArrowForward,enabled=webView?.canGoForward()==true,modifier=Modifier.weight(1f)){webView?.goForward()}
+     BrowserBottomAction("Save",Icons.Default.BookmarkBorder,enabled=currentUrl!=null,modifier=Modifier.weight(1f)){
       currentUrl?.let{url->
        if(url !in savedSites){savedSites.add(url);prefs.edit().putStringSet("sites",savedSites.toSet()).apply();Toast.makeText(context,"Bookmark saved",Toast.LENGTH_SHORT).show()}
        else Toast.makeText(context,"Already bookmarked",Toast.LENGTH_SHORT).show()
-      } ?: Toast.makeText(context,"আগে একটি ওয়েবপেজ খুলুন",Toast.LENGTH_SHORT).show()
-     },enabled=currentUrl!=null,modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)){Icon(Icons.Default.BookmarkBorder,contentDescription="Save bookmark",tint=if(currentUrl!=null)TextPrimary else Muted)}
-     Box(contentAlignment=Alignment.Center){
-      IconButton(onClick={showTabSwitcher=true},modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)){Icon(Icons.Default.Tab,contentDescription="Tabs",tint=TextPrimary)}
-      Text(tabList.size.toString(),modifier=Modifier.align(Alignment.TopEnd).padding(top=2.dp,end=2.dp),color=Amber,style=MaterialTheme.typography.labelSmall)
+      }
      }
-     Box{
+     Box(modifier=Modifier.weight(1f),contentAlignment=Alignment.Center){
+      BrowserBottomAction("Tabs",Icons.Default.Tab,modifier=Modifier.fillMaxWidth()){showTabSwitcher=true}
+      Text(tabList.size.toString(),modifier=Modifier.align(Alignment.TopEnd).padding(top=1.dp,end=12.dp),color=Amber,style=MaterialTheme.typography.labelSmall)
+     }
+     Box(modifier=Modifier.weight(1f),contentAlignment=Alignment.Center){
+      BrowserBottomAction("Menu",Icons.Default.MoreVert,modifier=Modifier.fillMaxWidth()){showBrowserMenu=true}
+
       IconButton(onClick={showBrowserMenu=true},modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp)){Icon(Icons.Default.MoreVert,contentDescription="More options",tint=TextPrimary)}
       DropdownMenu(expanded=showBrowserMenu,onDismissRequest={showBrowserMenu=false}){
        DropdownMenuItem(text={Text("New tab / Home")},leadingIcon={Icon(Icons.Default.Home,null)},onClick={
@@ -1489,6 +1485,24 @@ private fun HomeScreen(
   }
  }
 }
+@Composable
+private fun BrowserBottomAction(
+ label:String,
+ icon:ImageVector,
+ enabled:Boolean=true,
+ modifier:Modifier=Modifier,
+ onClick:()->Unit
+){
+ Column(
+  modifier=modifier.heightIn(min=48.dp).clickable(enabled=enabled,role=Role.Button,onClick=onClick).padding(horizontal=2.dp,vertical=3.dp),
+  horizontalAlignment=Alignment.CenterHorizontally,
+  verticalArrangement=Arrangement.Center
+ ){
+  Icon(icon,contentDescription=label,tint=if(enabled)TextPrimary else Muted,modifier=Modifier.size(21.dp))
+  Text(label,color=if(enabled)TextPrimary else Muted,style=MaterialTheme.typography.labelSmall,maxLines=1)
+ }
+}
+
 @Composable
 private fun NavAction(label:String,icon:ImageVector,onClick:()->Unit){
  Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).clickable(role=Role.Button,onClick=onClick).padding(horizontal=5.dp,vertical=4.dp)){
