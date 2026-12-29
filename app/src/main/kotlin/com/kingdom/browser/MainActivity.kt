@@ -273,6 +273,7 @@ private fun KingdomApp(){
  val prefs=remember{context.getSharedPreferences("kingdom_sites",Context.MODE_PRIVATE)}
  val savedSites=remember{mutableStateListOf<String>().apply{addAll(prefs.getStringSet("sites",emptySet()).orEmpty().toList().sorted())}}
  val legacyShortcuts=remember{LegacyBrowserAssets.loadShortcuts(context)}
+ val legacySearchEngines=remember{LegacyBrowserAssets.loadSearchEngines(context)}
  val siteIcons=remember{mutableStateMapOf<String,android.graphics.Bitmap>()}
  val faviconScope=rememberCoroutineScope()
  val interruptedNavigation=remember{prefs.getString("inflight_navigation",null)?.takeIf{it.isNotBlank()}}
@@ -467,7 +468,7 @@ private fun KingdomApp(){
      Row(modifier=Modifier.fillMaxWidth().background(Panel).padding(horizontal=8.dp,vertical=7.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
       IconButton(onClick={webView?.stopLoading();webView?.clearHistory();tabStore.update(activeTabId,null,"New tab");tabList=tabStore.tabs;currentUrl=null;address="";pageProgress=0},modifier=Modifier.size(42.dp)){Icon(Icons.Default.Home,contentDescription="Home",tint=TextPrimary)}
       val connectionSecurity=BrowserConnectionSecurity.classify(currentUrl,sslErrorTabId==activeTabId)
-      OutlinedTextField(value=address,onValueChange={address=it},modifier=Modifier.weight(1f).heightIn(min=48.dp),singleLine=true,placeholder={Text("Search or enter address",maxLines=1)},leadingIcon={Icon(when(connectionSecurity){ConnectionSecurity.SECURE->Icons.Default.Lock;ConnectionSecurity.INSECURE,ConnectionSecurity.CERTIFICATE_ERROR->Icons.Default.Warning;ConnectionSecurity.UNKNOWN->Icons.Default.Search},contentDescription=when(connectionSecurity){ConnectionSecurity.SECURE->"HTTPS connection";ConnectionSecurity.INSECURE->"Unencrypted HTTP connection";ConnectionSecurity.CERTIFICATE_ERROR->"Certificate error";ConnectionSecurity.UNKNOWN->"Search or address"},tint=when(connectionSecurity){ConnectionSecurity.SECURE->Color(0xFF63C98B);ConnectionSecurity.INSECURE,ConnectionSecurity.CERTIFICATE_ERROR->Color(0xFFE5A84B);ConnectionSecurity.UNKNOWN->Muted},modifier=Modifier.size(17.dp))},trailingIcon={IconButton(onClick={openAddress(context,address,webView,selectedSearchEngineId)}){Icon(Icons.Default.ArrowForward,contentDescription="Go")}},shape=RoundedCornerShape(24.dp),keyboardOptions=KeyboardOptions(imeAction=ImeAction.Go),keyboardActions=KeyboardActions(onGo={openAddress(context,address,webView,selectedSearchEngineId)}))
+      OutlinedTextField(value=address,onValueChange={address=it},modifier=Modifier.weight(1f).heightIn(min=48.dp),singleLine=true,placeholder={Text("Search or enter address",maxLines=1)},leadingIcon={Icon(when(connectionSecurity){ConnectionSecurity.SECURE->Icons.Default.Lock;ConnectionSecurity.INSECURE,ConnectionSecurity.CERTIFICATE_ERROR->Icons.Default.Warning;ConnectionSecurity.UNKNOWN->Icons.Default.Search},contentDescription=when(connectionSecurity){ConnectionSecurity.SECURE->"HTTPS connection";ConnectionSecurity.INSECURE->"Unencrypted HTTP connection";ConnectionSecurity.CERTIFICATE_ERROR->"Certificate error";ConnectionSecurity.UNKNOWN->"Search or address"},tint=when(connectionSecurity){ConnectionSecurity.SECURE->Color(0xFF63C98B);ConnectionSecurity.INSECURE,ConnectionSecurity.CERTIFICATE_ERROR->Color(0xFFE5A84B);ConnectionSecurity.UNKNOWN->Muted},modifier=Modifier.size(17.dp))},trailingIcon={IconButton(onClick={openAddress(context,address,webView,selectedSearchEngineId,legacySearchEngines)}){Icon(Icons.Default.ArrowForward,contentDescription="Go")}},shape=RoundedCornerShape(24.dp),keyboardOptions=KeyboardOptions(imeAction=ImeAction.Go),keyboardActions=KeyboardActions(onGo={openAddress(context,address,webView,selectedSearchEngineId)}))
       IconButton(onClick={if(pageProgress in 1..99)webView?.stopLoading() else webView?.reload()},modifier=Modifier.size(42.dp)){Icon(if(pageProgress in 1..99)Icons.Default.Close else Icons.Default.Refresh,contentDescription=if(pageProgress in 1..99)"Stop" else "Reload",tint=TextPrimary)}
      }
      if(pageProgress in 1..99) LinearProgressIndicator(progress={pageProgress/100f},modifier=Modifier.fillMaxWidth())
@@ -782,7 +783,7 @@ private fun KingdomApp(){
        }
       },
       onOpen={raw->
-       val url=resolveAddressOrSearch(raw,selectedSearchEngineId)
+       val url=resolveAddressOrSearch(raw,selectedSearchEngineId,legacySearchEngines)
        if(url==null)Toast.makeText(context,"Search বা website address লিখুন",Toast.LENGTH_SHORT).show()
        else{
         failedPageUrl=null
@@ -919,7 +920,7 @@ private fun KingdomApp(){
   title={Text("Choose search engine")},
   text={
    Column(verticalArrangement=Arrangement.spacedBy(2.dp)){
-    SearchEngineCatalog.engines.forEach{engine->
+    legacySearchEngines.forEach{engine->
      Row(Modifier.fillMaxWidth().clickable{
       selectedSearchEngineId=engine.id
       prefs.edit().putString("search_engine",engine.id).apply()
@@ -1389,36 +1390,29 @@ private fun KingdomApp(){
 
 }
 
-private data class SearchEngineOption(val id:String,val name:String,val searchTemplate:String)
-
-private object SearchEngineCatalog {
- val engines=listOf(
-  SearchEngineOption("ecosia","Ecosia","https://www.ecosia.org/search?q=%s"),
-  SearchEngineOption("startpage","StartPage","https://www.startpage.com/do/dsearch?q=%s&cat=web"),
-  SearchEngineOption("mojeek","Mojeek","https://www.mojeek.com/search?q=%s"),
-  SearchEngineOption("duckduckgo","DuckDuckGo","https://duckduckgo.com/?q=%s&ia=web"),
-  SearchEngineOption("brave","Brave","https://search.brave.com/search?q=%s&source=web"),
-  SearchEngineOption("google","Google","https://www.google.com/search?client=firefox&q=%s"),
-  SearchEngineOption("baidu","Baidu","https://www.baidu.com/s?ie=utf-8&f=8&rsv_bp=1&rsv_idx=1&ch=&tn=baidu&bar=&wd=%s"),
-  SearchEngineOption("bing","Bing","https://www.bing.com/search?q=%s&pc=MOZB&form=MOZMBA"),
-  SearchEngineOption("yandex","Yandex","https://yandex.com/search/?text=%s&lr=10435&search_source=yacom_desktop_common")
- )
- fun selected(id:String):SearchEngineOption=engines.firstOrNull{it.id==id}?:engines.first{it.id=="google"}
- fun searchUrl(query:String,id:String):String {
-  val encoded=java.net.URLEncoder.encode(query.trim(),"UTF-8")
-  return selected(id).searchTemplate.replace("%s",encoded)
- }
-}
-
-private fun resolveAddressOrSearch(value:String,searchEngineId:String):String? {
+private fun resolveAddressOrSearch(
+ value:String,
+ searchEngineId:String,
+ engines:List<LegacySearchEngine>
+):String? {
  val normalized=UrlValidator.normalize(value)
  if(normalized!=null)return normalized
  val query=value.trim()
- return if(query.isBlank())null else SearchEngineCatalog.searchUrl(query,searchEngineId)
+ if(query.isBlank())return null
+ val engine=engines.firstOrNull{it.id==searchEngineId}
+  ?: engines.firstOrNull{it.id=="google"}
+  ?: return null
+ return engine.searchUrl(query)
 }
 
-private fun openAddress(context:Context,value:String,view:WebView?,searchEngineId:String){
- val url=resolveAddressOrSearch(value,searchEngineId)?:return
+private fun openAddress(
+ context:Context,
+ value:String,
+ view:WebView?,
+ searchEngineId:String,
+ engines:List<LegacySearchEngine>
+){
+ val url=resolveAddressOrSearch(value,searchEngineId,engines)?:return
  view?.loadUrl(url)
 }
 
