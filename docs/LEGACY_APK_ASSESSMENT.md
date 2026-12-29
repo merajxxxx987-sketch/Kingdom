@@ -32,3 +32,15 @@ A full source extraction and a faithful rebuild of the reference browser cannot 
 - Continue auditing the current Kingdom WebView initialization, lifecycle, media playback, tab retention, and memory-pressure behavior.
 - Compare observable APK behavior against the Kingdom implementation and implement improvements in source rather than copying opaque binaries.
 - Build a test APK through the repository's GitHub Actions workflow after the next verified source changes.
+
+## Additional binary findings (2026-12-29)
+
+A deeper DEX/native-library string and ZIP inspection identified the reference engine more precisely:
+
+- The APK identifies itself in embedded strings as build `162.0.2-20261218144139`; the browser user-agent string reports Firefox/Gecko 162.0.
+- DEX symbols include `GeckoRuntime`, `GeckoSession`, `GeckoView`, `BrowserMainActivity`, and Gecko media/HLS classes.
+- The APK bundles Gecko's native engine, including `lib/arm64-v8a/libxul.so` (about 160 MB), `libmozglue.so`, `libnss3.so`, media codecs, and related libraries.
+- Its embedded version-control metadata records revision `ac7e5de21fe6bbb793b80c09a4340fad4da4dd43`; this is a build provenance clue, not proof that the original app source is available or that the APK's entire application layer is under one license.
+- The package also contains several add-on assets, including uBlock Origin and a cookie-consent add-on. Their own source and license terms must be checked independently before redistribution.
+
+This confirms the reference is GeckoView/Firefox-engine based, not a Chromium WebView app. Porting the full engine is a major architecture change: it requires a compatible GeckoView Android dependency/runtime, native ABI assets, engine initialization, session/process lifecycle integration, and updated security/download/media handling. The current Kingdom app is deliberately WebView-based for low-memory use. Therefore, do not simply drop the 219 MB APK's native libraries into Kingdom or mix Gecko classes into the existing WebView implementation. First run a small, isolated GeckoView feasibility build and compare cold-start/RAM/video performance on the target Redmi 13C. Keep the existing WebView implementation buildable until that experiment proves stable and worthwhile.
