@@ -50,8 +50,16 @@ object PageMediaDetector {
           add(node.currentSrc || node.src, node.getAttribute('type'), label);
           node.querySelectorAll('source').forEach((source) => add(source.src, source.type, label));
         });
-        document.querySelectorAll('meta[property="og:video"], meta[property="og:audio"], meta[name="twitter:player:stream"]').forEach((meta) => {
+        document.querySelectorAll('[data-video-url], [data-audio-url], [data-stream-url]').forEach((node) => {
+          const label = node.getAttribute('aria-label') || node.getAttribute('title') || document.title;
+          add(node.getAttribute('data-video-url') || node.getAttribute('data-audio-url') || node.getAttribute('data-stream-url'),
+              node.getAttribute('data-mime-type') || node.getAttribute('type'), label);
+        });
+        document.querySelectorAll('meta[property^="og:video"], meta[property^="og:audio"], meta[name="twitter:player:stream"]').forEach((meta) => {
           add(meta.content, meta.getAttribute('type'), document.title);
+        });
+        document.querySelectorAll('link[rel="video_src"]').forEach((link) => {
+          add(link.href, link.getAttribute('type'), document.title);
         });
         return JSON.stringify(Array.from(found.values()).slice(0,40));
       } catch (_) { return '[]'; }
