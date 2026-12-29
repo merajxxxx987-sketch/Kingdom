@@ -683,7 +683,9 @@ private fun KingdomApp(){
            -1L
           }
           if(storedId<0L) {
-           runCatching { manager.remove(dmId) }
+           runCatching { manager.remove(dmId) }.onFailure { error ->
+            BrowserCrashDiagnostics.record(context,"downloads_untracked_item_cleanup_failed",error.message?:error.javaClass.simpleName)
+           }
            Toast.makeText(context,"ডাউনলোড লাইব্রেরিতে যোগ করা যায়নি",Toast.LENGTH_SHORT).show()
           } else {
            try {
@@ -1142,7 +1144,9 @@ private fun KingdomApp(){
          downloadScope.launch {
           val updated=runDownloadOperation(context,"downloads_library_retry_update_failed",0){withContext(Dispatchers.IO){downloadStore.replaceDownloadManagerId(item.id,newId)}}
           if(updated<=0) {
-           runCatching { manager.remove(newId) }
+           runCatching { manager.remove(newId) }.onFailure { error ->
+            BrowserCrashDiagnostics.record(context,"downloads_retry_cleanup_failed",error.message?:error.javaClass.simpleName)
+           }
            Toast.makeText(context,"Retry লাইব্রেরিতে সংরক্ষণ করা যায়নি",Toast.LENGTH_SHORT).show()
           } else {
            downloadItems=runDownloadOperation(context,"downloads_library_read_failed",emptyList()){withContext(Dispatchers.IO){downloadStore.all()}}
