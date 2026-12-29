@@ -207,10 +207,10 @@ class IncognitoActivity : Activity() {
         val cookies = runCatching { CookieManager.getInstance() }.getOrNull()
         val handler = Handler(Looper.getMainLooper())
         val completed = java.util.concurrent.atomic.AtomicBoolean(false)
-        val timeout = Runnable { finishCleanup(success = false) }
+        var timeout: Runnable? = null
         fun finishCleanup(success: Boolean) {
             if (!completed.compareAndSet(false, true)) return
-            handler.removeCallbacks(timeout)
+            timeout?.let(handler::removeCallbacks)
             runCatching { cookies?.flush() }
             // Never initialize a private session after a failed or timed-out wipe.
             // A late OEM callback is ignored by the atomic completion guard.
@@ -224,6 +224,7 @@ class IncognitoActivity : Activity() {
             runCatching { WebStorage.getInstance().deleteAllData() }
             if (success) onComplete?.invoke() else onFailure?.invoke()
         }
+        timeout = Runnable { finishCleanup(success = false) }
 
         if (cookies == null) {
             finishCleanup(success = false)
@@ -231,7 +232,7 @@ class IncognitoActivity : Activity() {
         }
         // OEM WebView providers should complete this callback promptly. Fail
         // closed if they do not: do not expose a new private browsing session.
-        handler.postDelayed(timeout, PRIVATE_CLEANUP_TIMEOUT_MS)
+        handler.postDelayed(timeout!!, PRIVATE_CLEANUP_TIMEOUT_MS)
         runCatching {
             cookies.removeAllCookies { finishCleanup(success = true) }
         }.onFailure {
