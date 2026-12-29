@@ -56,3 +56,8 @@ Keep WebView as production engine unless GeckoView builds successfully, runs rel
 ## Important limitation
 
 The available source inspection does not provide the reference app's original source project. Compiled DEX and native libraries are not a drop-in source project. Component licenses and notices must be verified separately before copying or redistributing any third-party code or assets.
+
+
+## CI note
+
+The repository workflow currently runs on pushes to `main` and `feature/**`; this experiment is kept on a `feature/` branch so its commits receive the same Android build, unit-test, and lint checks as the browser baseline.
