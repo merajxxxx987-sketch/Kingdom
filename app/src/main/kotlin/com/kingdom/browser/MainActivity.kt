@@ -848,6 +848,13 @@ private fun KingdomApp(){
         address=""
         pageProgress=0
        })
+       DropdownMenuItem(text={Text("New private tab")},leadingIcon={Icon(Icons.Default.VisibilityOff,null)},onClick={
+        showBrowserMenu=false
+        if(android.os.Build.VERSION.SDK_INT>=28) {
+         runCatching{context.startActivity(Intent(context,IncognitoActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))}
+          .onFailure{Toast.makeText(context,"Incognito window খোলা যায়নি",Toast.LENGTH_SHORT).show()}
+        } else Toast.makeText(context,"এই Android সংস্করণে isolated Incognito সমর্থিত নয়",Toast.LENGTH_LONG).show()
+       })
        DropdownMenuItem(text={Text("Save bookmark")},leadingIcon={Icon(Icons.Default.BookmarkBorder,null)},onClick={
         showBrowserMenu=false
         currentUrl?.let{url->
