@@ -79,6 +79,23 @@ private fun Context.findMainActivity():MainActivity? {
  return current as? MainActivity
 }
 
+private object BrowserCrashDiagnostics {
+ private const val FILE_NAME="browser_diagnostics.log"
+ private const val MAX_BYTES=64*1024
+ @Synchronized fun record(context:Context,event:String,details:String){
+  val line="${System.currentTimeMillis()} | ${event.take(80)} | ${details.take(1200)}\\n"
+  runCatching{
+   val file=java.io.File(context.filesDir,FILE_NAME)
+   if(file.exists() && file.length()+line.length>MAX_BYTES){
+    val old=file.readText(Charsets.UTF_8).takeLast(MAX_BYTES/2)
+    file.writeText(old,Charsets.UTF_8)
+   }
+   file.appendText(line,Charsets.UTF_8)
+  }
+  android.util.Log.e("KingdomBrowser", "$event: $details")
+ }
+}
+ 
 private object BrowserWebViewMemoryManager {
  val views=mutableMapOf<String,WebView>()
  var activeTabId:String?=null
@@ -425,6 +442,7 @@ private fun KingdomApp(){
         }
         override fun onRenderProcessGone(view:WebView?,detail:RenderProcessGoneDetail?):Boolean{
          val failedView=view?:return true
+         BrowserCrashDiagnostics.record(context,"webview_renderer_gone","didCrash=${detail?.didCrash()} priority=${detail?.rendererPriorityAtExit()} url=${failedView.url.orEmpty()}")
          val wasRegistered=tabWebViews[activeTabId]===failedView
          if(wasRegistered){
           tabWebViews.remove(activeTabId)
@@ -439,20 +457,21 @@ private fun KingdomApp(){
           (failedView.parent as? ViewGroup)?.removeView(failedView)
           failedView.destroy()
          }
-         if(wasRegistered && activeTabId==selectedTabId){
-          // Do not persist or automatically reload the URL that just crashed
-          // the renderer; doing so creates a crash-on-every-launch loop.
-          failedPageUrl=currentUrl ?: tabStore.tabs.firstOrNull{it.id==activeTabId}?.url
-          prefs.edit().remove("inflight_navigation").apply()
+         if(wasRegistered){
+          // Never persist a URL whose renderer just died, including background tabs.
           tabStore.update(activeTabId,null,"New tab")
           tabList=tabStore.tabs
-          webView=null
-          currentUrl=null
-          pageProgress=0
-          navigationRevision++
-          renderProcessGeneration++
-          pageError="ওয়েবপেজের ইঞ্জিন বন্ধ হয়ে গেছে। নিরাপদভাবে আবার চেষ্টা করতে Retry চাপুন।"
-          Toast.makeText(context,"ওয়েবপেজ বন্ধ হয়েছে। Retry না চাপা পর্যন্ত এটি আবার খুলবে না।",Toast.LENGTH_LONG).show()
+          if(activeTabId==selectedTabId){
+           failedPageUrl=currentUrl ?: failedView.url
+           prefs.edit().remove("inflight_navigation").apply()
+           webView=null
+           currentUrl=null
+           pageProgress=0
+           navigationRevision++
+           renderProcessGeneration++
+           pageError="ওয়েবপেজের ইঞ্জিন বন্ধ হয়ে গেছে। নিরাপদভাবে আবার চেষ্টা করতে Retry চাপুন।"
+           Toast.makeText(context,"ওয়েবপেজ বন্ধ হয়েছে। Retry না চাপা পর্যন্ত এটি আবার খুলবে না।",Toast.LENGTH_LONG).show()
+          }
          }
          return true
         }
@@ -470,6 +489,9 @@ private fun KingdomApp(){
         }
         override fun onReceivedError(view:WebView?,request:WebResourceRequest?,error:WebResourceError?){
          super.onReceivedError(view,request,error)
+         if(request?.isForMainFrame==true){
+          BrowserCrashDiagnostics.record(context,"main_frame_load_error","code=${error?.errorCode} description=${error?.description} url=${request.url}")
+         }
          if(request?.isForMainFrame==true && view!=null && tabWebViews[activeTabId]===view && activeTabId==selectedTabId){
           pageError="পৃষ্ঠাটি লোড করা যায়নি। ইন্টারনেট বা ওয়েবসাইটের ঠিকানা পরীক্ষা করে Retry চাপুন।"
           pageProgress=0
