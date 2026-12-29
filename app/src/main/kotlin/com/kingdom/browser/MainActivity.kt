@@ -265,6 +265,7 @@ private fun KingdomApp(){
  val tabWebViews=BrowserWebViewMemoryManager.views
  DisposableEffect(Unit){BrowserWebViewMemoryManager.onTrimmed={ids->ids.forEach{tabWebViews.remove(it)}};onDispose{BrowserWebViewMemoryManager.onTrimmed=null}}
  var showTabSwitcher by remember{mutableStateOf(false)}
+ var showBrowserMenu by remember{mutableStateOf(false)}
  val activeTabId=selectedTabId
  SideEffect{BrowserWebViewMemoryManager.setActive(activeTabId)}
  LaunchedEffect(tabList,selectedTabId) {
@@ -340,7 +341,11 @@ private fun KingdomApp(){
   Surface(Modifier.fillMaxSize(),color=Ink){
    Column(Modifier.fillMaxSize()){
     if(currentUrl!=null){
-     OutlinedTextField(value=address,onValueChange={address=it},modifier=Modifier.fillMaxWidth().padding(10.dp),singleLine=true,label={Text("Website URL")},trailingIcon={IconButton(onClick={openAddress(context,address,webView)}){Icon(Icons.Default.OpenInBrowser,"Open")}},keyboardOptions=KeyboardOptions(imeAction=ImeAction.Go),keyboardActions=KeyboardActions(onGo={openAddress(context,address,webView)}))
+     Row(modifier=Modifier.fillMaxWidth().background(Panel).padding(horizontal=8.dp,vertical=7.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+      IconButton(onClick={webView?.stopLoading();webView?.clearHistory();tabStore.update(activeTabId,null,"New tab");tabList=tabStore.tabs;currentUrl=null;address="";pageProgress=0},modifier=Modifier.size(42.dp)){Icon(Icons.Default.Home,contentDescription="Home",tint=TextPrimary)}
+      OutlinedTextField(value=address,onValueChange={address=it},modifier=Modifier.weight(1f).heightIn(min=48.dp),singleLine=true,placeholder={Text("Search or enter address",maxLines=1)},leadingIcon={Icon(Icons.Default.Lock,contentDescription="Connection",tint=Muted,modifier=Modifier.size(17.dp))},trailingIcon={IconButton(onClick={openAddress(context,address,webView)}){Icon(Icons.Default.ArrowForward,contentDescription="Go")}},shape=RoundedCornerShape(24.dp),keyboardOptions=KeyboardOptions(imeAction=ImeAction.Go),keyboardActions=KeyboardActions(onGo={openAddress(context,address,webView)}))
+      IconButton(onClick={if(pageProgress in 1..99)webView?.stopLoading() else webView?.reload()},modifier=Modifier.size(42.dp)){Icon(if(pageProgress in 1..99)Icons.Default.Close else Icons.Default.Refresh,contentDescription=if(pageProgress in 1..99)"Stop" else "Reload",tint=TextPrimary)}
+     }
      if(pageProgress in 1..99) LinearProgressIndicator(progress={pageProgress/100f},modifier=Modifier.fillMaxWidth())
      key(activeTabId,renderProcessGeneration) {
      AndroidView(modifier=Modifier.weight(1f).fillMaxWidth(),factory={ctx->
@@ -590,41 +595,20 @@ private fun KingdomApp(){
       BrowserBackAction.NONE -> Unit
      }
     }
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).background(Panel).navigationBarsPadding().padding(7.dp),horizontalArrangement=Arrangement.spacedBy(14.dp),verticalAlignment=Alignment.CenterVertically){
-     NavAction("Home",Icons.Default.Home){
-      webView?.stopLoading();webView?.clearHistory();tabStore.update(activeTabId,null,"New tab");tabList=tabStore.tabs
-      currentUrl=null;address="";pageProgress=0
-     }
-     NavAction("Back",Icons.Default.ArrowBack){
-      if(webView?.canGoBack()==true) webView?.goBack()
-      else if(currentUrl!=null){
-       webView?.stopLoading()
-       webView?.clearHistory()
-       tabStore.update(activeTabId,null,"New tab");tabList=tabStore.tabs
-       currentUrl=null;address="";pageProgress=0
+    Row(Modifier.fillMaxWidth().background(Panel).navigationBarsPadding().padding(horizontal=8.dp,vertical=5.dp),horizontalArrangement=Arrangement.SpaceAround,verticalAlignment=Alignment.CenterVertically){
+     IconButton(onClick={webView?.goBack()},enabled=webView?.canGoBack()==true){Icon(Icons.Default.ArrowBack,contentDescription="Back",tint=TextPrimary)}
+     IconButton(onClick={webView?.goForward()},enabled=webView?.canGoForward()==true){Icon(Icons.Default.ArrowForward,contentDescription="Forward",tint=TextPrimary)}
+     IconButton(onClick={webView?.stopLoading();webView?.clearHistory();tabStore.update(activeTabId,null,"New tab");tabList=tabStore.tabs;currentUrl=null;address="";pageProgress=0}){Icon(Icons.Default.Home,contentDescription="Home",tint=TextPrimary)}
+     IconButton(onClick={currentUrl?.let{url->if(url !in savedSites){savedSites.add(url);prefs.edit().putStringSet("sites",savedSites.toSet()).apply();Toast.makeText(context,"Bookmark saved",Toast.LENGTH_SHORT).show()}else Toast.makeText(context,"Already bookmarked",Toast.LENGTH_SHORT).show()}}){Icon(Icons.Default.BookmarkBorder,contentDescription="Bookmark",tint=TextPrimary)}
+     IconButton(onClick={showTabSwitcher=true}){Icon(Icons.Default.Tab,contentDescription="Tabs",tint=TextPrimary)}
+     Box{
+      IconButton(onClick={showBrowserMenu=true}){Icon(Icons.Default.MoreVert,contentDescription="More options",tint=TextPrimary)}
+      DropdownMenu(expanded=showBrowserMenu,onDismissRequest={showBrowserMenu=false}){
+       DropdownMenuItem(text={Text("Reader mode")},leadingIcon={Icon(Icons.Default.MenuBook,null)},onClick={showBrowserMenu=false;val page=webView;if(page==null)Toast.makeText(context,"আগে একটি ওয়েবপেজ খুলুন",Toast.LENGTH_SHORT).show() else {readerStatus="পৃষ্ঠার লেখা সংগ্রহ হচ্ছে…";readerText="";readerTitle="";showReader=true;page.evaluateJavascript("(function(){var t=document.title||location.hostname;var b=document.body?document.body.innerText:\\"\\";return JSON.stringify({title:t,text:b.slice(0,30000)});})()"){raw->runCatching{val decoded=org.json.JSONTokener(raw).nextValue() as? String?:error("No page text");val data=org.json.JSONObject(decoded);readerTitle=data.optString("title","Reader");readerText=data.optString("text","").trim();readerStatus=if(readerText.isBlank())"এই পৃষ্ঠায় পড়ার মতো লেখা পাওয়া যায়নি।" else ""}.onFailure{readerStatus="পৃষ্ঠার লেখা পড়া যায়নি।"}}}})
+       DropdownMenuItem(text={Text("Downloads")},leadingIcon={Icon(Icons.Default.Download,null)},onClick={showBrowserMenu=false;downloadScope.launch{downloadItems=withContext(Dispatchers.IO){downloadStore.all()};showDownloads=true}})
+       DropdownMenuItem(text={Text("Privacy & settings")},leadingIcon={Icon(Icons.Default.Shield,null)},onClick={showBrowserMenu=false;showShield=true})
       }
      }
-     NavAction("Next",Icons.Default.ArrowForward){if(webView?.canGoForward()==true)webView?.goForward()}
-     NavAction("Save",Icons.Default.Bookmark){currentUrl?.let{savedSites.add(it);prefs.edit().putStringSet("sites",savedSites.toSet()).apply();Toast.makeText(context,"সেভ হয়েছে",Toast.LENGTH_SHORT).show()}}
-     NavAction("Reader",Icons.Default.MenuBook){
-      val page=webView
-      if(page==null) Toast.makeText(context,"আগে একটি ওয়েবপেজ খুলুন",Toast.LENGTH_SHORT).show()
-      else {
-       readerStatus="পৃষ্ঠার লেখা সংগ্রহ হচ্ছে…";readerText="";readerTitle="";showReader=true
-       page.evaluateJavascript("(function(){var t=document.title||location.hostname;var b=document.body?document.body.innerText:\"\";return JSON.stringify({title:t,text:b.slice(0,30000)});})()") { raw ->
-        runCatching {
-         val decoded=org.json.JSONTokener(raw).nextValue() as? String ?: error("No page text")
-         val data=org.json.JSONObject(decoded)
-         readerTitle=data.optString("title","Reader")
-         readerText=data.optString("text","").trim()
-         readerStatus=if(readerText.isBlank())"এই পৃষ্ঠায় পড়ার মতো লেখা পাওয়া যায়নি।" else ""
-        }.onFailure{readerStatus="পৃষ্ঠার লেখা পড়া যায়নি।"}
-       }
-      }
-     }
-     NavAction("Shield",Icons.Default.Shield){showShield=true}
-     NavAction("Downloads",Icons.Default.Download){downloadScope.launch{downloadItems=withContext(Dispatchers.IO){downloadStore.all()};showDownloads=true}}
-     NavAction("Tabs",Icons.Default.Tab){showTabSwitcher=true}
     }
    }
   }
@@ -994,8 +978,12 @@ private fun KingdomApp(){
 }
 
 private fun openAddress(context:Context,value:String,view:WebView?){
- val url=UrlValidator.normalize(value)
- if(url==null)Toast.makeText(context,"সার্চ সাপোর্ট নেই—সম্পূর্ণ URL দিন",Toast.LENGTH_SHORT).show() else view?.loadUrl(url)
+ val url=UrlValidator.normalize(value) ?: run {
+  val query=value.trim()
+  if(query.isBlank()) return
+  "https://www.google.com/search?q="+java.net.URLEncoder.encode(query,"UTF-8")
+ }
+ view?.loadUrl(url)
 }
 
 
@@ -1029,22 +1017,23 @@ private fun ArtworkThumbnail(
 
 @Composable
 private fun HomeScreen(address:String,onAddressChange:(String)->Unit,savedSites:List<String>,siteIcons:Map<String,android.graphics.Bitmap>,onOpen:(String)->Unit){
- Column(Modifier.fillMaxSize().padding(horizontal=18.dp)){
+ Column(Modifier.fillMaxSize().background(Ink).padding(horizontal=20.dp)){
   Spacer(Modifier.height(34.dp))
-  Text("KINGDOM",style=MaterialTheme.typography.headlineMedium,color=Amber)
-  Text("Browse freely. Stay in control.",color=Muted)
-  Spacer(Modifier.height(22.dp))
-  OutlinedTextField(value=address,onValueChange=onAddressChange,modifier=Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Paste website link")},trailingIcon={IconButton(onClick={onOpen(address)}){Icon(Icons.Default.OpenInBrowser,"Open")}},keyboardOptions=KeyboardOptions(imeAction=ImeAction.Go),keyboardActions=KeyboardActions(onGo={onOpen(address)}))
-  Spacer(Modifier.height(22.dp))
-  Text("YOUR WEBSITES",color=TextPrimary,style=MaterialTheme.typography.titleMedium)
+  Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+   Icon(Icons.Default.Language,contentDescription=null,tint=Amber,modifier=Modifier.size(34.dp))
+   Column{Text("Kingdom",style=MaterialTheme.typography.headlineMedium,color=TextPrimary);Text("A browser built for everyday browsing",color=Muted,style=MaterialTheme.typography.bodySmall)}
+  }
+  Spacer(Modifier.height(28.dp))
+  OutlinedTextField(value=address,onValueChange=onAddressChange,modifier=Modifier.fillMaxWidth(),singleLine=true,shape=RoundedCornerShape(28.dp),placeholder={Text("Search or enter website address")},leadingIcon={Icon(Icons.Default.Search,contentDescription=null)},trailingIcon={IconButton(onClick={onOpen(address)}){Icon(Icons.Default.ArrowForward,contentDescription="Go")}},keyboardOptions=KeyboardOptions(imeAction=ImeAction.Go),keyboardActions=KeyboardActions(onGo={onOpen(address)}))
+  Spacer(Modifier.height(28.dp))
+  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){Text("Bookmarks",color=TextPrimary,style=MaterialTheme.typography.titleMedium);Text("${savedSites.size}",color=Muted,style=MaterialTheme.typography.labelMedium)}
   Spacer(Modifier.height(12.dp))
-  if(savedSites.isEmpty())Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text("এখনো কোনো Website সেভ করা হয়নি।\nলিংক খুলে Bookmark চাপুন।",color=Muted)}
-  else LazyVerticalGrid(columns=GridCells.Fixed(2),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-   items(savedSites){site->Card(Modifier.fillMaxWidth().clickable(role=Role.Button){onOpen(site)},colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)){siteIcons[site]?.let{Image(bitmap=it.asImageBitmap(),contentDescription=null,modifier=Modifier.size(34.dp),contentScale=ContentScale.Fit)}?:Icon(Icons.Default.Language,contentDescription=null,tint=Amber,modifier=Modifier.size(30.dp));Column{Text(site.removePrefix("https://").removePrefix("http://").take(25),color=Amber,maxLines=1);Text("Open website",color=Muted,style=MaterialTheme.typography.labelSmall)}}}}
+  if(savedSites.isEmpty())Box(Modifier.fillMaxSize(),contentAlignment=Alignment.TopCenter){Text("Your saved websites will appear here.",color=Muted)}
+  else LazyVerticalGrid(columns=GridCells.Fixed(2),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+   items(savedSites){site->Card(Modifier.fillMaxWidth().clickable(role=Role.Button){onOpen(site)},colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(14.dp)){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){siteIcons[site]?.let{Image(bitmap=it.asImageBitmap(),contentDescription=null,modifier=Modifier.size(30.dp),contentScale=ContentScale.Fit)}?:Icon(Icons.Default.Language,contentDescription=null,tint=Amber,modifier=Modifier.size(28.dp));Column{Text(site.removePrefix("https://").removePrefix("http://").take(22),color=TextPrimary,maxLines=1);Text("Open",color=Muted,style=MaterialTheme.typography.labelSmall)}}}}
   }
  }
 }
-
 @Composable
 private fun NavAction(label:String,icon:ImageVector,onClick:()->Unit){
  Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp).clickable(role=Role.Button,onClick=onClick).padding(horizontal=5.dp,vertical=4.dp)){
