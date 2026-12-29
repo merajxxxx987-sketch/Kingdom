@@ -53,6 +53,38 @@ class BrowserTabStoreTest {
         assertThrows(IllegalArgumentException::class.java) { BrowserTabStore(maxTabs = 0) }
     }
 
+    @Test fun recoveryClearsOnlyTheInterruptedBackgroundTab() {
+        val selected = BrowserTab(id = "selected", url = "https://selected.example", title = "Selected")
+        val interrupted = BrowserTab(id = "loading", url = "https://loading.example", title = "Loading")
+        val snapshot = BrowserSessionSnapshot(listOf(selected, interrupted), selected.id)
+
+        val recovered = BrowserSessionRecovery.recover(snapshot, interrupted.id)!!
+
+        assertEquals(selected.id, recovered.selectedTabId)
+        assertEquals(selected, recovered.tabs.first { it.id == selected.id })
+        assertNull(recovered.tabs.first { it.id == interrupted.id }.url)
+        assertEquals("New tab", recovered.tabs.first { it.id == interrupted.id }.title)
+    }
+
+    @Test fun recoveryLeavesOtherTabsUntouchedWhenSelectedTabWasInterrupted() {
+        val first = BrowserTab(id = "first", url = "https://first.example", title = "First")
+        val second = BrowserTab(id = "second", url = "https://second.example", title = "Second")
+        val snapshot = BrowserSessionSnapshot(listOf(first, second), second.id)
+
+        val recovered = BrowserSessionRecovery.recover(snapshot, second.id)!!
+
+        assertEquals(first, recovered.tabs.first { it.id == first.id })
+        assertNull(recovered.tabs.first { it.id == second.id }.url)
+        assertEquals(second.id, recovered.selectedTabId)
+    }
+
+    @Test fun recoveryIgnoresUnknownInterruptedTabId() {
+        val tab = BrowserTab(id = "kept", url = "https://kept.example", title = "Kept")
+        val snapshot = BrowserSessionSnapshot(listOf(tab), tab.id)
+
+        assertEquals(snapshot, BrowserSessionRecovery.recover(snapshot, "missing"))
+    }
+
     @Test fun updatePersistsOnlySafeBoundedPageMetadata() {
         val store = BrowserTabStore()
         val id = store.selected.id
