@@ -861,9 +861,10 @@ private fun KingdomApp(){
   onDismissRequest={showHistory=false},
   title={Text("Browsing history")},
   text={
+   val screenHeightDp=androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
    Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
     if(historyItems.isEmpty())Text("No browsing history yet.",color=Muted)
-    else LazyColumn(modifier=Modifier.heightIn(max=380.dp)){
+    else LazyColumn(modifier=Modifier.heightIn(max=(screenHeightDp*0.45f).coerceAtLeast(120f).dp)){
      items(historyItems.toList(),key={it}){url->
       TextButton(onClick={
        showHistory=false
@@ -1061,7 +1062,8 @@ private fun KingdomApp(){
   onDismissRequest={showReader=false},
   title={Text(if(readerTitle.isBlank())"Reader Mode" else readerTitle,maxLines=2)},
   text={
-   Column(Modifier.heightIn(max=480.dp).verticalScroll(rememberScrollState())){
+   val screenHeightDp=androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+   Column(Modifier.heightIn(max=(screenHeightDp*0.58f).coerceAtLeast(180f).dp).verticalScroll(rememberScrollState())){
     if(readerStatus.isNotBlank()) Text(readerStatus,color=Muted)
     else Text(readerText,color=TextPrimary,style=MaterialTheme.typography.bodyLarge)
    }
@@ -1088,6 +1090,7 @@ private fun KingdomApp(){
   onDismissRequest={showDownloads=false},
   title={Text("Download Library")},
   text={
+   val screenHeightDp=androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
    Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
     OutlinedTextField(
      value=downloadSearch,
@@ -1104,7 +1107,7 @@ private fun KingdomApp(){
       item.relativeFolder.lowercase().contains(query)
     }
     if(visibleDownloads.isEmpty()) Text(if(downloadItems.isEmpty()) "এখনো কোনো ডাউনলোড নেই।" else "কোনো মিল পাওয়া যায়নি।")
-    else LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.heightIn(max=360.dp)){
+    else LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.heightIn(max=(screenHeightDp*0.40f).coerceAtLeast(140f).dp)){
     items(visibleDownloads, key={it.id}){item->
      Card(colors=CardDefaults.cardColors(containerColor=Panel)){
       Column(Modifier.fillMaxWidth().padding(10.dp)){
