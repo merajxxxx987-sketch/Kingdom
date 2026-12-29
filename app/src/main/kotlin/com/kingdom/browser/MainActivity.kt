@@ -14,6 +14,7 @@ import android.widget.FrameLayout
 import android.webkit.*
 import android.widget.Toast
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.atomic.AtomicReference
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -482,6 +483,7 @@ private fun KingdomApp(){
        settings.safeBrowsingEnabled=true
        CookieManager.getInstance().setAcceptCookie(true)
        CookieManager.getInstance().setAcceptThirdPartyCookies(this,false)
+       val firstPartyUrl=AtomicReference(this.url)
        webViewClient=object:WebViewClient(){
         override fun shouldOverrideUrlLoading(view:WebView?,request:WebResourceRequest?):Boolean{
          val target=request?.url?:return true
@@ -503,13 +505,15 @@ private fun KingdomApp(){
          // Android invokes this callback on a WebView background thread.
          // Never read view.url or call any WebView API from this callback.
          val headers=resourceRequest.requestHeaders
-         val firstPartyUrl=headers.entries.firstOrNull{it.key.equals("Referer",ignoreCase=true)}?.value
+         val requestReferer=headers.entries.firstOrNull{it.key.equals("Referer",ignoreCase=true)}?.value
+         val firstParty=requestReferer?.takeIf{it.isNotBlank()} ?: firstPartyUrl.get()
          val accept=headers.entries.firstOrNull{it.key.equals("Accept",ignoreCase=true)}?.value.orEmpty()
-         val blocked=blocker.shouldBlock(url,firstPartyUrl,resourceRequest.isForMainFrame,accept)
+         val blocked=blocker.shouldBlock(url,firstParty,resourceRequest.isForMainFrame,accept)
          return if(blocked) WebResourceResponse("text/plain","UTF-8",204,"Blocked",emptyMap(),java.io.ByteArrayInputStream(ByteArray(0))) else null
         }
         override fun doUpdateVisitedHistory(view:WebView?,url:String?,isReload:Boolean){
          if(view==null || tabWebViews[activeTabId]!==view)return
+         firstPartyUrl.set(url)
          if(activeTabId==selectedTabId){
           navigationRevision++
           currentUrl=url
@@ -558,6 +562,7 @@ private fun KingdomApp(){
         }
         override fun onPageStarted(view:WebView?,url:String?,favicon:android.graphics.Bitmap?){
          if(view==null || tabWebViews[activeTabId]!==view)return
+         firstPartyUrl.set(url)
          if(activeTabId==selectedTabId){
           currentUrl=url
           address=url.orEmpty()
