@@ -29,7 +29,7 @@ internal object YouTubePipCompat {
             const configs = window.ytcfg && window.ytcfg.get('WEB_PLAYER_CONTEXT_CONFIGS');
             const experiment = configs && configs.WEB_PLAYER_CONTEXT_CONFIG_ID_MWEB_WATCH
               && configs.WEB_PLAYER_CONTEXT_CONFIG_ID_MWEB_WATCH.serializedExperimentFlags;
-            const match = experiment && experiment.match(/html5_picture_in_picture_logging_onresize_ratio=(\\d+(\\.\\d+)?)/);
+            const match = experiment && experiment.match(/html5_picture_in_picture_logging_onresize_ratio=(\d+(\.\d+)?)/);
             if (match) value = parseFloat(match[1]) || value;
           } catch (_) {}
           threshold = value;
