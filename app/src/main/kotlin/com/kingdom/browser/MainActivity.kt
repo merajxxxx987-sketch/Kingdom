@@ -420,14 +420,15 @@ private fun KingdomApp(){
   }
  }
  LaunchedEffect(Unit){
-  // Subscription lists can contain tens of thousands of rules. Fetch and
-  // compile them away from the UI thread so startup and first navigation
-  // remain responsive on low-memory phones.
+  // Snapshot Compose state on the UI thread, then fetch and compile large
+  // subscription lists away from it so startup remains responsive.
+  val customRules=savedBlockRules.toList()
+  val allowedSiteSnapshot=allowedSites.toList()
   val cachedRules=withContext(Dispatchers.IO){filterRepository.cachedRules()}
   withContext(Dispatchers.Default){
-   blocker.addRules(savedBlockRules+cachedRules)
+   blocker.addRules(customRules+cachedRules)
   }
-  allowedSites.forEach { blocker.allowSite(it) }
+  allowedSiteSnapshot.forEach { blocker.allowSite(it) }
  }
  LaunchedEffect(showDownloads,downloadItems){
   while(showDownloads){
