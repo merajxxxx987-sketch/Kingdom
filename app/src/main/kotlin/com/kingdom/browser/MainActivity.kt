@@ -550,8 +550,8 @@ private fun KingdomApp(){
      }
     }else{
      HomeScreen(address,{address=it},savedSites,siteIcons,{raw->
-      val url=UrlValidator.normalize(raw)
-      if(url==null)Toast.makeText(context,"সার্চ নয়, সম্পূর্ণ Website URL দিন",Toast.LENGTH_SHORT).show()
+      val url=UrlValidator.normalize(raw) ?: raw.trim().takeIf{it.isNotBlank()}?.let{"https://www.google.com/search?q="+java.net.URLEncoder.encode(it,"UTF-8")}
+      if(url==null)Toast.makeText(context,"Search বা website address লিখুন",Toast.LENGTH_SHORT).show()
       else{
        tabStore.update(activeTabId,url,url);tabList=tabStore.tabs
        val retained=tabWebViews[activeTabId]
